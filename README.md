@@ -12,7 +12,7 @@
 **qVanta** is a modern, dark-first BitTorrent desktop client forked from [qBittorrent Enhanced Edition](https://github.com/c0re100/qBittorrent-Enhanced-Edition) (`v5.3.1.10`) and upstream [qBittorrent](https://github.com/qbittorrent/qBittorrent). It combines the proven `libtorrent` + Enhanced Edition protocol engine with a redesigned floating-card interface, zero-restart live theming, and native modern macOS polish.
 
 > [!NOTE]
-> **Active Development:** qVanta is built on `qBittorrent Enhanced Edition v5.3.1.10` (`v5_3_x`, Qt 6, `libtorrent` 2.x/1.2.x, Lua plugins). The zero-restart `QVantaThemeEngine` and visual Theme Gallery are implemented on `feat/milestone-1-theme-engine`, while native macOS vibrancy, unified titlebar/toolbar, and automated multi-platform release builds are next on the roadmap.
+> **Active Development:** qVanta is built on `qBittorrent Enhanced Edition v5.3.1.10` (`v5_3_x`, Qt 6, `libtorrent` 2.x/1.2.x, Lua plugins). The zero-restart `QVantaThemeEngine`, 15 built-in presets, custom progress bar renderers, visual Theme Gallery, and finalized **Horizon** Light/Dark icons are live on `main`, while native macOS vibrancy, unified titlebar/toolbar, and automated multi-platform release builds are next on the roadmap.
 
 ## Built-in Live Theme Engine
 
@@ -46,7 +46,7 @@ Switch between **15 built-in themes** instantaneously without restarting the cli
 ## Roadmap
 
 - **Milestone 0 *(Completed)*:** Upstream sync to `qBittorrent Enhanced Edition v5.3.1.10` (`v5_3_x`) and finalized **Horizon** Light & Dark cross-platform icon suite.
-- **Milestone 1 *(Implemented on `feat/milestone-1-theme-engine`)*:** Zero-restart `QVantaThemeEngine`, 15 built-in presets, custom Thin-Line & Filled-Pill `TransferListDelegate` progress painters, `QVantaIconEngine`, Auto System Light/Dark pairing, visual Theme Gallery dialog, and unit test suite.
+- **Milestone 1 *(Completed)*:** Zero-restart `QVantaThemeEngine`, 15 built-in presets, custom Thin-Line & Filled-Pill `TransferListDelegate` progress painters, `QVantaIconEngine`, Auto System Light/Dark pairing, visual Theme Gallery dialog, and unit test suite.
 - **Milestone 2 *(Planned)*:** Native modern macOS unified transparent titlebar/toolbar, `NSVisualEffectView` sidebar vibrancy, live Dark Mode Dock icon switching, and Apple Silicon `.dmg` packaging.
 - **Milestone 3 *(Planned)*:** Windows 11 dark titlebar/backdrop integration, quick toolbar theme switcher, custom accent overrides, and layout density controls.
 - **Milestone 4 *(Planned)*:** Upgraded anti-aliased speed graph, matching modern dark/light WebUI theme, and automated cross-platform GitHub Releases.
@@ -60,7 +60,7 @@ cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-To build and run the internal test suite (including `testqvantathemeengine` on the Milestone 1 branch):
+To build and run the internal test suite (including `testqvantathemeengine`):
 
 ```bash
 cmake -B build -G Ninja -DTESTING=ON
