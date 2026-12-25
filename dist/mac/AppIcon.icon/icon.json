@@ -6,8 +6,8 @@
       "layers": [
         {
           "hidden": false,
-          "image-name": "shard-light.svg",
-          "name": "shard-light",
+          "image-name": "horizon-light.svg",
+          "name": "horizon-light",
           "position": {
             "scale": 0.66,
             "translation-in-points": [
@@ -19,7 +19,7 @@
             {
               "appearance": "luminosity",
               "value": "dark",
-              "image-name": "shard-dark.svg"
+              "image-name": "horizon-dark.svg"
             }
           ]
         }

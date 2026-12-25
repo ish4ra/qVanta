@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg_light_std" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F9F7F2"/>
+      <stop offset="100%" stop-color="#E7E2D8"/>
+    </linearGradient>
+    <linearGradient id="hzDome_light_std" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22252A"/>
+      <stop offset="100%" stop-color="#141619"/>
+    </linearGradient>
+    <linearGradient id="hzBeam_light_std" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1A6B62"/>
+      <stop offset="100%" stop-color="#2FA396"/>
+    </linearGradient>
+    <linearGradient id="hzApex_light_std" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#525862"/>
+      <stop offset="100%" stop-color="#3E434B"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="url(#bg_light_std)"/>
+    <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="none" stroke="rgba(24,26,27,0.08)" stroke-width="1.5"/>
+    <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="1.5" transform="translate(128,128) scale(0.992) translate(-128,-128)"/>
+  </g>
+  <g>
+    <path d="M 60,116 A 68,64 0 0,1 196,116 Z" fill="url(#hzDome_light_std)"/>
+    <rect x="60" y="125" width="136" height="12" rx="6" fill="url(#hzBeam_light_std)"/>
+    <path d="M 66,147 L 190,147 L 134,202 C 131,205 125,205 122,202 Z" fill="url(#hzApex_light_std)"/>
+  </g>
+</svg>

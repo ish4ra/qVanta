@@ -1,47 +1,47 @@
 {
   "brand": "qVanta",
-  "approved_concept": "02-shard",
+  "approved_concept": "06-horizon",
   "archived_concepts": [
     "v2-minimalist (01-swiss-mono .. 06-strata-wave)",
     "01-event-horizon",
+    "02-shard (light + dark)",
     "03-meridian",
     "04-bitstream",
     "05-prism-fold",
-    "06-horizon",
     "07-dual-flux",
     "08-vanta-cut"
   ],
   "palettes": {
-    "shard_light": {
-      "squircle_top": "#F5F6F8",
-      "squircle_bottom": "#DCDFE6",
-      "shard_primary": [
-        "#232730",
-        "#111318"
+    "horizon_light": {
+      "squircle_top": "#F9F7F2",
+      "squircle_bottom": "#E7E2D8",
+      "dome": [
+        "#22252A",
+        "#141619"
       ],
-      "shard_secondary": [
-        "#9CA3AF",
-        "#6B7280"
+      "beam": [
+        "#1A6B62",
+        "#2FA396"
       ],
-      "shard_keystone": [
-        "#2DD4BF",
-        "#0D9488"
+      "apex": [
+        "#525862",
+        "#3E434B"
       ]
     },
-    "shard_dark": {
-      "squircle_top": "#1E222B",
-      "squircle_bottom": "#0B0D12",
-      "shard_primary": [
-        "#F8FAFC",
-        "#CBD5E1"
+    "horizon_dark": {
+      "squircle_top": "#1B2220",
+      "squircle_bottom": "#0C100F",
+      "dome": [
+        "#F9F7F2",
+        "#E2DED6"
       ],
-      "shard_secondary": [
-        "#566173",
-        "#374151"
+      "beam": [
+        "#1F9D88",
+        "#34D399"
       ],
-      "shard_keystone": [
-        "#34D399",
-        "#0D9488"
+      "apex": [
+        "#94A3B8",
+        "#64748B"
       ]
     }
   },
@@ -65,6 +65,174 @@
     "design/archive/branding/01-event-horizon/mark.svg": {
       "sha256": "3c9073c8585e3fc6fdb7cba7b4cf27574b12495245bf09960904a6466adc9328",
       "bytes": 942
+    },
+    "design/archive/branding/02-shard/macos/qVanta-Dark.icns": {
+      "sha256": "5b3629f7217e146e30e3ec596952a0d448ae22fab75fb9aa687d7459d57f0e3c",
+      "bytes": 218677
+    },
+    "design/archive/branding/02-shard/macos/qVanta-Light.icns": {
+      "sha256": "05aa2a38d374e11b3939ad897cb0ba927914fa90e8376f556082669b58614873",
+      "bytes": 221667
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-1024.png": {
+      "sha256": "aa3e738d9744689ad3ce71156f4f371565727ad0c847c11fcb3ffa4b8454293b",
+      "bytes": 93896
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-128.png": {
+      "sha256": "fbf8ba2a20b253d031c5dc44f18c6fe6b9baf7f6390310e9f741dabc8b7aba88",
+      "bytes": 6799
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-16.png": {
+      "sha256": "55490fd488d405367e3f41bc337893cdc64db41c7b744703ee0bee0890e2296d",
+      "bytes": 642
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-192.png": {
+      "sha256": "3dd58930bec58c0f6b0e5d615243ba072c2092473b82c54c7b4fd8c8a344451b",
+      "bytes": 10988
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-22.png": {
+      "sha256": "9b5b1fca2d75ba9da367b760cbaf972bb3b6dd34a7d0bb1e7f4c248b70e0e9b1",
+      "bytes": 841
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-24.png": {
+      "sha256": "f831ba03969af1a13c6c027824ce7e5c0b6d2e9025f0d409cd5bd68bdd18086d",
+      "bytes": 912
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-256.png": {
+      "sha256": "ea58f67dec45f0c885d929343c43fe518982d11c843daf1a76d0a555eb185f70",
+      "bytes": 15522
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-32.png": {
+      "sha256": "cde2697436918c1fd90a5a97ccf4d4cc3c0b5c760ce2de4678ae2aeeb15cc52e",
+      "bytes": 1294
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-36.png": {
+      "sha256": "3dcd1175678dea64d341ce604e1e96347cc4534d05c22cd59ed38bf214c0d587",
+      "bytes": 1491
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-48.png": {
+      "sha256": "7b19bf999e302fbd3ffca15bcc8b60b8738dba05cf08a95eea383047a1bb1e26",
+      "bytes": 2002
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-512.png": {
+      "sha256": "6a7235d2ec23708f54ed577cb8ba5b816a5acd15f9099832ff9734dd4751fe2f",
+      "bytes": 39083
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-64.png": {
+      "sha256": "123bcde78fe2f4a72551c4d671745ff1a79dcca62b654a34e42e0ef1928d2b5c",
+      "bytes": 2781
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-72.png": {
+      "sha256": "f6760f770793819b91af1a2ac63320f595108fa70d36b3b61d3d89fe4fdcaeb0",
+      "bytes": 3214
+    },
+    "design/archive/branding/02-shard/png/dark/qvanta-dark-96.png": {
+      "sha256": "36023be44096938e7a50ecd972de162170281d8b875686cd916b0c446f255586",
+      "bytes": 4743
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-1024.png": {
+      "sha256": "fcf30cf074f2d89153b6b00a7310137d702eb4a9c4a97c0ab0a1fa8476472bcc",
+      "bytes": 93825
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-128.png": {
+      "sha256": "66accb5a8ec0c19fc559fbde17a9a949fd1fcaa931f816c41f1a0033efb3d956",
+      "bytes": 6495
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-16.png": {
+      "sha256": "a428cc90db97815d05cd32a3db8cb791f0754ec8c6398dcc3a46deff6248e46a",
+      "bytes": 644
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-192.png": {
+      "sha256": "3eecb2e5d8c0048438f5456d0c79f5ebb9c5e76ed6e5a7cb1a30616a5f3520a4",
+      "bytes": 11243
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-22.png": {
+      "sha256": "e7a7571f58a9003aec742773d005a568c4e7b7d4abfb815725c64b0409c0918c",
+      "bytes": 861
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-24.png": {
+      "sha256": "af316e67f79e7c19e37d6536beecf0e84a6c300e17bdff7e3a9015e5ac9a046b",
+      "bytes": 937
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-256.png": {
+      "sha256": "161a0696a27e2c74f497cd0214f1f9d4104e7949b2444944b7a014f98165998c",
+      "bytes": 15562
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-32.png": {
+      "sha256": "467b49f4ef3c7c3a56236c003e89589bd791e0fbef247baee758d8d230f5534c",
+      "bytes": 1279
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-36.png": {
+      "sha256": "b6ed27f789801aec9034238be368e097467479e173fcb8b45f8ef13a8737d4fb",
+      "bytes": 1509
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-48.png": {
+      "sha256": "322eaebeb173c97f8e04f67403b79bf9591de82feeb67c2dc3cf670c9ea1cc63",
+      "bytes": 2017
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-512.png": {
+      "sha256": "2f5da11e94f9b4fd89afd2e1600327733472b8658b466e217f58d8bb1840b356",
+      "bytes": 38964
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-64.png": {
+      "sha256": "60107e59220b76611713fb517e9cc511ed8212dfb003ccd0d3212c197d72159b",
+      "bytes": 2831
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-72.png": {
+      "sha256": "6f189f18a31529e23cde6822caf78a8b454183d5732cf62a5887338c085d49b2",
+      "bytes": 3235
+    },
+    "design/archive/branding/02-shard/png/light/qvanta-light-96.png": {
+      "sha256": "3c49d4f5b0b873e84b967cb062dd268c50ef3ea9da0ecd5421eaad4af0bb5e5e",
+      "bytes": 4717
+    },
+    "design/archive/branding/02-shard/preview-light-dark.png": {
+      "sha256": "5f12b948ef28c94f27a8a4d0497d8c242640104683f746858610a74f63be7604",
+      "bytes": 596414
+    },
+    "design/archive/branding/02-shard/svg/app-icon-dark.svg": {
+      "sha256": "940a4137796c93622775abcae0d5fe9a06df2a8ac5e2fc4cbbb5cbcddc3f5288",
+      "bytes": 1927
+    },
+    "design/archive/branding/02-shard/svg/app-icon-light.svg": {
+      "sha256": "ba792be21fb5905f52f13fe12d5f38fa5fc61b4d8ed640b2327bce01e8b006c5",
+      "bytes": 1938
+    },
+    "design/archive/branding/02-shard/svg/app-icon-macos-dark.svg": {
+      "sha256": "d7cd4313d94c43dd193f9f3cd77d0eee2671b2dce7cc8d38029c89521b84d330",
+      "bytes": 2137
+    },
+    "design/archive/branding/02-shard/svg/app-icon-macos-light.svg": {
+      "sha256": "25b68616fb70c1bf170ac230bd67f2dd1b14b4857a8993ba8f034918a1927af2",
+      "bytes": 2148
+    },
+    "design/archive/branding/02-shard/svg/mark-dark.svg": {
+      "sha256": "2d47f23156f34f98d68f197f323d976fabc76f108aab05d1a6f680cbaf5ecc51",
+      "bytes": 989
+    },
+    "design/archive/branding/02-shard/svg/mark-light.svg": {
+      "sha256": "007baebd18bc24f964eab6f426e0b6dc0b77e6d97fd178a5a2b92bd06ff5fd6d",
+      "bytes": 995
+    },
+    "design/archive/branding/02-shard/svg/tray-color.svg": {
+      "sha256": "53edd81b882eba746d9428aef7cda065ee06c530e6c660fde35b3c1e635cb2d7",
+      "bytes": 957
+    },
+    "design/archive/branding/02-shard/svg/tray-mono-dark.svg": {
+      "sha256": "62600d3167c181a0389e80daf2aecbd6d89c4f76360de848422a17be477d8478",
+      "bytes": 400
+    },
+    "design/archive/branding/02-shard/svg/tray-mono-light.svg": {
+      "sha256": "702892f318025591b0f99d96bd5a168ac0a22a2850ffc0b73b960bac0704ab3c",
+      "bytes": 400
+    },
+    "design/archive/branding/02-shard/windows/qVanta-Dark.ico": {
+      "sha256": "b2b77ac8d3572a2c681965d09a7de702139028220a0021e461324cb8e1fb2390",
+      "bytes": 30070
+    },
+    "design/archive/branding/02-shard/windows/qVanta-Light.ico": {
+      "sha256": "51c80d436389fb89b32a3ddc3b5f7e2e0fbf64ad3a9e831321d122b2155a7b38",
+      "bytes": 29883
     },
     "design/archive/branding/03-meridian/app-icon-256.png": {
       "sha256": "ecfc5d1bbba547b2b33cb1e1082418cf423a4924fad5ffc56af9cf6fc7c3f690",
@@ -125,26 +293,6 @@
     "design/archive/branding/05-prism-fold/mark.svg": {
       "sha256": "829d18b69ec26cbe62af88d7211931917eea96a81fdd634bc266a2e08a048a19",
       "bytes": 1225
-    },
-    "design/archive/branding/06-horizon/app-icon-1024.png": {
-      "sha256": "109801cbc29f0160fe8582eb0c86c1a619a9d6f5b4a0d842a2b55d03db8d0e13",
-      "bytes": 40472
-    },
-    "design/archive/branding/06-horizon/app-icon-256.png": {
-      "sha256": "ba0ba046a913fc20c7a6cac28df4d9c98ee922e22f5c193a873305c830473be8",
-      "bytes": 8291
-    },
-    "design/archive/branding/06-horizon/app-icon-64.png": {
-      "sha256": "7583d6ecfa25a7dde07e8c89c552bad4d9101ec47ab8ec5926cad8c52b0ece60",
-      "bytes": 2033
-    },
-    "design/archive/branding/06-horizon/app-icon.svg": {
-      "sha256": "101c349356a847e7db3919e2283576307f85742d3d710924fd158309d81054a8",
-      "bytes": 1098
-    },
-    "design/archive/branding/06-horizon/mark.svg": {
-      "sha256": "e00f0d475affd57b5c82501aaab7c5b459e4218008e6c85ba23ca425ea871e62",
-      "bytes": 717
     },
     "design/archive/branding/07-dual-flux/app-icon-256.png": {
       "sha256": "ea0df538ff4bd581103a775ab512175971905f3b98b3e7e40231aebd0f145ce4",
@@ -215,180 +363,188 @@
       "bytes": 673635
     },
     "design/branding/BRANDING.md": {
-      "sha256": "b4a8ea491c42f29251c6abedbf2e8127e34b8ea18f676204d23e23f7fc5ae0f0",
-      "bytes": 2511
+      "sha256": "91195f74aa11267918fdfa65cd328f1e82f59fef312eec3237c7925d9b8df0f4",
+      "bytes": 2962
     },
     "design/branding/build_assets.py": {
-      "sha256": "d138af94cfd5be9facb9dcb032e343dbea832c6244948a8d845c08fad23c1090",
-      "bytes": 34570
+      "sha256": "5b486712d1ee78be02ff898bead66e853e216151182162ea484c388f66a6c375",
+      "bytes": 33592
     },
-    "design/branding/shard/macos/qVanta-Dark.icns": {
-      "sha256": "5b3629f7217e146e30e3ec596952a0d448ae22fab75fb9aa687d7459d57f0e3c",
-      "bytes": 218677
+    "design/branding/github/readme-banner-dark.png": {
+      "sha256": "6758f6c129b6779f3ecd712e5e6b8d061937deb1ba3d873b62a90ba0d60174c9",
+      "bytes": 335148
     },
-    "design/branding/shard/macos/qVanta-Light.icns": {
-      "sha256": "05aa2a38d374e11b3939ad897cb0ba927914fa90e8376f556082669b58614873",
-      "bytes": 221667
+    "design/branding/github/readme-banner-light.png": {
+      "sha256": "7c3d63671d73c8e57635e3e3dc40a6c30189d6f08b1368e5f20e53ed5a403236",
+      "bytes": 402490
     },
-    "design/branding/shard/png/dark/qvanta-dark-1024.png": {
-      "sha256": "aa3e738d9744689ad3ce71156f4f371565727ad0c847c11fcb3ffa4b8454293b",
-      "bytes": 93896
+    "design/branding/horizon/macos/qVanta-Dark.icns": {
+      "sha256": "536c84cda2e4b9a750ce3842719077de81ecbfbe18b3f296da145fd08d4f452f",
+      "bytes": 137283
     },
-    "design/branding/shard/png/dark/qvanta-dark-128.png": {
-      "sha256": "fbf8ba2a20b253d031c5dc44f18c6fe6b9baf7f6390310e9f741dabc8b7aba88",
-      "bytes": 6799
+    "design/branding/horizon/macos/qVanta-Light.icns": {
+      "sha256": "793aed55e62f1431ef61abb9db54ccf3e5106512e25a8c9f433de5df901c98ed",
+      "bytes": 146098
     },
-    "design/branding/shard/png/dark/qvanta-dark-16.png": {
-      "sha256": "55490fd488d405367e3f41bc337893cdc64db41c7b744703ee0bee0890e2296d",
-      "bytes": 642
+    "design/branding/horizon/png/dark/qvanta-dark-1024.png": {
+      "sha256": "6f727ba6749f6f7b3ba246d00e48f16458dcac241fc6e3de871ee6fe039624ce",
+      "bytes": 49774
     },
-    "design/branding/shard/png/dark/qvanta-dark-192.png": {
-      "sha256": "3dd58930bec58c0f6b0e5d615243ba072c2092473b82c54c7b4fd8c8a344451b",
-      "bytes": 10988
+    "design/branding/horizon/png/dark/qvanta-dark-128.png": {
+      "sha256": "2ce3489e2506a3d0b782e9b7f16b20d9e8a888041603bcc27613dfc4d2aff453",
+      "bytes": 4407
     },
-    "design/branding/shard/png/dark/qvanta-dark-22.png": {
-      "sha256": "9b5b1fca2d75ba9da367b760cbaf972bb3b6dd34a7d0bb1e7f4c248b70e0e9b1",
-      "bytes": 841
+    "design/branding/horizon/png/dark/qvanta-dark-16.png": {
+      "sha256": "ad70e23bacf6b80c4b3aa9505382ebd36630d014fcc64bb5e9f0d87bfb71601f",
+      "bytes": 589
     },
-    "design/branding/shard/png/dark/qvanta-dark-24.png": {
-      "sha256": "f831ba03969af1a13c6c027824ce7e5c0b6d2e9025f0d409cd5bd68bdd18086d",
-      "bytes": 912
+    "design/branding/horizon/png/dark/qvanta-dark-192.png": {
+      "sha256": "c8b504fba7f8d1ac8aa84662a1472162d5657bddcc4fb1de9e4f2c60c144aebe",
+      "bytes": 6918
     },
-    "design/branding/shard/png/dark/qvanta-dark-256.png": {
-      "sha256": "ea58f67dec45f0c885d929343c43fe518982d11c843daf1a76d0a555eb185f70",
-      "bytes": 15522
+    "design/branding/horizon/png/dark/qvanta-dark-22.png": {
+      "sha256": "f8d949997098a8e2c86f5c6167aaada226f1c5607fb8a18ab522dc5970a0db66",
+      "bytes": 748
     },
-    "design/branding/shard/png/dark/qvanta-dark-32.png": {
-      "sha256": "cde2697436918c1fd90a5a97ccf4d4cc3c0b5c760ce2de4678ae2aeeb15cc52e",
-      "bytes": 1294
+    "design/branding/horizon/png/dark/qvanta-dark-24.png": {
+      "sha256": "453b7e7482c1b4085c7b9d5cf7d76def933132ff1603971e42424c9f56a7a1c1",
+      "bytes": 871
     },
-    "design/branding/shard/png/dark/qvanta-dark-36.png": {
-      "sha256": "3dcd1175678dea64d341ce604e1e96347cc4534d05c22cd59ed38bf214c0d587",
-      "bytes": 1491
+    "design/branding/horizon/png/dark/qvanta-dark-256.png": {
+      "sha256": "713894089b229bbeb2ba7c1ca222674f254adc30b8018653c27f60ca7a60147d",
+      "bytes": 9464
     },
-    "design/branding/shard/png/dark/qvanta-dark-48.png": {
-      "sha256": "7b19bf999e302fbd3ffca15bcc8b60b8738dba05cf08a95eea383047a1bb1e26",
-      "bytes": 2002
+    "design/branding/horizon/png/dark/qvanta-dark-32.png": {
+      "sha256": "cdaf5a786db7c23e8684189b704cad454066184a3be8ceff92c58272bc225e44",
+      "bytes": 1077
     },
-    "design/branding/shard/png/dark/qvanta-dark-512.png": {
-      "sha256": "6a7235d2ec23708f54ed577cb8ba5b816a5acd15f9099832ff9734dd4751fe2f",
-      "bytes": 39083
+    "design/branding/horizon/png/dark/qvanta-dark-36.png": {
+      "sha256": "e6b86a112a0fb9033a1e9de638edfed7d30720132030f68bf107ba994d2703bc",
+      "bytes": 1265
     },
-    "design/branding/shard/png/dark/qvanta-dark-64.png": {
-      "sha256": "123bcde78fe2f4a72551c4d671745ff1a79dcca62b654a34e42e0ef1928d2b5c",
-      "bytes": 2781
+    "design/branding/horizon/png/dark/qvanta-dark-48.png": {
+      "sha256": "5c7095c09d1aef8c116421afa57f60ba8865539deefd1809a840876ccbd3acde",
+      "bytes": 1589
     },
-    "design/branding/shard/png/dark/qvanta-dark-72.png": {
-      "sha256": "f6760f770793819b91af1a2ac63320f595108fa70d36b3b61d3d89fe4fdcaeb0",
-      "bytes": 3214
+    "design/branding/horizon/png/dark/qvanta-dark-512.png": {
+      "sha256": "8b49db43f479f61a25db05a499d54fb3840b5ebea71b70ec559f1fa1163c2dfb",
+      "bytes": 21975
     },
-    "design/branding/shard/png/dark/qvanta-dark-96.png": {
-      "sha256": "36023be44096938e7a50ecd972de162170281d8b875686cd916b0c446f255586",
-      "bytes": 4743
+    "design/branding/horizon/png/dark/qvanta-dark-64.png": {
+      "sha256": "4cc4875740bc95a9fae7ae091740ea3af0952e9dad5d471c3501848c6d260b3f",
+      "bytes": 2118
     },
-    "design/branding/shard/png/light/qvanta-light-1024.png": {
-      "sha256": "fcf30cf074f2d89153b6b00a7310137d702eb4a9c4a97c0ab0a1fa8476472bcc",
-      "bytes": 93825
+    "design/branding/horizon/png/dark/qvanta-dark-72.png": {
+      "sha256": "04f762ae450a8cf78951025006b2b0c1edbde19fd857a3bcac1c8320a5b1d459",
+      "bytes": 2477
     },
-    "design/branding/shard/png/light/qvanta-light-128.png": {
-      "sha256": "66accb5a8ec0c19fc559fbde17a9a949fd1fcaa931f816c41f1a0033efb3d956",
-      "bytes": 6495
+    "design/branding/horizon/png/dark/qvanta-dark-96.png": {
+      "sha256": "eaf8e62cc5b9f4d485c94ad72596ae92d07e8be10473156c86109c504eb5ff20",
+      "bytes": 3204
     },
-    "design/branding/shard/png/light/qvanta-light-16.png": {
-      "sha256": "a428cc90db97815d05cd32a3db8cb791f0754ec8c6398dcc3a46deff6248e46a",
-      "bytes": 644
+    "design/branding/horizon/png/light/qvanta-light-1024.png": {
+      "sha256": "c252af80d90f5f505b0bd887049ee06e242ca0e616fd20aa308e3d2f990a21f3",
+      "bytes": 52245
     },
-    "design/branding/shard/png/light/qvanta-light-192.png": {
-      "sha256": "3eecb2e5d8c0048438f5456d0c79f5ebb9c5e76ed6e5a7cb1a30616a5f3520a4",
-      "bytes": 11243
+    "design/branding/horizon/png/light/qvanta-light-128.png": {
+      "sha256": "1736a5c3a79fd23ff1f77a77180d6340b0fca3846c8ca5b527e8e0332c6034fb",
+      "bytes": 4449
     },
-    "design/branding/shard/png/light/qvanta-light-22.png": {
-      "sha256": "e7a7571f58a9003aec742773d005a568c4e7b7d4abfb815725c64b0409c0918c",
-      "bytes": 861
+    "design/branding/horizon/png/light/qvanta-light-16.png": {
+      "sha256": "bcc22354349110b7f261a4fdf1599cc8b4bdeb000e6551c5579337ef3fde7df2",
+      "bytes": 596
     },
-    "design/branding/shard/png/light/qvanta-light-24.png": {
-      "sha256": "af316e67f79e7c19e37d6536beecf0e84a6c300e17bdff7e3a9015e5ac9a046b",
-      "bytes": 937
+    "design/branding/horizon/png/light/qvanta-light-192.png": {
+      "sha256": "1d307e601efe48dbaa17ad46fe8b07f34ad817bd3afe28acd19d7a637e46fc34",
+      "bytes": 7148
     },
-    "design/branding/shard/png/light/qvanta-light-256.png": {
-      "sha256": "161a0696a27e2c74f497cd0214f1f9d4104e7949b2444944b7a014f98165998c",
-      "bytes": 15562
+    "design/branding/horizon/png/light/qvanta-light-22.png": {
+      "sha256": "3042a85ed41b6d4ae68819f67b086f20fe258b0814d4e86accf1043d06379b4c",
+      "bytes": 739
     },
-    "design/branding/shard/png/light/qvanta-light-32.png": {
-      "sha256": "467b49f4ef3c7c3a56236c003e89589bd791e0fbef247baee758d8d230f5534c",
-      "bytes": 1279
+    "design/branding/horizon/png/light/qvanta-light-24.png": {
+      "sha256": "be612bde461e81de3fbbf0a538fa2c443a09e571d37f0020b95030da2306544f",
+      "bytes": 871
     },
-    "design/branding/shard/png/light/qvanta-light-36.png": {
-      "sha256": "b6ed27f789801aec9034238be368e097467479e173fcb8b45f8ef13a8737d4fb",
-      "bytes": 1509
+    "design/branding/horizon/png/light/qvanta-light-256.png": {
+      "sha256": "ed884ce319617e93ee8e10fecd57025a9e0f63919bfdc8f22674c5fe2df8cad5",
+      "bytes": 9884
     },
-    "design/branding/shard/png/light/qvanta-light-48.png": {
-      "sha256": "322eaebeb173c97f8e04f67403b79bf9591de82feeb67c2dc3cf670c9ea1cc63",
-      "bytes": 2017
+    "design/branding/horizon/png/light/qvanta-light-32.png": {
+      "sha256": "5467cb0b58a30466048f2eec42a659be9cb05e49d06d9d950539e27fafdb7df7",
+      "bytes": 1079
     },
-    "design/branding/shard/png/light/qvanta-light-512.png": {
-      "sha256": "2f5da11e94f9b4fd89afd2e1600327733472b8658b466e217f58d8bb1840b356",
-      "bytes": 38964
+    "design/branding/horizon/png/light/qvanta-light-36.png": {
+      "sha256": "9e65500eb4bc66c637b93f6d10d5a54bf175aba8f2a532f197513f21ef0e6920",
+      "bytes": 1285
     },
-    "design/branding/shard/png/light/qvanta-light-64.png": {
-      "sha256": "60107e59220b76611713fb517e9cc511ed8212dfb003ccd0d3212c197d72159b",
-      "bytes": 2831
+    "design/branding/horizon/png/light/qvanta-light-48.png": {
+      "sha256": "0ca938e022c4bfc3328748112bbf6d18a109766df9d8b6af76466fd6ccc584f3",
+      "bytes": 1580
     },
-    "design/branding/shard/png/light/qvanta-light-72.png": {
-      "sha256": "6f189f18a31529e23cde6822caf78a8b454183d5732cf62a5887338c085d49b2",
-      "bytes": 3235
+    "design/branding/horizon/png/light/qvanta-light-512.png": {
+      "sha256": "eecc2ca7e03c8227f27eca028fe32c16a6e02b28d56182295b5eac626c373b62",
+      "bytes": 23200
     },
-    "design/branding/shard/png/light/qvanta-light-96.png": {
-      "sha256": "3c49d4f5b0b873e84b967cb062dd268c50ef3ea9da0ecd5421eaad4af0bb5e5e",
-      "bytes": 4717
+    "design/branding/horizon/png/light/qvanta-light-64.png": {
+      "sha256": "aa355501aa8fdc62553c3daab9a2bd05c4b64995d518c1bab93ebd820e4ae14d",
+      "bytes": 2159
     },
-    "design/branding/shard/preview-light-dark.png": {
-      "sha256": "5f12b948ef28c94f27a8a4d0497d8c242640104683f746858610a74f63be7604",
-      "bytes": 596414
+    "design/branding/horizon/png/light/qvanta-light-72.png": {
+      "sha256": "313996d2d93b99317b8a372dc55c03e48dc5da62039ab29324cbfb074c5f05f1",
+      "bytes": 2419
     },
-    "design/branding/shard/svg/app-icon-dark.svg": {
-      "sha256": "940a4137796c93622775abcae0d5fe9a06df2a8ac5e2fc4cbbb5cbcddc3f5288",
-      "bytes": 1927
+    "design/branding/horizon/png/light/qvanta-light-96.png": {
+      "sha256": "215bccdf36e14170b582908873980b2a4d955e06026c88e8ff1425b46c1a2c55",
+      "bytes": 3284
     },
-    "design/branding/shard/svg/app-icon-light.svg": {
-      "sha256": "ba792be21fb5905f52f13fe12d5f38fa5fc61b4d8ed640b2327bce01e8b006c5",
-      "bytes": 1938
+    "design/branding/horizon/preview-light-dark.png": {
+      "sha256": "bd5426fac2b3fb312aa08b9b9e6f19f58da64a8987f650999653329d4123d774",
+      "bytes": 558357
     },
-    "design/branding/shard/svg/app-icon-macos-dark.svg": {
-      "sha256": "d7cd4313d94c43dd193f9f3cd77d0eee2671b2dce7cc8d38029c89521b84d330",
-      "bytes": 2137
+    "design/branding/horizon/svg/app-icon-dark.svg": {
+      "sha256": "2f434fe78208088ab27e4f5c2f07f1498bc2ab8857bb46f7cef12d25ee16a418",
+      "bytes": 1853
     },
-    "design/branding/shard/svg/app-icon-macos-light.svg": {
-      "sha256": "25b68616fb70c1bf170ac230bd67f2dd1b14b4857a8993ba8f034918a1927af2",
-      "bytes": 2148
+    "design/branding/horizon/svg/app-icon-light.svg": {
+      "sha256": "8dc2ef6ae75ebc215a696b6e20579b607ab9ea6bd60b245ad570abf80a2894e9",
+      "bytes": 1864
     },
-    "design/branding/shard/svg/mark-dark.svg": {
-      "sha256": "2d47f23156f34f98d68f197f323d976fabc76f108aab05d1a6f680cbaf5ecc51",
-      "bytes": 989
+    "design/branding/horizon/svg/app-icon-macos-dark.svg": {
+      "sha256": "2c2046dc4642c533daed4749a036424c6f8fc77186126346dc623f509cf6e5f3",
+      "bytes": 2147
     },
-    "design/branding/shard/svg/mark-light.svg": {
-      "sha256": "007baebd18bc24f964eab6f426e0b6dc0b77e6d97fd178a5a2b92bd06ff5fd6d",
-      "bytes": 995
+    "design/branding/horizon/svg/app-icon-macos-light.svg": {
+      "sha256": "92d7cdcd233ccb2e994598cec7753a79a48ffca1255d23660dc821f5e861147d",
+      "bytes": 2160
     },
-    "design/branding/shard/svg/tray-color.svg": {
-      "sha256": "53edd81b882eba746d9428aef7cda065ee06c530e6c660fde35b3c1e635cb2d7",
-      "bytes": 957
+    "design/branding/horizon/svg/mark-dark.svg": {
+      "sha256": "c464973e52dd915676d4cf456c2c7c4e2a7eef952b20cbd41eb4f398bf3c8518",
+      "bytes": 1036
     },
-    "design/branding/shard/svg/tray-mono-dark.svg": {
-      "sha256": "62600d3167c181a0389e80daf2aecbd6d89c4f76360de848422a17be477d8478",
-      "bytes": 400
+    "design/branding/horizon/svg/mark-light.svg": {
+      "sha256": "2b1a2b343541f2210940969f28c765e33b72bba845fc02b0b3f4ff6464d4c9d4",
+      "bytes": 1042
     },
-    "design/branding/shard/svg/tray-mono-light.svg": {
-      "sha256": "702892f318025591b0f99d96bd5a168ac0a22a2850ffc0b73b960bac0704ab3c",
-      "bytes": 400
+    "design/branding/horizon/svg/tray-color.svg": {
+      "sha256": "93fc2e56896f9449ae0cc21888b39e5104502290d66c97b1074e43602c5d77f9",
+      "bytes": 1052
     },
-    "design/branding/shard/windows/qVanta-Dark.ico": {
-      "sha256": "b2b77ac8d3572a2c681965d09a7de702139028220a0021e461324cb8e1fb2390",
-      "bytes": 30070
+    "design/branding/horizon/svg/tray-mono-dark.svg": {
+      "sha256": "a4532f54a5851dcdbc77e17f7bbaae30304d77d928b5209762992d646fa57d71",
+      "bytes": 417
     },
-    "design/branding/shard/windows/qVanta-Light.ico": {
-      "sha256": "51c80d436389fb89b32a3ddc3b5f7e2e0fbf64ad3a9e831321d122b2155a7b38",
-      "bytes": 29883
+    "design/branding/horizon/svg/tray-mono-light.svg": {
+      "sha256": "2111b97ee556b70b6e6a8e67f8073b00cb295468f023184d3add44f265336030",
+      "bytes": 417
+    },
+    "design/branding/horizon/windows/qVanta-Dark.ico": {
+      "sha256": "503def0d55271e635de9c135fbf4a39c75c65123d4e50c2e47a27b3b871771ba",
+      "bytes": 20233
+    },
+    "design/branding/horizon/windows/qVanta-Light.ico": {
+      "sha256": "b8ea0381b25dd3d8077edf797990d46ca2554ea2d984623455d3588b85a0d0fa",
+      "bytes": 20736
     }
   }
 }

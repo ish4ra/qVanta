@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="hzDome_tray_color" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22252A"/>
+      <stop offset="100%" stop-color="#141619"/>
+    </linearGradient>
+    <linearGradient id="hzBeam_tray_color" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1A6B62"/>
+      <stop offset="100%" stop-color="#2FA396"/>
+    </linearGradient>
+    <linearGradient id="hzApex_tray_color" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#525862"/>
+      <stop offset="100%" stop-color="#3E434B"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(128,128) scale(1.4200) translate(-128,-128)">
+    <path d="M 60,116 A 68,64 0 0,1 196,116 Z" fill="url(#hzDome_tray_color)"/>
+    <rect x="60" y="125" width="136" height="12" rx="6" fill="url(#hzBeam_tray_color)"/>
+    <path d="M 66,147 L 190,147 L 134,202 C 131,205 125,205 122,202 Z" fill="url(#hzApex_tray_color)"/>
+  </g>
+</svg>

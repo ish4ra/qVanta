@@ -1,36 +1,36 @@
-# qVanta Brand Identity — Approved Concept 02 (Shard)
+# qVanta Brand Identity — Finalized Concept 06 (Horizon)
 
-This directory holds the canonical mathematical SVG masters, platform icon bundles, checksum manifest, and archived brand explorations for **qVanta**.
+This directory holds the canonical mathematical SVG masters, platform icon bundles, GitHub README hero banners, checksum manifest, and archived brand explorations for **qVanta**.
 
-## Approved Primary Brand: `02 Shard`
+## Approved Primary Brand: `06 Horizon`
 
-**Concept:** Three precision-cut interlocking geometric shards forming a unified circle — an abstract BitTorrent metaphor of distributed pieces snapping cleanly into a complete whole.
+**Concept:** A geometric vessel divided by a precision teal horizon transfer bar, converging cleanly into a downward `V` apex — representing balanced download velocity, calm clarity, and modern desktop restraint.
 
-![qVanta Shard Light and Dark Preview](shard/preview-light-dark.png)
+![qVanta Horizon Light and Dark Preview](horizon/preview-light-dark.png)
 
 ### Verified Color Tokens
 
-| Role | Shard Light (Primary) | Shard Dark (Dark Mode) |
+| Role | Horizon Light (Primary) | Horizon Dark (Dark Mode) |
 | :--- | :--- | :--- |
-| Squircle Surface | `#F5F6F8` to `#DCDFE6` | `#1E222B` to `#0B0D12` |
-| Primary Shard (Upper-Left) | `#232730` to `#111318` | `#F8FAFC` to `#CBD5E1` |
-| Secondary Shard (Bottom) | `#9CA3AF` to `#6B7280` | `#566173` to `#374151` |
-| Keystone Shard (Right, Offset) | `#2DD4BF` to `#0D9488` | `#34D399` to `#0D9488` |
+| Squircle Surface | `#F9F7F2` to `#E7E2D8` | `#1B2220` to `#0C100F` |
+| Upper Dome | `#22252A` to `#141619` | `#F9F7F2` to `#E2DED6` |
+| Horizon Beam | `#1A6B62` to `#2FA396` | `#1F9D88` to `#34D399` |
+| Lower V-Apex | `#525862` to `#3E434B` | `#94A3B8` to `#64748B` |
 | Monochrome Tray / Menu Bar | `#232730` (Light / macOS template) | `#F8FAFC` (Dark) |
 
 ### Geometry Specification (`0 0 256 256` Canvas)
 
-- Center: `(124, 130)`, Radius: `67`
-- Primary Shard: `154°` to `270°`, offset `3.6 px` along `212°`
-- Secondary Shard: `38°` to `154°`, offset `3.6 px` along `96°`
-- Keystone Shard: `270°` to `38°`, offset `11.5 px` along `334°`
+- Upper Dome: semicircular arch from `(60, 116)` to `(196, 116)` (`rx=68`, `ry=64`)
+- Horizon Beam: rounded pill bar `x=60`, `y=125`, `width=136`, `height=12`, `rx=6`
+- Lower V-Apex: converging chevron `(66, 147) → (190, 147) → (128, 205)` with smooth rounded tip
 
 ### Platform Packaging Targets
 
-- **macOS:** `dist/mac/qbittorrent_mac.icns` (`Shard Light`), `dist/mac/qVanta-Dark.icns` (`Shard Dark`), and `dist/mac/AppIcon.icon/` (macOS Tahoe Icon Composer Light + Dark appearances).
+- **macOS:** `dist/mac/qbittorrent_mac.icns` (`Horizon Light`), `dist/mac/qVanta-Dark.icns` (`Horizon Dark`), and `dist/mac/AppIcon.icon/` (macOS Tahoe Icon Composer Light + Dark luminosity appearances).
 - **Windows:** `src/icons/qbittorrent.ico` (7-frame PNG-packed RGBA `.ico`, `16 px` to `256 px`).
 - **Linux:** `dist/unix/menuicons/scalable/apps/qbittorrent.svg` plus `16x16` through `192x192` apps and status PNGs.
 - **Tray / Menu Bar / WebUI:** `src/icons/qbittorrent-tray.svg`, `src/icons/qbittorrent-tray-light.svg`, `src/icons/qbittorrent-tray-dark.svg`, and `src/webui/www/public/images/qbittorrent-tray.svg`.
+- **GitHub README Banners:** `design/branding/github/readme-banner-dark.png` and `design/branding/github/readme-banner-light.png`.
 
 ### Regenerating Assets
 
@@ -40,8 +40,9 @@ python3 design/branding/build_assets.py
 
 ## Archived Brand Explorations
 
-Preserved in `design/archive/branding/` for potential future use or alternate themes:
+All earlier explorations are preserved in `design/archive/branding/` for future reference or alternate themes:
 
-- `design/archive/branding/05-prism-fold/` — OLED & Aurora Indigo faceted origami prism (`app-icon.svg`, `mark.svg`, `64/256/1024` PNGs)
-- `design/archive/branding/06-horizon/` — Warm Parchment & Deep Pine editorial emblem (`app-icon.svg`, `mark.svg`, `64/256/1024` PNGs)
+- `design/archive/branding/02-shard/` — Silver & Emerald Teal interlocking pieces (full Light + Dark SVG/PNG/`.icns`/`.ico` suite)
+- `design/archive/branding/v2-minimalist/` — Minimalist exploration set (`01-swiss-mono.png` through `06-strata-wave.png`, including `02-bauhaus-light.png`, `05-aperture-q.png`, and `06-strata-wave.png`)
+- `design/archive/branding/01-event-horizon/`, `03-meridian/`, `04-bitstream/`, `05-prism-fold/`, `07-dual-flux/`, `08-vanta-cut/` — Pure-SVG vector explorations
 - `design/archive/branding/comparison.png` — Full Phase 0 eight-concept exploration board

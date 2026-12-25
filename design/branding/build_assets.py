@@ -1,34 +1,29 @@
 #!/usr/bin/env python3
 """
-qVanta Brand Asset Generator
-----------------------------
+qVanta Brand Asset Generator — Approved Concept 06 (Horizon)
+------------------------------------------------------------
 Generates 100% mathematical SVG master files, multi-resolution PNGs,
-macOS .icns bundles (Light + Dark), Windows .ico bundles (Light + Dark),
-Linux hicolor icons, macOS Tahoe AppIcon.icon assets, archived concepts
-(05 Prism Fold & 06 Horizon), and SHA-256 MANIFEST.json.
+macOS .icns bundles (Light + Dark), macOS Tahoe AppIcon.icon layers,
+Windows .ico bundles (Light + Dark), Linux hicolor icons, monochrome
+tray/menu bar templates, GitHub README hero banners (Light + Dark),
+and SHA-256 MANIFEST.json.
 """
 import hashlib
 import json
-import math
 import os
 import shutil
 import struct
 import subprocess
 from pathlib import Path
-from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BRAND_DIR = REPO_ROOT / "design" / "branding"
-SHARD_DIR = BRAND_DIR / "shard"
-ARCHIVE_DIR = REPO_ROOT / "design" / "archive" / "branding"
+HORIZON_DIR = BRAND_DIR / "horizon"
+GITHUB_DIR = BRAND_DIR / "github"
 _art_env = os.environ.get("QVANTA_ART_DIR", "")
 ART_DIR = Path(_art_env) if _art_env else None
 
-# Apple macOS continuous squircle in 0..256 viewBox (matches macOS icon safe padding ~10%)
-# Note: macOS app icons use ~824/1024 (~80.5%) squircle inside 1024 canvas for visual alignment with native Dock icons.
-# On 256 grid: 206x206 squircle centered -> margin 25..231!
-# Wait: for full-bleed square/Linux/Windows icons we use tight margin 12..244 (232x232),
-# and for macOS .icns we use proper Apple HIG Dock safe-area margin (25..231, 80.5% width) so qVanta matches Finder/Safari size in the Dock!
+# Continuous squircle paths on 0..256 viewBox
 SQUIRCLE_FULL = (
     "M 68,12 L 188,12 "
     "C 228,12 244,28 244,68 "
@@ -40,6 +35,7 @@ SQUIRCLE_FULL = (
     "C 12,28 28,12 68,12 Z"
 )
 
+# Apple HIG safe-area squircle (~81.25% of canvas) so Dock size matches Finder/Safari
 SQUIRCLE_MACOS = (
     "M 76,24 L 180,24 "
     "C 216,24 232,40 232,76 "
@@ -52,266 +48,145 @@ SQUIRCLE_MACOS = (
 )
 
 
-def pt(cx: float, cy: float, r: float, deg: float) -> tuple[float, float]:
-    rad = math.radians(deg)
-    return (cx + r * math.cos(rad), cy + r * math.sin(rad))
+def horizon_mark_group(gid: str, mode: str, scale: float = 1.0) -> str:
+    """Return Horizon mark SVG elements centered at (128, 128) in 0..256 coordinates."""
+    if mode == "light":
+        dome = f"url(#hzDome_{gid})"
+        beam = f"url(#hzBeam_{gid})"
+        apex = f"url(#hzApex_{gid})"
+    elif mode == "dark":
+        dome = f"url(#hzDome_{gid})"
+        beam = f"url(#hzBeam_{gid})"
+        apex = f"url(#hzApex_{gid})"
+    elif mode == "mono_light":
+        dome = "#232730"
+        beam = "#232730"
+        apex = "#232730"
+    else:  # mono_dark
+        dome = "#F8FAFC"
+        beam = "#F8FAFC"
+        apex = "#F8FAFC"
+
+    tf = ""
+    if abs(scale - 1.0) > 1e-6:
+        tf = f' transform="translate(128,128) scale({scale:.4f}) translate(-128,-128)"'
+
+    if mode in ("mono_light", "mono_dark"):
+        # Slightly wider separation gaps for razor-sharp 16x16 / 18x18 menu bar clarity
+        return f"""  <g{tf}>
+    <path d="M 56,112 A 72,66 0 0,1 200,112 Z" fill="{dome}"/>
+    <rect x="56" y="123" width="144" height="14" rx="7" fill="{beam}" fill-opacity="0.55"/>
+    <path d="M 64,148 L 192,148 L 135,204 C 131,208 125,208 121,204 Z" fill="{apex}"/>
+  </g>"""
+
+    return f"""  <g{tf}>
+    <path d="M 60,116 A 68,64 0 0,1 196,116 Z" fill="{dome}"/>
+    <rect x="60" y="125" width="136" height="12" rx="6" fill="{beam}"/>
+    <path d="M 66,147 L 190,147 L 134,202 C 131,205 125,205 122,202 Z" fill="{apex}"/>
+  </g>"""
 
 
-def offset_along(deg: float, dist: float) -> tuple[float, float]:
-    rad = math.radians(deg)
-    return (dist * math.cos(rad), dist * math.sin(rad))
+def horizon_defs(gid: str, mode: str) -> str:
+    if mode == "light":
+        return f"""    <linearGradient id="hzDome_{gid}" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22252A"/>
+      <stop offset="100%" stop-color="#141619"/>
+    </linearGradient>
+    <linearGradient id="hzBeam_{gid}" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1A6B62"/>
+      <stop offset="100%" stop-color="#2FA396"/>
+    </linearGradient>
+    <linearGradient id="hzApex_{gid}" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#525862"/>
+      <stop offset="100%" stop-color="#3E434B"/>
+    </linearGradient>"""
+    return f"""    <linearGradient id="hzDome_{gid}" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F9F7F2"/>
+      <stop offset="100%" stop-color="#E2DED6"/>
+    </linearGradient>
+    <linearGradient id="hzBeam_{gid}" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1F9D88"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <linearGradient id="hzApex_{gid}" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>"""
 
 
-def pie_wedge(cx: float, cy: float, r: float, a_start: float, a_end: float, gap_offset=(0.0, 0.0)) -> str:
-    dx, dy = gap_offset
-    x1, y1 = pt(cx, cy, r, a_start)
-    x2, y2 = pt(cx, cy, r, a_end)
-    sweep = (a_end - a_start) % 360
-    large = 1 if sweep > 180 else 0
-    return (
-        f"M {cx+dx:.2f},{cy+dy:.2f} "
-        f"L {x1+dx:.2f},{y1+dy:.2f} "
-        f"A {r:.2f},{r:.2f} 0 {large},1 {x2+dx:.2f},{y2+dy:.2f} Z"
-    )
-
-
-def shard_paths(scale: float = 1.0, cx: float = 124.0, cy: float = 130.0) -> tuple[str, str, str]:
-    r = 67.0 * scale
-    sh_a = pie_wedge(cx, cy, r, 154, 270, offset_along(212, 3.6 * scale))
-    sh_b = pie_wedge(cx, cy, r, 38, 154, offset_along(96, 3.6 * scale))
-    sh_c = pie_wedge(cx, cy, r, 270, 38, offset_along(334, 11.5 * scale))
-    return sh_a, sh_b, sh_c
-
-
-def svg_shard_app_icon(mode: str = "light", macos_hig_pad: bool = False) -> str:
-    scale = 0.89 if macos_hig_pad else 1.0
-    cx = 124.5 if macos_hig_pad else 124.0
-    cy = 130.0
-    sh_a, sh_b, sh_c = shard_paths(scale=scale, cx=cx, cy=cy)
+def svg_horizon_app_icon(mode: str = "light", macos_hig_pad: bool = False) -> str:
+    gid = f"{mode}_{'mac' if macos_hig_pad else 'std'}"
     sq = SQUIRCLE_MACOS if macos_hig_pad else SQUIRCLE_FULL
+    mark_scale = 0.89 if macos_hig_pad else 1.0
 
     shadow_def = ""
     shadow_use = ""
     if macos_hig_pad:
-        shadow_def = """
-    <filter id="dockShadow" x="-15%" y="-12%" width="130%" height="134%">
+        shadow_def = f"""
+    <filter id="dockShadow_{gid}" x="-15%" y="-12%" width="130%" height="134%">
       <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.28"/>
     </filter>"""
-        shadow_use = ' filter="url(#dockShadow)"'
+        shadow_use = f' filter="url(#dockShadow_{gid})"'
 
     if mode == "light":
-        bg_top, bg_bot = "#F5F6F8", "#DCDFE6"
+        bg_top, bg_bot = "#F9F7F2", "#E7E2D8"
         rim_stroke = "rgba(255,255,255,0.88)"
-        outer_hairline = "rgba(17,19,24,0.08)"
-        a0, a1 = "#232730", "#111318"
-        b0, b1 = "#9CA3AF", "#6B7280"
-        c0, c1 = "#2DD4BF", "#0D9488"
-    else:  # dark
-        bg_top, bg_bot = "#1E222B", "#0B0D12"
+        outer_hairline = "rgba(24,26,27,0.08)"
+    else:
+        bg_top, bg_bot = "#1B2220", "#0C100F"
         rim_stroke = "rgba(255,255,255,0.12)"
-        outer_hairline = "rgba(0,0,0,0.45)"
-        a0, a1 = "#F8FAFC", "#CBD5E1"
-        b0, b1 = "#566173", "#374151"
-        c0, c1 = "#34D399", "#0D9488"
+        outer_hairline = "rgba(0,0,0,0.48)"
 
-    gid = f"{mode}_{'mac' if macos_hig_pad else 'std'}"
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
   <defs>
     <linearGradient id="bg_{gid}" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="{bg_top}"/>
       <stop offset="100%" stop-color="{bg_bot}"/>
     </linearGradient>
-    <linearGradient id="shardA_{gid}" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="{a0}"/>
-      <stop offset="100%" stop-color="{a1}"/>
-    </linearGradient>
-    <linearGradient id="shardB_{gid}" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="{b0}"/>
-      <stop offset="100%" stop-color="{b1}"/>
-    </linearGradient>
-    <linearGradient id="shardC_{gid}" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="{c0}"/>
-      <stop offset="100%" stop-color="{c1}"/>
-    </linearGradient>{shadow_def}
+{horizon_defs(gid, mode)}{shadow_def}
   </defs>
   <g{shadow_use}>
     <path d="{sq}" fill="url(#bg_{gid})"/>
     <path d="{sq}" fill="none" stroke="{outer_hairline}" stroke-width="1.5"/>
     <path d="{sq}" fill="none" stroke="{rim_stroke}" stroke-width="1.5" transform="translate(128,128) scale(0.992) translate(-128,-128)"/>
   </g>
-  <g>
-    <path d="{sh_a}" fill="url(#shardA_{gid})"/>
-    <path d="{sh_b}" fill="url(#shardB_{gid})"/>
-    <path d="{sh_c}" fill="url(#shardC_{gid})"/>
-  </g>
+{horizon_mark_group(gid, mode, scale=mark_scale)}
 </svg>
 """
 
 
-def svg_shard_bare_mark(variant: str = "light") -> str:
-    # Tightly framed bare emblem in 0..256 viewBox (centered cleanly with generous breathing room)
-    sh_a, sh_b, sh_c = shard_paths(scale=1.35, cx=122.0, cy=131.0)
+def svg_horizon_bare_mark(variant: str = "light") -> str:
     if variant == "light":
         return f"""<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <defs>
-    <linearGradient id="bmA_light" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#232730"/>
-      <stop offset="100%" stop-color="#111318"/>
-    </linearGradient>
-    <linearGradient id="bmB_light" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#9CA3AF"/>
-      <stop offset="100%" stop-color="#6B7280"/>
-    </linearGradient>
-    <linearGradient id="bmC_light" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#2DD4BF"/>
-      <stop offset="100%" stop-color="#0D9488"/>
-    </linearGradient>
+{horizon_defs("bm_light", "light")}
   </defs>
-  <path d="{sh_a}" fill="url(#bmA_light)"/>
-  <path d="{sh_b}" fill="url(#bmB_light)"/>
-  <path d="{sh_c}" fill="url(#bmC_light)"/>
+{horizon_mark_group("bm_light", "light", scale=1.36)}
 </svg>
 """
-    elif variant == "dark":
+    if variant == "dark":
         return f"""<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <defs>
-    <linearGradient id="bmA_dark" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F8FAFC"/>
-      <stop offset="100%" stop-color="#CBD5E1"/>
-    </linearGradient>
-    <linearGradient id="bmB_dark" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#566173"/>
-      <stop offset="100%" stop-color="#374151"/>
-    </linearGradient>
-    <linearGradient id="bmC_dark" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#34D399"/>
-      <stop offset="100%" stop-color="#0D9488"/>
-    </linearGradient>
+{horizon_defs("bm_dark", "dark")}
   </defs>
-  <path d="{sh_a}" fill="url(#bmA_dark)"/>
-  <path d="{sh_b}" fill="url(#bmB_dark)"/>
-  <path d="{sh_c}" fill="url(#bmC_dark)"/>
+{horizon_mark_group("bm_dark", "dark", scale=1.36)}
 </svg>
 """
-    elif variant == "tray_color":
-        # High-contrast small-size color tray icon (32x32 viewBox mapped cleanly)
-        sh_a, sh_b, sh_c = shard_paths(scale=1.42, cx=121.0, cy=131.0)
+    if variant == "tray_color":
         return f"""<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256">
   <defs>
-    <linearGradient id="tcA" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#232730"/>
-      <stop offset="100%" stop-color="#111318"/>
-    </linearGradient>
-    <linearGradient id="tcB" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#9CA3AF"/>
-      <stop offset="100%" stop-color="#6B7280"/>
-    </linearGradient>
-    <linearGradient id="tcC" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#2DD4BF"/>
-      <stop offset="100%" stop-color="#0D9488"/>
-    </linearGradient>
+{horizon_defs("tray_color", "light")}
   </defs>
-  <path d="{sh_a}" fill="url(#tcA)"/>
-  <path d="{sh_b}" fill="url(#tcB)"/>
-  <path d="{sh_c}" fill="url(#tcC)"/>
+{horizon_mark_group("tray_color", "light", scale=1.42)}
 </svg>
 """
-    elif variant == "tray_mono_light":
-        # Dark ink monochrome icon for Light mode trays AND macOS template image
-        # Slightly wider gaps so it stays razor-sharp at 16x16 / 18x18 menu bar!
-        r = 92.0
-        cx, cy = 120.0, 131.0
-        a = pie_wedge(cx, cy, r, 154, 270, offset_along(212, 6.5))
-        b = pie_wedge(cx, cy, r, 38, 154, offset_along(96, 6.5))
-        c = pie_wedge(cx, cy, r, 270, 38, offset_along(334, 18.0))
+    if variant == "tray_mono_light":
         return f"""<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256">
-  <path d="{a}" fill="#232730"/>
-  <path d="{b}" fill="#232730" fill-opacity="0.58"/>
-  <path d="{c}" fill="#232730"/>
+{horizon_mark_group("mono_l", "mono_light", scale=1.36)}
 </svg>
 """
-    else:  # tray_mono_dark (white ink for Dark mode trays)
-        r = 92.0
-        cx, cy = 120.0, 131.0
-        a = pie_wedge(cx, cy, r, 154, 270, offset_along(212, 6.5))
-        b = pie_wedge(cx, cy, r, 38, 154, offset_along(96, 6.5))
-        c = pie_wedge(cx, cy, r, 270, 38, offset_along(334, 18.0))
-        return f"""<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256">
-  <path d="{a}" fill="#F8FAFC"/>
-  <path d="{b}" fill="#F8FAFC" fill-opacity="0.58"/>
-  <path d="{c}" fill="#F8FAFC"/>
-</svg>
-"""
-
-
-def svg_prism_fold(mode: str = "icon") -> str:
-    defs = """
-    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#10111A"/>
-      <stop offset="100%" stop-color="#06070A"/>
-    </linearGradient>
-    <linearGradient id="pf_left" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F1F5FF"/>
-      <stop offset="100%" stop-color="#A5B4FC"/>
-    </linearGradient>
-    <linearGradient id="pf_top" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#4338CA"/>
-      <stop offset="100%" stop-color="#6366F1"/>
-    </linearGradient>
-    <linearGradient id="pf_right" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#0D9488"/>
-      <stop offset="100%" stop-color="#2DD4BF"/>
-    </linearGradient>"""
-    mark = """
-    <polygon points="86,66 170,66 196,104 60,104" fill="url(#pf_top)"/>
-    <polygon points="86,66 112,104 60,104" fill="#818CF8"/>
-    <polygon points="60,104 96,104 146,196 110,196" fill="url(#pf_left)"/>
-    <polygon points="160,104 196,104 146,196 110,196" fill="url(#pf_right)"/>
-    <polygon points="128,162 146,196 110,196" fill="#0B1120" opacity="0.22"/>"""
-    if mode == "icon":
-        return f"""<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
-  <defs>{defs}
-  </defs>
-  <path d="{SQUIRCLE_FULL}" fill="url(#bg)"/>
-  <path d="{SQUIRCLE_FULL}" fill="none" stroke="rgba(165,180,252,0.12)" stroke-width="2"/>
-  {mark}
-</svg>
-"""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="44 44 168 168">
-  <defs>{defs}
-  </defs>
-  {mark}
-</svg>
-"""
-
-
-def svg_horizon(mode: str = "icon") -> str:
-    defs = """
-    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#F9F7F2"/>
-      <stop offset="100%" stop-color="#E7E2D8"/>
-    </linearGradient>
-    <linearGradient id="hz_pine" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#1A6B62"/>
-      <stop offset="100%" stop-color="#2FA396"/>
-    </linearGradient>"""
-    mark = """
-    <path d="M 60,116 A 68,64 0 0,1 196,116 Z" fill="#181A1B"/>
-    <rect x="60" y="125" width="136" height="12" rx="6" fill="url(#hz_pine)"/>
-    <path d="M 66,147 L 190,147 L 134,202 C 131,205 125,205 122,202 Z" fill="#464B53"/>"""
-    if mode == "icon":
-        return f"""<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
-  <defs>{defs}
-  </defs>
-  <path d="{SQUIRCLE_FULL}" fill="url(#bg)"/>
-  <path d="{SQUIRCLE_FULL}" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="2"/>
-  {mark}
-</svg>
-"""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="44 44 168 168">
-  <defs>{defs}
-  </defs>
-  {mark}
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256">
+{horizon_mark_group("mono_d", "mono_dark", scale=1.36)}
 </svg>
 """
 
@@ -325,8 +200,6 @@ def render_svg_to_png(svg_path: Path, png_path: Path, size: int) -> None:
 
 
 def build_icns(png_by_size: dict[int, Path], out_icns: Path) -> None:
-    """Pack a modern spec-compliant macOS .icns file with PNG icon chunks (macOS 10.7 -> macOS 26 Tahoe)."""
-    # Mapping of ICNS OSType chunks to exact pixel dimensions
     chunk_map = [
         (b"icp4", 16),
         (b"icp5", 32),
@@ -335,33 +208,29 @@ def build_icns(png_by_size: dict[int, Path], out_icns: Path) -> None:
         (b"ic08", 256),
         (b"ic09", 512),
         (b"ic10", 1024),
-        (b"ic11", 32),    # 16@2x
-        (b"ic12", 64),    # 32@2x
-        (b"ic13", 256),   # 128@2x
-        (b"ic14", 512),   # 256@2x
+        (b"ic11", 32),
+        (b"ic12", 64),
+        (b"ic13", 256),
+        (b"ic14", 512),
     ]
     chunks = []
     for ostype, px in chunk_map:
         data = png_by_size[px].read_bytes()
         chunks.append(ostype + struct.pack(">I", 8 + len(data)) + data)
     body = b"".join(chunks)
-    total_len = 8 + len(body)
     out_icns.parent.mkdir(parents=True, exist_ok=True)
-    out_icns.write_bytes(b"icns" + struct.pack(">I", total_len) + body)
+    out_icns.write_bytes(b"icns" + struct.pack(">I", 8 + len(body)) + body)
 
 
 def build_ico(png_by_size: dict[int, Path], out_ico: Path) -> None:
-    """Pack a crisp multi-resolution Windows .ico with PNG-compressed RGBA frames."""
     sizes = [16, 24, 32, 48, 64, 128, 256]
     entries = []
     blobs = []
     offset = 6 + 16 * len(sizes)
     for sz in sizes:
         data = png_by_size[sz].read_bytes()
-        w_byte = 0 if sz == 256 else sz
-        h_byte = 0 if sz == 256 else sz
-        # ICONDIRENTRY: width, height, colorCount, reserved, planes, bitCount, bytesInRes, imageOffset
-        entries.append(struct.pack("<BBBBHHII", w_byte, h_byte, 0, 0, 1, 32, len(data), offset))
+        dim = 0 if sz == 256 else sz
+        entries.append(struct.pack("<BBBBHHII", dim, dim, 0, 0, 1, 32, len(data), offset))
         blobs.append(data)
         offset += len(data)
     header = struct.pack("<HHH", 0, 1, len(sizes))
@@ -369,10 +238,134 @@ def build_ico(png_by_size: dict[int, Path], out_ico: Path) -> None:
     out_ico.write_bytes(header + b"".join(entries) + b"".join(blobs))
 
 
+def chrome_screenshot(html: str, out_png: Path, width: int, height: int, scale: float = 1.5) -> None:
+    chrome_bin = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
+    if not chrome_bin:
+        return
+    tmp_html = Path(f"/tmp/{out_png.stem}.html")
+    tmp_html.write_text(html)
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            chrome_bin,
+            "--headless=new",
+            "--no-sandbox",
+            "--disable-gpu",
+            "--hide-scrollbars",
+            f"--screenshot={out_png}",
+            f"--window-size={width},{height}",
+            f"--force-device-scale-factor={scale}",
+            f"file://{tmp_html}",
+        ],
+        check=True,
+    )
+
+
+def build_readme_banners(light_svg: str, dark_svg: str) -> None:
+    """Render sleek GitHub README hero banners (Dark + Light) featuring Horizon."""
+    piece_pattern_dark = [
+        (32, "#34D399"), (16, "#1F9D88"), (46, "#34D399"), (12, "#1E2A27"),
+        (28, "#34D399"), (22, "#5291C7"), (40, "#34D399"), (14, "#1E2A27"),
+        (54, "#2FA396"), (18, "#34D399"), (36, "#5291C7"), (24, "#34D399"),
+        (12, "#1E2A27"), (44, "#34D399"), (26, "#1F9D88"), (64, "#34D399"),
+    ]
+    piece_pattern_light = [
+        (32, "#1F766D"), (16, "#2FA396"), (46, "#1F766D"), (12, "#DEDAD2"),
+        (28, "#1F766D"), (22, "#4D92CD"), (40, "#1F766D"), (14, "#DEDAD2"),
+        (54, "#2FA396"), (18, "#1F766D"), (36, "#4D92CD"), (24, "#1F766D"),
+        (12, "#DEDAD2"), (44, "#1F766D"), (26, "#2FA396"), (64, "#1F766D"),
+    ]
+
+    for theme in ("dark", "light"):
+        is_dark = theme == "dark"
+        page_bg = "#0D1117" if is_dark else "#FFFFFF"
+        card_bg = "linear-gradient(135deg, #141918 0%, #0E1211 58%, #101A18 100%)" if is_dark else "linear-gradient(135deg, #FAF8F4 0%, #F1EDE5 58%, #EBF2F0 100%)"
+        border = "#232E2B" if is_dark else "#DFDBD2"
+        fg = "#F6F4EE" if is_dark else "#181A1B"
+        sub = "#9AA8A4" if is_dark else "#5A6260"
+        accent = "#34D399" if is_dark else "#1F766D"
+        pill_bg = "rgba(52,211,153,0.11)" if is_dark else "rgba(31,118,109,0.10)"
+        pill_bd = "rgba(52,211,153,0.28)" if is_dark else "rgba(31,118,109,0.26)"
+        tag_bg = "#1A2220" if is_dark else "#EAE6DD"
+        tag_fg = "#CBD5D1" if is_dark else "#3D4442"
+        icon_svg = dark_svg if is_dark else light_svg
+        icon_svg = icon_svg.replace('width="1024" height="1024"', 'width="164" height="164"')
+        pieces = piece_pattern_dark if is_dark else piece_pattern_light
+        pieces_html = "".join(
+            f'<span style="display:inline-block;height:7px;width:{w}px;border-radius:4px;background:{col}"></span>'
+            for w, col in pieces
+        )
+
+        html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+          * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+          body {{
+            width: 1280px; height: 340px; background: {page_bg};
+            font-family: 'Liberation Sans', 'DejaVu Sans', -apple-system, sans-serif;
+            display: flex; align-items: center; justify-content: center; padding: 14px;
+          }}
+          .banner {{
+            width: 100%; height: 100%; border-radius: 24px;
+            background: {card_bg}; border: 1.5px solid {border};
+            padding: 36px 54px; display: flex; align-items: center; justify-content: space-between;
+            position: relative; overflow: hidden;
+          }}
+          .glow {{
+            position: absolute; right: -80px; top: -80px; width: 380px; height: 380px;
+            border-radius: 50%;
+            background: radial-gradient(circle, {'rgba(52,211,153,0.12)' if is_dark else 'rgba(47,163,150,0.14)'} 0%, transparent 70%);
+          }}
+          .left {{ display: flex; align-items: center; gap: 38px; z-index: 1; }}
+          .icon-wrap {{ filter: drop-shadow(0 16px 26px rgba(0,0,0,{'0.46' if is_dark else '0.18'})); }}
+          .eyebrow {{
+            display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+            text-transform: uppercase; color: {accent}; background: {pill_bg};
+            border: 1px solid {pill_bd}; padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;
+          }}
+          h1 {{ font-size: 56px; font-weight: 700; letter-spacing: -0.035em; color: {fg}; line-height: 1.05; }}
+          h1 span {{ color: {accent}; }}
+          .tagline {{ font-size: 19px; color: {sub}; margin-top: 10px; line-height: 1.4; max-width: 680px; }}
+          .tags {{ display: flex; gap: 10px; margin-top: 18px; }}
+          .tag {{
+            font-size: 12.5px; font-weight: 600; color: {tag_fg}; background: {tag_bg};
+            padding: 6px 12px; border-radius: 8px;
+          }}
+          .right {{
+            display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end;
+            height: 100%; z-index: 1; padding-bottom: 4px;
+          }}
+          .piece-label {{
+            font-size: 11px; font-family: 'DejaVu Sans Mono', monospace; color: {sub};
+            margin-bottom: 8px; letter-spacing: 0.04em;
+          }}
+          .pieces {{ display: flex; gap: 5px; max-width: 270px; flex-wrap: wrap; justify-content: flex-end; }}
+        </style></head><body>
+          <div class="banner">
+            <div class="glow"></div>
+            <div class="left">
+              <div class="icon-wrap">{icon_svg}</div>
+              <div>
+                <div class="eyebrow">Enhanced Edition v5.3.1.10 · Qt 6 · Cross-Platform</div>
+                <h1><span>q</span>Vanta</h1>
+                <div class="tagline">A modern BitTorrent desktop client built for dark mode, live-switchable themes, and native macOS polish.</div>
+                <div class="tags">
+                  <span class="tag">macOS Apple Silicon</span>
+                  <span class="tag">Windows 11</span>
+                  <span class="tag">Linux</span>
+                  <span class="tag">Built-in Live Themes</span>
+                </div>
+              </div>
+            </div>
+            <div class="right">
+              <div class="piece-label">{'HORIZON · OBSIDIAN PINE &amp; SEAFOAM' if is_dark else 'HORIZON · PARCHMENT &amp; DEEP PINE'}</div>
+              <div class="pieces">{pieces_html}</div>
+            </div>
+          </div>
+        </body></html>"""
+        chrome_screenshot(html, GITHUB_DIR / f"readme-banner-{theme}.png", 1280, 340, scale=1.5)
+
+
 def build_showcase_png(light_svg: str, dark_svg: str, bare_light: str, bare_dark: str, mono_light: str, mono_dark: str) -> None:
-    """Render a studio Light + Dark final showcase image for owner review."""
-    html = f"""<!DOCTYPE html>
-<html><head><meta charset="UTF-8"><style>
+    html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
     width: 1920px; height: 1120px; background: #F1F2F4;
@@ -382,57 +375,55 @@ def build_showcase_png(light_svg: str, dark_svg: str, bare_light: str, bare_dark
   header {{ display: flex; justify-content: space-between; align-items: flex-end; }}
   h1 {{ font-size: 34px; font-weight: 700; letter-spacing: -0.025em; }}
   .sub {{ font-size: 15px; color: #64748B; margin-top: 6px; }}
-  .badge {{ background: #E6F7F5; color: #0F766E; border: 1px solid #99F6E4; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; }}
+  .badge {{ background: #E6F4F1; color: #1A6B62; border: 1px solid #99DCD3; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; }}
   .cols {{ display: grid; grid-template-columns: 1fr 1fr; gap: 28px; flex: 1; margin: 26px 0; }}
   .panel {{ border-radius: 22px; padding: 30px; display: flex; flex-direction: column; justify-content: space-between; }}
   .panel-light {{ background: #FFFFFF; border: 1px solid #E2E5EB; box-shadow: 0 4px 18px rgba(15,23,42,0.05); }}
-  .panel-dark  {{ background: #101217; border: 1px solid #222632; color: #F1F5F9; box-shadow: 0 8px 28px rgba(0,0,0,0.28); }}
+  .panel-dark  {{ background: #101413; border: 1px solid #222B28; color: #F5F3EE; box-shadow: 0 8px 28px rgba(0,0,0,0.28); }}
   .phead {{ display: flex; justify-content: space-between; align-items: center; }}
   .ptitle {{ font-size: 20px; font-weight: 700; }}
   .psub {{ font-size: 13px; opacity: 0.65; }}
   .stage {{ border-radius: 16px; height: 360px; display: flex; align-items: center; justify-content: center; margin: 20px 0; position: relative; }}
-  .stage-light {{ background: linear-gradient(145deg, #E8EBF0, #DCE0E8); }}
-  .stage-dark  {{ background: linear-gradient(145deg, #171A22, #0A0C10); border: 1px solid #1E2330; }}
+  .stage-light {{ background: linear-gradient(145deg, #ECE8DF, #E0DBD1); }}
+  .stage-dark  {{ background: linear-gradient(145deg, #171E1C, #0B0E0D); border: 1px solid #202A27; }}
   .dock-bar {{
     position: absolute; bottom: 20px; padding: 10px 26px; border-radius: 20px;
     display: flex; align-items: center; gap: 18px;
   }}
-  .dock-light {{ background: rgba(255,255,255,0.62); border: 1px solid rgba(255,255,255,0.85); }}
-  .dock-dark  {{ background: rgba(28,31,40,0.72); border: 1px solid rgba(255,255,255,0.10); }}
+  .dock-light {{ background: rgba(255,255,255,0.65); border: 1px solid rgba(255,255,255,0.85); }}
+  .dock-dark  {{ background: rgba(24,32,29,0.74); border: 1px solid rgba(255,255,255,0.10); }}
   .dock-dot {{ width: 42px; height: 42px; border-radius: 10px; opacity: 0.25; }}
   .dock-light .dock-dot {{ background: #64748B; }}
   .dock-dark .dock-dot {{ background: #94A3B8; }}
   .hero-icon svg {{ width: 224px; height: 224px; filter: drop-shadow(0 20px 26px rgba(0,0,0,0.24)); }}
   .bottom-strip {{ display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }}
   .mini-card {{ border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }}
-  .panel-light .mini-card {{ background: #F5F6F8; border: 1px solid #E6E8EC; }}
-  .panel-dark  .mini-card {{ background: #181C24; border: 1px solid #262C3A; }}
+  .panel-light .mini-card {{ background: #F6F5F1; border: 1px solid #E6E3DC; }}
+  .panel-dark  .mini-card {{ background: #171D1B; border: 1px solid #25302C; }}
   .mini-label {{ font-size: 12px; font-weight: 600; opacity: 0.72; }}
   .mini-svg svg {{ width: 42px; height: 42px; display: block; }}
   .tray-row {{ display: flex; align-items: center; gap: 12px; }}
   .tray-row svg {{ width: 24px; height: 24px; }}
-  .swatches {{ display: flex; gap: 8px; align-items: center; margin-top: 16px; justify-content: space-between; }}
+  .swatches {{ display: flex; gap: 8px; align-items: center; margin-top: 16px; }}
   .sw-list {{ display: flex; gap: 8px; }}
   .sw {{ display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-family: 'DejaVu Sans Mono', monospace; opacity: 0.85; }}
   .dot {{ width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.3); }}
   footer {{ display: flex; justify-content: space-between; font-size: 13px; color: #64748B; }}
-</style></head>
-<body>
+</style></head><body>
   <header>
     <div>
-      <h1>qVanta — Final Brand Identity (02 Shard)</h1>
+      <h1>qVanta — Final Brand Identity (06 Horizon)</h1>
       <div class="sub">Light &amp; Dark Mode macOS Squircle Icons · Monochrome Menu Bar Templates · Master SVG + .icns + .ico</div>
     </div>
-    <div class="badge">APPROVED · CONCEPT 02 SHARD</div>
+    <div class="badge">FINALIZED · CONCEPT 06 HORIZON</div>
   </header>
 
   <div class="cols">
-    <!-- LIGHT -->
     <div class="panel panel-light">
       <div class="phead">
         <div>
-          <div class="ptitle">Shard Light — Primary</div>
-          <div class="psub">Silver &amp; Emerald Teal · macOS Light / Windows / Linux</div>
+          <div class="ptitle">Horizon Light — Primary</div>
+          <div class="psub">Parchment &amp; Deep Pine · macOS Light / Windows / Linux</div>
         </div>
         <div class="psub">1024px SVG Master</div>
       </div>
@@ -458,27 +449,26 @@ def build_showcase_png(light_svg: str, dark_svg: str, bare_light: str, bare_dark
           <span class="mini-label">Wordmark</span>
           <div style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:16px">
             <div style="width:20px;height:20px">{bare_light.replace('width="256" height="256"', 'width="20" height="20"')}</div>
-            <span><span style="color:#0D9488">q</span>Vanta</span>
+            <span><span style="color:#1F766D">q</span>Vanta</span>
           </div>
         </div>
       </div>
       <div class="swatches">
         <div class="sw-list">
-          <span class="sw"><i class="dot" style="background:#F5F6F8"></i>#F5F6F8</span>
-          <span class="sw"><i class="dot" style="background:#DCDFE6"></i>#DCDFE6</span>
-          <span class="sw"><i class="dot" style="background:#14161B"></i>#14161B</span>
-          <span class="sw"><i class="dot" style="background:#7B8392"></i>#7B8392</span>
-          <span class="sw"><i class="dot" style="background:#14B8A6"></i>#14B8A6</span>
+          <span class="sw"><i class="dot" style="background:#F9F7F2"></i>#F9F7F2</span>
+          <span class="sw"><i class="dot" style="background:#E7E2D8"></i>#E7E2D8</span>
+          <span class="sw"><i class="dot" style="background:#181A1B"></i>#181A1B</span>
+          <span class="sw"><i class="dot" style="background:#464B53"></i>#464B53</span>
+          <span class="sw"><i class="dot" style="background:#1F766D"></i>#1F766D</span>
         </div>
       </div>
     </div>
 
-    <!-- DARK -->
     <div class="panel panel-dark">
       <div class="phead">
         <div>
-          <div class="ptitle">Shard Dark — Dark Mode Variant</div>
-          <div class="psub">Vanta Obsidian &amp; Seafoam Teal · macOS Dark / OLED</div>
+          <div class="ptitle">Horizon Dark — Dark Mode Variant</div>
+          <div class="psub">Obsidian Pine &amp; Seafoam · macOS Dark / OLED</div>
         </div>
         <div class="psub">macOS Tahoe / Sequoia Native</div>
       </div>
@@ -510,10 +500,10 @@ def build_showcase_png(light_svg: str, dark_svg: str, bare_light: str, bare_dark
       </div>
       <div class="swatches">
         <div class="sw-list">
-          <span class="sw"><i class="dot" style="background:#0B0D12"></i>#0B0D12</span>
-          <span class="sw"><i class="dot" style="background:#1E222B"></i>#1E222B</span>
-          <span class="sw"><i class="dot" style="background:#F8FAFC"></i>#F8FAFC</span>
-          <span class="sw"><i class="dot" style="background:#566173"></i>#566173</span>
+          <span class="sw"><i class="dot" style="background:#0C100F"></i>#0C100F</span>
+          <span class="sw"><i class="dot" style="background:#1B2220"></i>#1B2220</span>
+          <span class="sw"><i class="dot" style="background:#F5F3EE"></i>#F5F3EE</span>
+          <span class="sw"><i class="dot" style="background:#94A3B8"></i>#94A3B8</span>
           <span class="sw"><i class="dot" style="background:#34D399"></i>#34D399</span>
         </div>
       </div>
@@ -521,39 +511,21 @@ def build_showcase_png(light_svg: str, dark_svg: str, bare_light: str, bare_dark
   </div>
 
   <footer>
-    <div>Archived alongside in repo: 05 Prism Fold &amp; 06 Horizon (design/archive/branding/)</div>
-    <div>github.com/ish4ra/qVanta · design/branding/shard/</div>
+    <div>All exploration concepts safely archived in design/archive/branding/</div>
+    <div>github.com/ish4ra/qVanta · design/branding/horizon/</div>
   </footer>
-</body></html>
-"""
-    html_path = Path("/tmp/qvanta_shard_final.html")
-    out_png = SHARD_DIR / "preview-light-dark.png"
-    html_path.write_text(html)
-    chrome_bin = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
-    if chrome_bin:
-        subprocess.run(
-            [
-                chrome_bin,
-                "--headless=new",
-                "--no-sandbox",
-                "--disable-gpu",
-                "--hide-scrollbars",
-                f"--screenshot={out_png}",
-                "--window-size=1920,1120",
-                "--force-device-scale-factor=1.5",
-                f"file://{html_path}",
-            ],
-            check=True,
-        )
-        if ART_DIR and ART_DIR.exists():
-            shutil.copy2(out_png, ART_DIR / "qvanta_shard_final.png")
+</body></html>"""
+    out_png = HORIZON_DIR / "preview-light-dark.png"
+    chrome_screenshot(html, out_png, 1920, 1120, scale=1.5)
+    if ART_DIR and ART_DIR.exists():
+        shutil.copy2(out_png, ART_DIR / "qvanta_horizon_final.png")
 
 
 def sync_platform_icons(light_pngs: dict[int, Path]) -> None:
-    """Install finalized 02 Shard icons across macOS, Windows, Linux, and WebUI targets."""
+    """Install finalized 06 Horizon icons across macOS, Windows, Linux, and WebUI targets."""
     # 1. macOS .icns (Light default + Dark variant resource)
-    shutil.copy2(SHARD_DIR / "macos" / "qVanta-Light.icns", REPO_ROOT / "dist" / "mac" / "qbittorrent_mac.icns")
-    shutil.copy2(SHARD_DIR / "macos" / "qVanta-Dark.icns", REPO_ROOT / "dist" / "mac" / "qVanta-Dark.icns")
+    shutil.copy2(HORIZON_DIR / "macos" / "qVanta-Light.icns", REPO_ROOT / "dist" / "mac" / "qbittorrent_mac.icns")
+    shutil.copy2(HORIZON_DIR / "macos" / "qVanta-Dark.icns", REPO_ROOT / "dist" / "mac" / "qVanta-Dark.icns")
 
     # 2. macOS Tahoe / Sequoia Icon Composer bundle (dist/mac/AppIcon.icon)
     appicon_dir = REPO_ROOT / "dist" / "mac" / "AppIcon.icon"
@@ -563,13 +535,12 @@ def sync_platform_icons(light_pngs: dict[int, Path]) -> None:
             old_svg.unlink()
     assets_dir.mkdir(parents=True, exist_ok=True)
 
-    # Full-bleed background SVGs (Icon Composer applies Apple's native squircle mask)
     (assets_dir / "background-light.svg").write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">\n'
         '  <defs>\n'
         '    <linearGradient id="bgL" x1="0%" y1="0%" x2="0%" y2="100%">\n'
-        '      <stop offset="0%" stop-color="#F5F6F8"/>\n'
-        '      <stop offset="100%" stop-color="#DCDFE6"/>\n'
+        '      <stop offset="0%" stop-color="#F9F7F2"/>\n'
+        '      <stop offset="100%" stop-color="#E7E2D8"/>\n'
         '    </linearGradient>\n'
         '  </defs>\n'
         '  <rect width="1024" height="1024" fill="url(#bgL)"/>\n'
@@ -579,15 +550,15 @@ def sync_platform_icons(light_pngs: dict[int, Path]) -> None:
         '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">\n'
         '  <defs>\n'
         '    <linearGradient id="bgD" x1="0%" y1="0%" x2="0%" y2="100%">\n'
-        '      <stop offset="0%" stop-color="#1E222B"/>\n'
-        '      <stop offset="100%" stop-color="#0B0D12"/>\n'
+        '      <stop offset="0%" stop-color="#1B2220"/>\n'
+        '      <stop offset="100%" stop-color="#0C100F"/>\n'
         '    </linearGradient>\n'
         '  </defs>\n'
         '  <rect width="1024" height="1024" fill="url(#bgD)"/>\n'
         '</svg>\n'
     )
-    (assets_dir / "shard-light.svg").write_text(svg_shard_bare_mark("light"))
-    (assets_dir / "shard-dark.svg").write_text(svg_shard_bare_mark("dark"))
+    (assets_dir / "horizon-light.svg").write_text(svg_horizon_bare_mark("light"))
+    (assets_dir / "horizon-dark.svg").write_text(svg_horizon_bare_mark("dark"))
 
     icon_json = {
         "fill": "automatic",
@@ -597,14 +568,14 @@ def sync_platform_icons(light_pngs: dict[int, Path]) -> None:
                 "layers": [
                     {
                         "hidden": False,
-                        "image-name": "shard-light.svg",
-                        "name": "shard-light",
+                        "image-name": "horizon-light.svg",
+                        "name": "horizon-light",
                         "position": {"scale": 0.66, "translation-in-points": [0, 0]},
                         "appearances": [
                             {
                                 "appearance": "luminosity",
                                 "value": "dark",
-                                "image-name": "shard-dark.svg",
+                                "image-name": "horizon-dark.svg",
                             }
                         ],
                     }
@@ -640,46 +611,45 @@ def sync_platform_icons(light_pngs: dict[int, Path]) -> None:
     (appicon_dir / "icon.json").write_text(json.dumps(icon_json, indent=2) + "\n")
 
     # 3. Core app/tray/Windows/WebUI icons
-    shutil.copy2(SHARD_DIR / "svg" / "app-icon-macos-light.svg", REPO_ROOT / "src" / "icons" / "qbittorrent_mac.svg")
-    shutil.copy2(SHARD_DIR / "windows" / "qVanta-Light.ico", REPO_ROOT / "src" / "icons" / "qbittorrent.ico")
-    shutil.copy2(SHARD_DIR / "svg" / "tray-color.svg", REPO_ROOT / "src" / "icons" / "qbittorrent-tray.svg")
-    shutil.copy2(SHARD_DIR / "svg" / "tray-mono-light.svg", REPO_ROOT / "src" / "icons" / "qbittorrent-tray-light.svg")
-    shutil.copy2(SHARD_DIR / "svg" / "tray-mono-dark.svg", REPO_ROOT / "src" / "icons" / "qbittorrent-tray-dark.svg")
+    shutil.copy2(HORIZON_DIR / "svg" / "app-icon-macos-light.svg", REPO_ROOT / "src" / "icons" / "qbittorrent_mac.svg")
+    shutil.copy2(HORIZON_DIR / "windows" / "qVanta-Light.ico", REPO_ROOT / "src" / "icons" / "qbittorrent.ico")
+    shutil.copy2(HORIZON_DIR / "svg" / "tray-color.svg", REPO_ROOT / "src" / "icons" / "qbittorrent-tray.svg")
+    shutil.copy2(HORIZON_DIR / "svg" / "tray-mono-light.svg", REPO_ROOT / "src" / "icons" / "qbittorrent-tray-light.svg")
+    shutil.copy2(HORIZON_DIR / "svg" / "tray-mono-dark.svg", REPO_ROOT / "src" / "icons" / "qbittorrent-tray-dark.svg")
     shutil.copy2(
-        SHARD_DIR / "svg" / "tray-color.svg",
+        HORIZON_DIR / "svg" / "tray-color.svg",
         REPO_ROOT / "src" / "webui" / "www" / "public" / "images" / "qbittorrent-tray.svg",
     )
 
     # 4. Linux hicolor menuicons
     menu_root = REPO_ROOT / "dist" / "unix" / "menuicons"
-    shutil.copy2(SHARD_DIR / "svg" / "app-icon-light.svg", menu_root / "scalable" / "apps" / "qbittorrent.svg")
+    shutil.copy2(HORIZON_DIR / "svg" / "app-icon-light.svg", menu_root / "scalable" / "apps" / "qbittorrent.svg")
     for sz in [16, 22, 24, 32, 36, 48, 64, 72, 96, 128, 192]:
         shutil.copy2(light_pngs[sz], menu_root / f"{sz}x{sz}" / "apps" / "qbittorrent.png")
         render_svg_to_png(
-            SHARD_DIR / "svg" / "tray-color.svg",
+            HORIZON_DIR / "svg" / "tray-color.svg",
             menu_root / f"{sz}x{sz}" / "status" / "qbittorrent-tray.png",
             sz,
         )
 
 
 def main() -> None:
-    SHARD_DIR.mkdir(parents=True, exist_ok=True)
-    (SHARD_DIR / "svg").mkdir(exist_ok=True)
-    (SHARD_DIR / "png" / "light").mkdir(parents=True, exist_ok=True)
-    (SHARD_DIR / "png" / "dark").mkdir(parents=True, exist_ok=True)
-    (SHARD_DIR / "macos").mkdir(exist_ok=True)
-    (SHARD_DIR / "windows").mkdir(exist_ok=True)
+    (HORIZON_DIR / "svg").mkdir(parents=True, exist_ok=True)
+    (HORIZON_DIR / "png" / "light").mkdir(parents=True, exist_ok=True)
+    (HORIZON_DIR / "png" / "dark").mkdir(parents=True, exist_ok=True)
+    (HORIZON_DIR / "macos").mkdir(parents=True, exist_ok=True)
+    (HORIZON_DIR / "windows").mkdir(parents=True, exist_ok=True)
+    GITHUB_DIR.mkdir(parents=True, exist_ok=True)
 
-    # 1. Write master Shard SVGs
-    light_svg = svg_shard_app_icon("light", macos_hig_pad=False)
-    dark_svg = svg_shard_app_icon("dark", macos_hig_pad=False)
-    light_mac_svg = svg_shard_app_icon("light", macos_hig_pad=True)
-    dark_mac_svg = svg_shard_app_icon("dark", macos_hig_pad=True)
-    bare_light = svg_shard_bare_mark("light")
-    bare_dark = svg_shard_bare_mark("dark")
-    tray_color = svg_shard_bare_mark("tray_color")
-    mono_light = svg_shard_bare_mark("tray_mono_light")
-    mono_dark = svg_shard_bare_mark("tray_mono_dark")
+    light_svg = svg_horizon_app_icon("light", macos_hig_pad=False)
+    dark_svg = svg_horizon_app_icon("dark", macos_hig_pad=False)
+    light_mac_svg = svg_horizon_app_icon("light", macos_hig_pad=True)
+    dark_mac_svg = svg_horizon_app_icon("dark", macos_hig_pad=True)
+    bare_light = svg_horizon_bare_mark("light")
+    bare_dark = svg_horizon_bare_mark("dark")
+    tray_color = svg_horizon_bare_mark("tray_color")
+    mono_light = svg_horizon_bare_mark("tray_mono_light")
+    mono_dark = svg_horizon_bare_mark("tray_mono_dark")
 
     svg_files = {
         "app-icon-light.svg": light_svg,
@@ -693,92 +663,78 @@ def main() -> None:
         "tray-mono-dark.svg": mono_dark,
     }
     for fname, content in svg_files.items():
-        (SHARD_DIR / "svg" / fname).write_text(content)
+        (HORIZON_DIR / "svg" / fname).write_text(content)
 
-    # 2. Render multi-resolution PNGs for Light and Dark
     all_sizes = [16, 22, 24, 32, 36, 48, 64, 72, 96, 128, 192, 256, 512, 1024]
     light_pngs: dict[int, Path] = {}
     dark_pngs: dict[int, Path] = {}
     light_mac_pngs: dict[int, Path] = {}
     dark_mac_pngs: dict[int, Path] = {}
 
-    tmp_mac_l = SHARD_DIR / "macos" / "_tmp_light"
-    tmp_mac_d = SHARD_DIR / "macos" / "_tmp_dark"
+    tmp_mac_l = HORIZON_DIR / "macos" / "_tmp_light"
+    tmp_mac_d = HORIZON_DIR / "macos" / "_tmp_dark"
     tmp_mac_l.mkdir(exist_ok=True)
     tmp_mac_d.mkdir(exist_ok=True)
 
     for sz in all_sizes:
-        lp = SHARD_DIR / "png" / "light" / f"qvanta-light-{sz}.png"
-        dp = SHARD_DIR / "png" / "dark" / f"qvanta-dark-{sz}.png"
-        render_svg_to_png(SHARD_DIR / "svg" / "app-icon-light.svg", lp, sz)
-        render_svg_to_png(SHARD_DIR / "svg" / "app-icon-dark.svg", dp, sz)
+        lp = HORIZON_DIR / "png" / "light" / f"qvanta-light-{sz}.png"
+        dp = HORIZON_DIR / "png" / "dark" / f"qvanta-dark-{sz}.png"
+        render_svg_to_png(HORIZON_DIR / "svg" / "app-icon-light.svg", lp, sz)
+        render_svg_to_png(HORIZON_DIR / "svg" / "app-icon-dark.svg", dp, sz)
         light_pngs[sz] = lp
         dark_pngs[sz] = dp
 
     for sz in [16, 32, 64, 128, 256, 512, 1024]:
         ml = tmp_mac_l / f"{sz}.png"
         md = tmp_mac_d / f"{sz}.png"
-        render_svg_to_png(SHARD_DIR / "svg" / "app-icon-macos-light.svg", ml, sz)
-        render_svg_to_png(SHARD_DIR / "svg" / "app-icon-macos-dark.svg", md, sz)
+        render_svg_to_png(HORIZON_DIR / "svg" / "app-icon-macos-light.svg", ml, sz)
+        render_svg_to_png(HORIZON_DIR / "svg" / "app-icon-macos-dark.svg", md, sz)
         light_mac_pngs[sz] = ml
         dark_mac_pngs[sz] = md
 
-    # 3. Build macOS .icns (Light & Dark with proper macOS Dock safe-padding)
-    build_icns(light_mac_pngs, SHARD_DIR / "macos" / "qVanta-Light.icns")
-    build_icns(dark_mac_pngs, SHARD_DIR / "macos" / "qVanta-Dark.icns")
+    build_icns(light_mac_pngs, HORIZON_DIR / "macos" / "qVanta-Light.icns")
+    build_icns(dark_mac_pngs, HORIZON_DIR / "macos" / "qVanta-Dark.icns")
     shutil.rmtree(tmp_mac_l)
     shutil.rmtree(tmp_mac_d)
 
-    # 4. Build Windows .ico (Light & Dark)
-    build_ico(light_pngs, SHARD_DIR / "windows" / "qVanta-Light.ico")
-    build_ico(dark_pngs, SHARD_DIR / "windows" / "qVanta-Dark.ico")
+    build_ico(light_pngs, HORIZON_DIR / "windows" / "qVanta-Light.ico")
+    build_ico(dark_pngs, HORIZON_DIR / "windows" / "qVanta-Dark.ico")
 
-    # 5. Archive 05 Prism Fold and 06 Horizon + full brand sheet
-    p5_dir = ARCHIVE_DIR / "05-prism-fold"
-    p6_dir = ARCHIVE_DIR / "06-horizon"
-    p5_dir.mkdir(parents=True, exist_ok=True)
-    p6_dir.mkdir(parents=True, exist_ok=True)
-
-    (p5_dir / "app-icon.svg").write_text(svg_prism_fold("icon"))
-    (p5_dir / "mark.svg").write_text(svg_prism_fold("mark"))
-    for sz in [64, 256, 1024]:
-        render_svg_to_png(p5_dir / "app-icon.svg", p5_dir / f"app-icon-{sz}.png", sz)
-
-    (p6_dir / "app-icon.svg").write_text(svg_horizon("icon"))
-    (p6_dir / "mark.svg").write_text(svg_horizon("mark"))
-    for sz in [64, 256, 1024]:
-        render_svg_to_png(p6_dir / "app-icon.svg", p6_dir / f"app-icon-{sz}.png", sz)
-
-    if ART_DIR:
-        comp_src = ART_DIR / "qvanta_brand_concepts.png"
-        if comp_src.exists():
-            shutil.copy2(comp_src, ARCHIVE_DIR / "comparison.png")
-
-    # 6. Render Light + Dark Showcase PNG for owner visual check
     build_showcase_png(light_svg, dark_svg, bare_light, bare_dark, mono_light, mono_dark)
-
-    # 7. Sync into platform app targets (macOS, Windows, Linux, WebUI)
+    build_readme_banners(light_svg, dark_svg)
     sync_platform_icons(light_pngs)
 
-    # 8. Write SHA-256 MANIFEST.json for design/branding/
+    if ART_DIR and ART_DIR.exists():
+        shutil.copy2(GITHUB_DIR / "readme-banner-dark.png", ART_DIR / "qvanta_readme_banner_dark.png")
+        shutil.copy2(GITHUB_DIR / "readme-banner-light.png", ART_DIR / "qvanta_readme_banner_light.png")
+
     manifest = {
         "brand": "qVanta",
-        "approved_concept": "02-shard",
-        "archived_concepts": ["05-prism-fold", "06-horizon"],
+        "approved_concept": "06-horizon",
+        "archived_concepts": [
+            "v2-minimalist (01-swiss-mono .. 06-strata-wave)",
+            "01-event-horizon",
+            "02-shard (light + dark)",
+            "03-meridian",
+            "04-bitstream",
+            "05-prism-fold",
+            "07-dual-flux",
+            "08-vanta-cut",
+        ],
         "palettes": {
-            "shard_light": {
-                "squircle_top": "#F5F6F8",
-                "squircle_bottom": "#DCDFE6",
-                "shard_primary": ["#232730", "#111318"],
-                "shard_secondary": ["#9CA3AF", "#6B7280"],
-                "shard_keystone": ["#2DD4BF", "#0D9488"],
+            "horizon_light": {
+                "squircle_top": "#F9F7F2",
+                "squircle_bottom": "#E7E2D8",
+                "dome": ["#22252A", "#141619"],
+                "beam": ["#1A6B62", "#2FA396"],
+                "apex": ["#525862", "#3E434B"],
             },
-            "shard_dark": {
-                "squircle_top": "#1E222B",
-                "squircle_bottom": "#0B0D12",
-                "shard_primary": ["#F8FAFC", "#CBD5E1"],
-                "shard_secondary": ["#566173", "#374151"],
-                "shard_keystone": ["#34D399", "#0D9488"],
+            "horizon_dark": {
+                "squircle_top": "#1B2220",
+                "squircle_bottom": "#0C100F",
+                "dome": ["#F9F7F2", "#E2DED6"],
+                "beam": ["#1F9D88", "#34D399"],
+                "apex": ["#94A3B8", "#64748B"],
             },
         },
         "files": {},
@@ -786,11 +742,13 @@ def main() -> None:
     for p in sorted((REPO_ROOT / "design").rglob("*")):
         if p.is_file() and p.name != "MANIFEST.json":
             rel = str(p.relative_to(REPO_ROOT))
-            h = hashlib.sha256(p.read_bytes()).hexdigest()
-            manifest["files"][rel] = {"sha256": h, "bytes": p.stat().st_size}
+            manifest["files"][rel] = {
+                "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
+                "bytes": p.stat().st_size,
+            }
 
     (BRAND_DIR / "MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    print(f"Generated {len(manifest['files'])} brand & archive assets and synced all platform icons.")
+    print(f"Generated {len(manifest['files'])} Horizon brand & archive assets and synced all platforms.")
 
 
 if __name__ == "__main__":

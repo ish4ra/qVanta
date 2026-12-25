@@ -1,19 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256">
   <defs>
-    <linearGradient id="tcA" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#232730"/>
-      <stop offset="100%" stop-color="#111318"/>
+    <linearGradient id="hzDome_tray_color" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22252A"/>
+      <stop offset="100%" stop-color="#141619"/>
     </linearGradient>
-    <linearGradient id="tcB" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#9CA3AF"/>
-      <stop offset="100%" stop-color="#6B7280"/>
+    <linearGradient id="hzBeam_tray_color" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1A6B62"/>
+      <stop offset="100%" stop-color="#2FA396"/>
     </linearGradient>
-    <linearGradient id="tcC" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#2DD4BF"/>
-      <stop offset="100%" stop-color="#0D9488"/>
+    <linearGradient id="hzApex_tray_color" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#525862"/>
+      <stop offset="100%" stop-color="#3E434B"/>
     </linearGradient>
   </defs>
-  <path d="M 116.66,128.29 L 31.15,170.00 A 95.14,95.14 0 0,1 116.66,33.15 Z" fill="url(#tcA)"/>
-  <path d="M 120.47,136.08 L 195.44,194.66 A 95.14,95.14 0 0,1 34.95,177.79 Z" fill="url(#tcB)"/>
-  <path d="M 135.68,123.84 L 135.68,28.70 A 95.14,95.14 0 0,1 210.65,182.42 Z" fill="url(#tcC)"/>
+  <g transform="translate(128,128) scale(1.4200) translate(-128,-128)">
+    <path d="M 60,116 A 68,64 0 0,1 196,116 Z" fill="url(#hzDome_tray_color)"/>
+    <rect x="60" y="125" width="136" height="12" rx="6" fill="url(#hzBeam_tray_color)"/>
+    <path d="M 66,147 L 190,147 L 134,202 C 131,205 125,205 122,202 Z" fill="url(#hzApex_tray_color)"/>
+  </g>
 </svg>
