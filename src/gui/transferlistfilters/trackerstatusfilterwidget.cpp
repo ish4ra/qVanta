@@ -90,6 +90,15 @@ TrackerStatusFilterWidget::TrackerStatusFilterWidget(QWidget *parent, TransferLi
     auto *otherErrorItem = new QListWidgetItem(this);
     otherErrorItem->setData(Qt::DecorationRole, UIThemeManager::instance()->getIcon(u"tracker-error"_s, u"dialog-error"_s));
 
+    connect(UIThemeManager::instance(), &UIThemeManager::themeChanged, this, [anyStatusItem, warningItem, trackerErrorItem, otherErrorItem]
+    {
+        const auto *themeManager = UIThemeManager::instance();
+        anyStatusItem->setData(Qt::DecorationRole, themeManager->getIcon(u"trackers"_s, u"network-server"_s));
+        warningItem->setData(Qt::DecorationRole, themeManager->getIcon(u"tracker-warning"_s, u"dialog-warning"_s));
+        trackerErrorItem->setData(Qt::DecorationRole, themeManager->getIcon(u"tracker-error"_s, u"dialog-error"_s));
+        otherErrorItem->setData(Qt::DecorationRole, themeManager->getIcon(u"tracker-error"_s, u"dialog-error"_s));
+    });
+
     const auto *btSession = BitTorrent::Session::instance();
 
     const QList<BitTorrent::Torrent *> torrents = btSession->torrents();

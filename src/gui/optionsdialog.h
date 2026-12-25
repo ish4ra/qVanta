@@ -154,6 +154,9 @@ private:
     void initializeLanguageCombo();
     void initializeStyleCombo();
     void initializeColorSchemeOptions();
+    void initializeQVantaThemeOptions();
+    void syncQVantaThemeControls();
+    void applyUIThemeIcons();
     QString getLocale() const;
     bool isSplashScreenDisabled() const;
 #ifdef Q_OS_WIN

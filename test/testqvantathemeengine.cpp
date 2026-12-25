@@ -1,0 +1,448 @@
+/*
+ * Bittorrent Client using Qt and libtorrent.
+ * Copyright (C) 2026  Ishara Lakshan <ishara@tuta.io>
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+ *
+ * In addition, as a special exception, the copyright holders give permission to
+ * link this program with the OpenSSL project's "OpenSSL" library (or with
+ * modified versions of it that use the same license as the "OpenSSL" library),
+ * and distribute the linked executables. You must obey the GNU General Public
+ * License in all respects for all of the code used other than "OpenSSL".  If
+ * you modify file(s), you may extend this exception to your version of the file(s),
+ * but you are not obligated to do so. If you do not wish to do so, delete this
+ * exception statement from your version.
+ */
+
+#include <QApplication>
+#include <QColor>
+#include <QDir>
+#include <QFile>
+#include <QFont>
+#include <QImage>
+#include <QObject>
+#include <QPainter>
+#include <QPalette>
+#include <QRegularExpression>
+#include <QScopeGuard>
+#include <QSet>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include "base/global.h"
+#include "base/logger.h"
+#include "base/path.h"
+#include "base/preferences.h"
+#include "base/profile.h"
+#include "base/settingsstorage.h"
+#include "gui/progressbarpainter.h"
+#include "gui/theme/qvantaiconengine.h"
+#include "gui/theme/qvantathemeengine.h"
+#include "gui/theme/qvantathemegallerydialog.h"
+#include "gui/theme/qvantathemepreset.h"
+#include "gui/uithememanager.h"
+
+using namespace Qt::Literals::StringLiterals;
+
+class TestQVantaThemeEngine final : public QObject
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(TestQVantaThemeEngine)
+
+public:
+    TestQVantaThemeEngine() = default;
+
+private slots:
+    void testReferencePresetsExactTokens() const
+    {
+        // (1) Vanta Slate Dark
+        const QVantaTheme::Preset *slateDark = QVantaTheme::findPresetById(u"vanta-slate-dark"_s);
+        QVERIFY(slateDark != nullptr);
+        QCOMPARE(slateDark->isDark, true);
+        QCOMPARE(slateDark->defaultProgressStyle, QVantaTheme::ProgressBarStyle::ThinLine);
+        QCOMPARE(slateDark->canvas, QColor(u"#121212"_s));
+        QCOMPARE(slateDark->card, QColor(u"#191919"_s));
+        QCOMPARE(slateDark->active, QColor(u"#292929"_s));
+        QCOMPARE(slateDark->piecesColor, QColor(u"#52C3AF"_s));
+
+        // (2) Vanta Slate Light
+        const QVantaTheme::Preset *slateLight = QVantaTheme::findPresetById(u"vanta-slate-light"_s);
+        QVERIFY(slateLight != nullptr);
+        QCOMPARE(slateLight->isDark, false);
+        QCOMPARE(slateLight->defaultProgressStyle, QVantaTheme::ProgressBarStyle::ThinLine);
+        QCOMPARE(slateLight->canvas, QColor(u"#EBEAE6"_s));
+        QCOMPARE(slateLight->card, QColor(u"#FBFAF8"_s));
+        QCOMPARE(slateLight->active, QColor(u"#E9E8E6"_s));
+        QCOMPARE(slateLight->piecesColor, QColor(u"#1F766D"_s));
+
+        // (3) Obsidian Pine Dark
+        const QVantaTheme::Preset *obsidianPine = QVantaTheme::findPresetById(u"obsidian-pine-dark"_s);
+        QVERIFY(obsidianPine != nullptr);
+        QCOMPARE(obsidianPine->isDark, true);
+        QCOMPARE(obsidianPine->defaultProgressStyle, QVantaTheme::ProgressBarStyle::FilledPill);
+        QCOMPARE(obsidianPine->canvas, QColor(u"#0F1110"_s));
+        QCOMPARE(obsidianPine->card, QColor(u"#161A19"_s));
+        QCOMPARE(obsidianPine->active, QColor(u"#16302D"_s));
+        QCOMPARE(obsidianPine->piecesColor, QColor(u"#4D92CD"_s));
+
+        // (4) Warm Parchment Light
+        const QVantaTheme::Preset *warmParchment = QVantaTheme::findPresetById(u"warm-parchment-light"_s);
+        QVERIFY(warmParchment != nullptr);
+        QCOMPARE(warmParchment->isDark, false);
+        QCOMPARE(warmParchment->defaultProgressStyle, QVantaTheme::ProgressBarStyle::FilledPill);
+        QCOMPARE(warmParchment->canvas, QColor(u"#ECE7E1"_s));
+        QCOMPARE(warmParchment->card, QColor(u"#F9F8F4"_s));
+        QCOMPARE(warmParchment->active, QColor(u"#D6F5F0"_s));
+        QCOMPARE(warmParchment->piecesColor, QColor(u"#4D92CD"_s));
+    }
+
+    void testCuratedExtrasAndUniqueness() const
+    {
+        const QStringList expectedIds = {
+            u"vanta-slate-dark"_s,
+            u"vanta-slate-light"_s,
+            u"obsidian-pine-dark"_s,
+            u"warm-parchment-light"_s,
+            u"vanta-oled"_s,
+            u"vanta-noir"_s,
+            u"macos-tahoe-dark"_s,
+            u"macos-tahoe-light"_s,
+            u"catppuccin-mocha"_s,
+            u"catppuccin-latte"_s,
+            u"nord"_s,
+            u"tokyo-night"_s,
+            u"dracula"_s,
+            u"gruvbox-dark"_s,
+            u"gruvbox-light"_s
+        };
+
+        const QList<QVantaTheme::Preset> &presets = QVantaTheme::builtInPresets();
+        QCOMPARE(presets.size(), expectedIds.size());
+
+        QSet<QString> seenIds;
+        for (const QVantaTheme::Preset &preset : presets)
+        {
+            QVERIFY(!preset.id.isEmpty());
+            QVERIFY(!preset.name.isEmpty());
+            QVERIFY(!seenIds.contains(preset.id));
+            seenIds.insert(preset.id);
+
+            QVERIFY(preset.canvas.isValid());
+            QVERIFY(preset.card.isValid());
+            QVERIFY(preset.cardElevated.isValid());
+            QVERIFY(preset.active.isValid());
+            QVERIFY(preset.border.isValid());
+            QVERIFY(preset.textPrimary.isValid());
+            QVERIFY(preset.accent.isValid());
+            QVERIFY(preset.piecesColor.isValid());
+            QVERIFY(preset.progressTrack.isValid());
+            QVERIFY(preset.progressFill.isValid());
+            QVERIFY(preset.iconDefault.isValid());
+        }
+
+        for (const QString &id : expectedIds)
+            QVERIFY2(QVantaTheme::findPresetById(id) != nullptr, qUtf8Printable(id));
+    }
+
+    void testPaletteAndStyleSheetGeneration() const
+    {
+        const QRegularExpression unreplacedPlaceholder(u"%\\d+"_s);
+
+        for (const QVantaTheme::Preset &preset : QVantaTheme::builtInPresets())
+        {
+            const QPalette pal = QVantaThemeEngine::buildPalette(preset);
+            QCOMPARE(pal.color(QPalette::Active, QPalette::Window), preset.canvas);
+            QCOMPARE(pal.color(QPalette::Active, QPalette::Base), preset.card);
+            QCOMPARE(pal.color(QPalette::Active, QPalette::Highlight), preset.active);
+            QCOMPARE(pal.color(QPalette::Active, QPalette::HighlightedText), preset.activeText);
+            QCOMPARE(pal.color(QPalette::Active, QPalette::Text), preset.textPrimary);
+
+            const QString qss = QVantaThemeEngine::buildStyleSheet(preset);
+            QVERIFY(!qss.isEmpty());
+            QVERIFY2(!unreplacedPlaceholder.match(qss).hasMatch(), qUtf8Printable(preset.id));
+            QVERIFY(qss.contains(preset.canvas.name(QColor::HexRgb), Qt::CaseInsensitive));
+            QVERIFY(qss.contains(preset.card.name(QColor::HexRgb), Qt::CaseInsensitive));
+            QVERIFY(qss.contains(preset.active.name(QColor::HexRgb), Qt::CaseInsensitive));
+
+            QCOMPARE(QVantaThemeEngine::resolveThemeColor(preset, u"PiecesBar.Piece"_s), preset.piecesColor);
+            QCOMPARE(QVantaThemeEngine::resolveThemeColor(preset, u"ProgressBar"_s), preset.progressFill);
+            QCOMPARE(QVantaThemeEngine::resolveThemeColor(preset, u"TransferList.Downloading"_s), preset.statusDownloading);
+            QCOMPARE(QVantaThemeEngine::resolveThemeColor(preset, u"TransferList.Error"_s), preset.statusError);
+        }
+    }
+
+    void testDynamicSvgRecoloring() const
+    {
+        const QVantaTheme::Preset *slateDark = QVantaTheme::findPresetById(u"vanta-slate-dark"_s);
+        QVERIFY(slateDark != nullptr);
+        const QVantaTheme::IconPalette iconPalette = QVantaTheme::IconPalette::fromPreset(*slateDark);
+
+        // Neutral chrome icon recolors to iconDefault / iconActive / iconMuted
+        const QByteArray sampleConfigure = "<svg><path fill=\"#1e90ff\" stroke=\"#1e90ff\"/></svg>";
+        const QString normalSvg = QString::fromUtf8(
+            QVantaTheme::SvgIconEngine::recolorSvgData(u"configure"_s, sampleConfigure, iconPalette, QIcon::Normal));
+        QVERIFY(normalSvg.contains(slateDark->iconDefault.name(QColor::HexRgb), Qt::CaseInsensitive));
+        QVERIFY(!normalSvg.contains(u"#1e90ff"_s, Qt::CaseInsensitive));
+
+        const QString disabledSvg = QString::fromUtf8(
+            QVantaTheme::SvgIconEngine::recolorSvgData(u"configure"_s, sampleConfigure, iconPalette, QIcon::Disabled));
+        QVERIFY(disabledSvg.contains(slateDark->iconMuted.name(QColor::HexRgb), Qt::CaseInsensitive));
+
+        // Dual-color icon preserves distinct downloading + seeding tones
+        const QByteArray sampleFilterActive = "<svg><path fill=\"#008000\"/><path fill=\"#4169e1\"/></svg>";
+        const QString dualSvg = QString::fromUtf8(
+            QVantaTheme::SvgIconEngine::recolorSvgData(u"filter-active"_s, sampleFilterActive, iconPalette, QIcon::Normal));
+        QVERIFY(dualSvg.contains(slateDark->statusDownloading.name(QColor::HexRgb), Qt::CaseInsensitive));
+        QVERIFY(dualSvg.contains(slateDark->statusSeeding.name(QColor::HexRgb), Qt::CaseInsensitive));
+
+        // Brand icons remain byte-for-byte untouched
+        const QByteArray sampleBrand = "<svg><path fill=\"#2dd4bf\"/></svg>";
+        const QByteArray untouched = QVantaTheme::SvgIconEngine::recolorSvgData(u"qbittorrent-tray"_s, sampleBrand, iconPalette, QIcon::Normal);
+        QCOMPARE(untouched, sampleBrand);
+    }
+
+    void testProgressBarPaintersAndCardRender() const
+    {
+        const QVantaTheme::Preset *slateDark = QVantaTheme::findPresetById(u"vanta-slate-dark"_s);
+        const QVantaTheme::Preset *warmParchment = QVantaTheme::findPresetById(u"warm-parchment-light"_s);
+        QVERIFY(slateDark != nullptr);
+        QVERIFY(warmParchment != nullptr);
+
+        // Contrast helper checks
+        QCOMPARE(ProgressBarPainter::contrastingTextColor(QColor(u"#1F766D"_s)), QColor(u"#FFFFFF"_s));
+        QCOMPARE(ProgressBarPainter::contrastingTextColor(QColor(u"#F9F8F4"_s)), QColor(u"#111413"_s));
+
+        // Thin-Line offscreen render test
+        QImage thinImg(180, 28, QImage::Format_ARGB32_Premultiplied);
+        thinImg.fill(slateDark->card);
+        {
+            QPainter p(&thinImg);
+            ProgressBarPainter::paintThinLine(&p, thinImg.rect(), u"68.5%"_s, 69,
+                slateDark->progressTrack, slateDark->progressFill, slateDark->textPrimary, QFont());
+        }
+        QVERIFY(!thinImg.isNull());
+
+        // Filled-Pill offscreen render test
+        QImage pillImg(180, 28, QImage::Format_ARGB32_Premultiplied);
+        pillImg.fill(warmParchment->card);
+        {
+            QPainter p(&pillImg);
+            ProgressBarPainter::paintFilledPill(&p, pillImg.rect(), u"50.0%"_s, 50,
+                warmParchment->progressTrack, warmParchment->borderSubtle, warmParchment->progressFill,
+                warmParchment->textPrimary, QFont());
+        }
+        QVERIFY(!pillImg.isNull());
+
+        // Verify pixels actually changed from uniform background
+        bool thinHasFill = false;
+        bool pillHasFill = false;
+        for (int y = 0; y < 28; ++y)
+        {
+            for (int x = 0; x < 180; ++x)
+            {
+                if (thinImg.pixelColor(x, y) != slateDark->card)
+                    thinHasFill = true;
+                if (pillImg.pixelColor(x, y) != warmParchment->card)
+                    pillHasFill = true;
+            }
+        }
+        QVERIFY(thinHasFill);
+        QVERIFY(pillHasFill);
+
+        // Theme preview card offscreen paint test
+        QVantaThemeCardWidget card(*slateDark);
+        card.setCardState(true, true, false, QVantaTheme::ProgressBarStyle::FollowTheme);
+        const QPixmap cardPixmap = card.grab();
+        QVERIFY(!cardPixmap.isNull());
+        QCOMPARE(cardPixmap.size(), card.size());
+    }
+
+    void testLiveSwitchingAutoPairAndExternalFallback() const
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        Logger::initInstance();
+        Profile::initInstance(Path(tempDir.path()), {}, false);
+        SettingsStorage::initInstance();
+        Preferences::initInstance();
+        UIThemeManager::initInstance();
+
+        [[maybe_unused]] const auto teardown = qScopeGuard([]
+        {
+            UIThemeManager::freeInstance();
+            Preferences::freeInstance();
+            SettingsStorage::freeInstance();
+            Profile::freeInstance();
+            Logger::freeInstance();
+        });
+
+        auto *themeManager = UIThemeManager::instance();
+        auto *engine = QVantaThemeEngine::instance();
+        QVERIFY(themeManager != nullptr);
+        QVERIFY(engine != nullptr);
+
+        QSignalSpy changedSpy(themeManager, &UIThemeManager::themeChanged);
+
+        // Auto System pair defaults to Vanta Slate Dark / Light
+        QCOMPARE(engine->themeMode(), QVantaTheme::ThemeMode::AutoSystem);
+        engine->setSystemDarkHint(true);
+        QCOMPARE(engine->activePreset().id, u"vanta-slate-dark"_s);
+        QCOMPARE(engine->effectiveProgressBarStyle(), QVantaTheme::ProgressBarStyle::ThinLine);
+        QCOMPARE(themeManager->getColor(u"PiecesBar.Piece"_s), QColor(u"#52C3AF"_s));
+        QCOMPARE(qApp->palette().color(QPalette::Active, QPalette::Window), QColor(u"#121212"_s));
+
+        // OS switches to Light -> live switch to Vanta Slate Light with zero restart
+        engine->setSystemDarkHint(false);
+        QCOMPARE(engine->activePreset().id, u"vanta-slate-light"_s);
+        QCOMPARE(themeManager->getColor(u"PiecesBar.Piece"_s), QColor(u"#1F766D"_s));
+        QCOMPARE(qApp->palette().color(QPalette::Active, QPalette::Window), QColor(u"#EBEAE6"_s));
+        QVERIFY(changedSpy.count() >= 1);
+
+        // Switch Auto pair to Warm Parchment Light + Obsidian Pine Dark
+        engine->setAutoPresetPair(u"warm-parchment-light"_s, u"obsidian-pine-dark"_s);
+        QCOMPARE(engine->activePreset().id, u"warm-parchment-light"_s);
+        QCOMPARE(engine->effectiveProgressBarStyle(), QVantaTheme::ProgressBarStyle::FilledPill);
+        QCOMPARE(themeManager->getColor(u"PiecesBar.Piece"_s), QColor(u"#4D92CD"_s));
+
+        engine->setSystemDarkHint(true);
+        QCOMPARE(engine->activePreset().id, u"obsidian-pine-dark"_s);
+        QCOMPARE(qApp->palette().color(QPalette::Active, QPalette::Highlight), QColor(u"#16302D"_s));
+
+        // Capture snapshot & test FixedPreset + progress bar override
+        const QVantaThemeEngine::ThemeSnapshot snapshot = engine->captureSnapshot();
+        engine->selectPreset(u"catppuccin-mocha"_s);
+        QCOMPARE(engine->themeMode(), QVantaTheme::ThemeMode::FixedPreset);
+        QCOMPARE(engine->activePreset().id, u"catppuccin-mocha"_s);
+
+        engine->setProgressBarStyleSetting(QVantaTheme::ProgressBarStyle::ThinLine);
+        QCOMPARE(engine->effectiveProgressBarStyle(), QVantaTheme::ProgressBarStyle::ThinLine);
+
+        // External folder theme (config.json + stylesheet.qss) live fallback
+        const QString extDir = tempDir.filePath(u"ext_theme"_s);
+        QVERIFY(QDir().mkpath(extDir));
+        {
+            QFile cfg(extDir + u"/config.json"_s);
+            QVERIFY(cfg.open(QIODevice::WriteOnly));
+            cfg.write("{\"colors\":{\"PiecesBar.Piece\":\"#FF5500\"}}");
+        }
+        {
+            QFile qssFile(extDir + u"/stylesheet.qss"_s);
+            QVERIFY(qssFile.open(QIODevice::WriteOnly));
+            qssFile.write("QWidget { color: #FF5500; }");
+        }
+        engine->selectExternalTheme(Path(extDir + u"/config.json"_s));
+        QCOMPARE(engine->themeMode(), QVantaTheme::ThemeMode::External);
+        QCOMPARE(themeManager->getColor(u"PiecesBar.Piece"_s), QColor(u"#FF5500"_s));
+        QVERIFY(qApp->styleSheet().contains(u"#FF5500"_s));
+
+        // Switch to SystemNative cleanly clears stylesheet
+        engine->setThemeMode(QVantaTheme::ThemeMode::SystemNative);
+        QVERIFY(qApp->styleSheet().isEmpty());
+
+        // Restore snapshot cleanly returns to Obsidian Pine Dark Auto pair
+        engine->restoreSnapshot(snapshot);
+        QCOMPARE(engine->themeMode(), QVantaTheme::ThemeMode::AutoSystem);
+        QCOMPARE(engine->activePreset().id, u"obsidian-pine-dark"_s);
+        QCOMPARE(engine->progressBarStyleSetting(), QVantaTheme::ProgressBarStyle::FollowTheme);
+
+        // Live Theme Gallery dialog render check (and optional PNG dump for visual inspection)
+        const QString dumpDir = qEnvironmentVariable("QVANTA_VISUAL_DUMP_DIR");
+        QVantaThemeGalleryDialog gallery;
+        gallery.resize(860, 680);
+        gallery.show();
+        QCoreApplication::processEvents();
+        QVERIFY(!gallery.grab().isNull());
+
+        if (!dumpDir.isEmpty())
+        {
+            QDir().mkpath(dumpDir);
+            const QStringList previewIds = {
+                u"vanta-slate-dark"_s,
+                u"vanta-slate-light"_s,
+                u"obsidian-pine-dark"_s,
+                u"warm-parchment-light"_s
+            };
+            for (const QString &id : previewIds)
+            {
+                engine->selectPreset(id);
+                QCoreApplication::processEvents();
+                gallery.grab().save(dumpDir + u"/gallery_"_s + id + u".png"_s);
+            }
+
+            // Render side-by-side Thin-Line & Filled-Pill progress showcase across the 4 reference presets
+            QImage showcase(760, 320, QImage::Format_ARGB32_Premultiplied);
+            showcase.fill(QColor(u"#101012"_s));
+            QPainter p(&showcase);
+            int yOffset = 12;
+            for (const QString &id : previewIds)
+            {
+                const QVantaTheme::Preset *preset = QVantaTheme::findPresetById(id);
+                QVERIFY(preset != nullptr);
+                QRect rowBg(12, yOffset, 736, 68);
+                p.fillRect(rowBg, preset->card);
+                p.setPen(preset->border);
+                p.drawRect(rowBg);
+
+                p.setPen(preset->textPrimary);
+                p.drawText(QRect(24, yOffset + 6, 170, 26), Qt::AlignVCenter | Qt::AlignLeft, preset->name);
+                p.setPen(preset->textSecondary);
+                p.drawText(QRect(24, yOffset + 34, 170, 26), Qt::AlignVCenter | Qt::AlignLeft,
+                    (preset->defaultProgressStyle == QVantaTheme::ProgressBarStyle::ThinLine) ? u"Thin-Line default"_s : u"Filled-Pill default"_s);
+
+                // Thin-Line sample (68%)
+                ProgressBarPainter::paintThinLine(&p, QRect(200, yOffset + 4, 250, 28), u"68.4%"_s, 68,
+                    preset->progressTrack, preset->progressFill, preset->textPrimary, QFont());
+                ProgressBarPainter::paintThinLine(&p, QRect(200, yOffset + 36, 250, 28), u"100%"_s, 100,
+                    preset->progressTrack, preset->progressComplete, preset->textPrimary, QFont());
+
+                // Filled-Pill sample (50% dual-clip contrast + 100% complete)
+                ProgressBarPainter::paintFilledPill(&p, QRect(470, yOffset + 4, 260, 28), u"50.0%"_s, 50,
+                    preset->progressTrack, preset->borderSubtle, preset->progressFill, preset->textPrimary, QFont());
+                ProgressBarPainter::paintFilledPill(&p, QRect(470, yOffset + 36, 260, 28), u"100%"_s, 100,
+                    preset->progressTrack, preset->borderSubtle, preset->progressComplete, preset->textPrimary, QFont());
+
+                yOffset += 76;
+            }
+            p.end();
+            showcase.save(dumpDir + u"/progress_showcase.png"_s);
+        }
+    }
+
+    void testSerializationRoundTrip() const
+    {
+        for (const QVantaTheme::ThemeMode mode : {
+            QVantaTheme::ThemeMode::AutoSystem,
+            QVantaTheme::ThemeMode::FixedPreset,
+            QVantaTheme::ThemeMode::External,
+            QVantaTheme::ThemeMode::SystemNative})
+        {
+            QCOMPARE(QVantaTheme::themeModeFromString(QVantaTheme::themeModeToString(mode)), mode);
+        }
+
+        for (const QVantaTheme::ProgressBarStyle style : {
+            QVantaTheme::ProgressBarStyle::FollowTheme,
+            QVantaTheme::ProgressBarStyle::ThinLine,
+            QVantaTheme::ProgressBarStyle::FilledPill,
+            QVantaTheme::ProgressBarStyle::Classic})
+        {
+            QCOMPARE(QVantaTheme::progressBarStyleFromString(QVantaTheme::progressBarStyleToString(style)), style);
+        }
+    }
+};
+
+QTEST_MAIN(TestQVantaThemeEngine)
+#include "testqvantathemeengine.moc"

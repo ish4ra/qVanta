@@ -125,6 +125,11 @@ TransferListWidget::TransferListWidget(IGUIApplication *app, QWidget *parent)
 
     // Create and apply delegate
     setItemDelegate(new TransferListDelegate(this));
+    connect(UIThemeManager::instance(), &UIThemeManager::themeChanged, this, [this]
+    {
+        doItemsLayout();
+        viewport()->update();
+    });
 
     m_sortFilterModel->setDynamicSortFilter(true);
     m_sortFilterModel->setSourceModel(m_listModel);

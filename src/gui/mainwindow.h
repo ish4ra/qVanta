@@ -54,6 +54,7 @@ class OptionsDialog;
 class PowerManagement;
 class ProgramUpdater;
 class PropertiesWidget;
+class QVantaThemeGalleryDialog;
 class RSSWidget;
 class SearchWidget;
 class StatsDialog;
@@ -168,6 +169,7 @@ private slots:
     void on_actionStatistics_triggered();
     void on_actionCreateTorrent_triggered();
     void on_actionOptions_triggered();
+    void on_actionThemeGallery_triggered();
     void on_actionSetGlobalSpeedLimits_triggered();
     void on_actionDocumentation_triggered() const;
     void on_actionOpen_triggered();
@@ -205,6 +207,7 @@ private:
     void showStatusBar(bool show);
     void showFiltersSidebar(bool show);
     void applyTransferListFilter();
+    void applyUIThemeIcons();
     void refreshWindowTitle();
     void refreshTrayIconTooltip();
 
@@ -232,6 +235,7 @@ private:
     QPointer<QTabWidget> m_tabs;
     QPointer<StatusBar> m_statusBar;
     QPointer<OptionsDialog> m_options;
+    QPointer<QVantaThemeGalleryDialog> m_themeGalleryDlg;
     QPointer<AboutDialog> m_aboutDlg;
     QPointer<StatsDialog> m_statsDlg;
     QPointer<TorrentCreatorDialog> m_createTorrentDlg;

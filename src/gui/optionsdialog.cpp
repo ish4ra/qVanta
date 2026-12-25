@@ -42,6 +42,7 @@
 #include <QEvent>
 #include <QFileDialog>
 #include <QMessageBox>
+#include <QSignalBlocker>
 #include <QStyleFactory>
 #include <QSystemTrayIcon>
 
@@ -78,6 +79,8 @@
 #include "interfaces/iguiapplication.h"
 #include "ipsubnetwhitelistoptionsdialog.h"
 #include "rss/automatedrssdownloader.h"
+#include "theme/qvantathemeengine.h"
+#include "theme/qvantathemegallerydialog.h"
 #include "ui_optionsdialog.h"
 #include "uithemedialog.h"
 #include "uithememanager.h"
@@ -177,19 +180,12 @@ OptionsDialog::OptionsDialog(IGUIApplication *app, QWidget *parent)
     m_ui->hsplitter->setCollapsible(1, false);
 
     // Main icons
-    m_ui->tabSelection->item(TAB_UI)->setIcon(UIThemeManager::instance()->getIcon(u"preferences-desktop"_s));
-    m_ui->tabSelection->item(TAB_BITTORRENT)->setIcon(UIThemeManager::instance()->getIcon(u"preferences-bittorrent"_s, u"preferences-system-network"_s));
-    m_ui->tabSelection->item(TAB_CONNECTION)->setIcon(UIThemeManager::instance()->getIcon(u"network-connect"_s, u"network-wired"_s));
-    m_ui->tabSelection->item(TAB_DOWNLOADS)->setIcon(UIThemeManager::instance()->getIcon(u"download"_s, u"folder-download"_s));
-    m_ui->tabSelection->item(TAB_SPEED)->setIcon(UIThemeManager::instance()->getIcon(u"speedometer"_s, u"chronometer"_s));
-    m_ui->tabSelection->item(TAB_RSS)->setIcon(UIThemeManager::instance()->getIcon(u"application-rss"_s, u"application-rss+xml"_s));
-    m_ui->tabSelection->item(TAB_SEARCH)->setIcon(UIThemeManager::instance()->getIcon(u"edit-find"_s));
-#ifdef DISABLE_WEBUI
-    m_ui->tabSelection->item(TAB_WEBUI)->setHidden(true);
-#else
-    m_ui->tabSelection->item(TAB_WEBUI)->setIcon(UIThemeManager::instance()->getIcon(u"preferences-webui"_s, u"network-server"_s));
-#endif
-    m_ui->tabSelection->item(TAB_ADVANCED)->setIcon(UIThemeManager::instance()->getIcon(u"preferences-advanced"_s, u"preferences-other"_s));
+    applyUIThemeIcons();
+    connect(UIThemeManager::instance(), &UIThemeManager::themeChanged, this, [this]
+    {
+        applyUIThemeIcons();
+        syncQVantaThemeControls();
+    });
 
     // set uniform size for all icons
     int maxHeight = -1;
@@ -271,6 +267,7 @@ void OptionsDialog::loadBehaviorTabOptions()
     m_ui->customThemeFilePath->setMode(FileSystemPathEdit::Mode::FileOpen);
     m_ui->customThemeFilePath->setDialogCaption(tr("Select qBittorrent UI Theme file"));
     m_ui->customThemeFilePath->setFileNameFilter(tr("qBittorrent UI Theme file (*.qbtheme config.json)"));
+    initializeQVantaThemeOptions();
 #if (defined(Q_OS_UNIX) && !defined(Q_OS_MACOS))
     m_ui->checkUseSystemIcon->setChecked(pref->useSystemIcons());
 #else
@@ -400,14 +397,50 @@ void OptionsDialog::loadBehaviorTabOptions()
 #if (defined(Q_OS_UNIX) && !defined(Q_OS_MACOS))
     connect(m_ui->checkUseSystemIcon, &QAbstractButton::toggled, this, &ThisType::enableApplyButton);
 #endif
-    connect(m_ui->checkUseCustomTheme, &QGroupBox::toggled, this, &ThisType::enableApplyButton);
+    connect(m_ui->comboQVantaThemeMode, qComboBoxCurrentIndexChanged, this, [this]
+    {
+        const auto mode = m_ui->comboQVantaThemeMode->currentData().value<QVantaTheme::ThemeMode>();
+        m_ui->comboQVantaPreset->setEnabled(mode == QVantaTheme::ThemeMode::FixedPreset);
+        if (const bool shouldCheckExternal = (mode == QVantaTheme::ThemeMode::External)
+                ; m_ui->checkUseCustomTheme->isChecked() != shouldCheckExternal)
+        {
+            const QSignalBlocker blocker {m_ui->checkUseCustomTheme};
+            m_ui->checkUseCustomTheme->setChecked(shouldCheckExternal);
+            m_ui->buttonCustomizeUITheme->setEnabled(!shouldCheckExternal);
+        }
+        enableApplyButton();
+    });
+    connect(m_ui->comboQVantaPreset, qComboBoxCurrentIndexChanged, this, &ThisType::enableApplyButton);
+    connect(m_ui->comboProgressBarStyle, qComboBoxCurrentIndexChanged, this, &ThisType::enableApplyButton);
+    connect(m_ui->buttonThemeGallery, &QPushButton::clicked, this, [this]
+    {
+        auto *dialog = new QVantaThemeGalleryDialog(this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->open();
+    });
+
+    connect(m_ui->checkUseCustomTheme, &QGroupBox::toggled, this, [this](const bool checked)
+    {
+        m_ui->buttonCustomizeUITheme->setEnabled(!checked);
+        const QSignalBlocker blocker {m_ui->comboQVantaThemeMode};
+        const auto currentMode = m_ui->comboQVantaThemeMode->currentData().value<QVantaTheme::ThemeMode>();
+        if (checked && (currentMode != QVantaTheme::ThemeMode::External))
+        {
+            m_ui->comboQVantaThemeMode->setCurrentIndex(
+                m_ui->comboQVantaThemeMode->findData(QVariant::fromValue(QVantaTheme::ThemeMode::External)));
+            m_ui->comboQVantaPreset->setEnabled(false);
+        }
+        else if (!checked && (currentMode == QVantaTheme::ThemeMode::External))
+        {
+            m_ui->comboQVantaThemeMode->setCurrentIndex(
+                m_ui->comboQVantaThemeMode->findData(QVariant::fromValue(QVantaTheme::ThemeMode::AutoSystem)));
+            m_ui->comboQVantaPreset->setEnabled(false);
+        }
+        enableApplyButton();
+    });
     connect(m_ui->customThemeFilePath, &FileSystemPathEdit::selectedPathChanged, this, &ThisType::enableApplyButton);
 
     m_ui->buttonCustomizeUITheme->setEnabled(!m_ui->checkUseCustomTheme->isChecked());
-    connect(m_ui->checkUseCustomTheme, &QGroupBox::toggled, this, [this]
-    {
-        m_ui->buttonCustomizeUITheme->setEnabled(!m_ui->checkUseCustomTheme->isChecked());
-    });
     connect(m_ui->buttonCustomizeUITheme, &QPushButton::clicked, this, [this]
     {
         auto *dialog = new UIThemeDialog(this);
@@ -500,8 +533,20 @@ void OptionsDialog::saveBehaviorTabOptions() const
 #if (defined(Q_OS_UNIX) && !defined(Q_OS_MACOS))
     pref->useSystemIcons(m_ui->checkUseSystemIcon->isChecked());
 #endif
-    pref->setUseCustomUITheme(m_ui->checkUseCustomTheme->isChecked());
     pref->setCustomUIThemePath(m_ui->customThemeFilePath->selectedPath());
+    pref->setUseCustomUITheme(m_ui->checkUseCustomTheme->isChecked());
+
+    if (auto *engine = QVantaThemeEngine::instance())
+    {
+        auto mode = m_ui->comboQVantaThemeMode->currentData().value<QVantaTheme::ThemeMode>();
+        if (m_ui->checkUseCustomTheme->isChecked() && !m_ui->customThemeFilePath->selectedPath().isEmpty())
+            mode = QVantaTheme::ThemeMode::External;
+
+        engine->setProgressBarStyleSetting(m_ui->comboProgressBarStyle->currentData().value<QVantaTheme::ProgressBarStyle>());
+        engine->setFixedPresetId(m_ui->comboQVantaPreset->currentData().toString());
+        engine->setThemeMode(mode);
+        UIThemeManager::instance()->reloadTheme();
+    }
 
     pref->setConfirmTorrentDeletion(m_ui->confirmDeletion->isChecked());
     pref->setAlternatingRowColors(m_ui->checkAltRowColors->isChecked());
@@ -2009,6 +2054,76 @@ void OptionsDialog::initializeColorSchemeOptions()
     m_ui->layoutStyle->removeWidget(m_ui->comboColorScheme);
     m_ui->layoutStyle->removeItem(m_ui->spacerColorScheme);
 #endif
+}
+
+void OptionsDialog::initializeQVantaThemeOptions()
+{
+    m_ui->comboQVantaThemeMode->addItem(tr("Auto (Follow System Light/Dark)"), QVariant::fromValue(QVantaTheme::ThemeMode::AutoSystem));
+    m_ui->comboQVantaThemeMode->addItem(tr("Built-in Preset"), QVariant::fromValue(QVantaTheme::ThemeMode::FixedPreset));
+    m_ui->comboQVantaThemeMode->addItem(tr("External (.qbtheme / config.json)"), QVariant::fromValue(QVantaTheme::ThemeMode::External));
+    m_ui->comboQVantaThemeMode->addItem(tr("System Native (Qt Default)"), QVariant::fromValue(QVantaTheme::ThemeMode::SystemNative));
+
+    for (const QVantaTheme::Preset &preset : QVantaTheme::builtInPresets())
+        m_ui->comboQVantaPreset->addItem(preset.name, preset.id);
+
+    m_ui->comboProgressBarStyle->addItem(tr("Theme Default"), QVariant::fromValue(QVantaTheme::ProgressBarStyle::FollowTheme));
+    m_ui->comboProgressBarStyle->addItem(tr("Thin Line"), QVariant::fromValue(QVantaTheme::ProgressBarStyle::ThinLine));
+    m_ui->comboProgressBarStyle->addItem(tr("Filled Pill"), QVariant::fromValue(QVantaTheme::ProgressBarStyle::FilledPill));
+    m_ui->comboProgressBarStyle->addItem(tr("Classic"), QVariant::fromValue(QVantaTheme::ProgressBarStyle::Classic));
+
+    syncQVantaThemeControls();
+}
+
+void OptionsDialog::syncQVantaThemeControls()
+{
+    const auto *engine = QVantaThemeEngine::instance();
+    if (!engine)
+        return;
+
+    const QSignalBlocker blockMode {m_ui->comboQVantaThemeMode};
+    const QSignalBlocker blockPreset {m_ui->comboQVantaPreset};
+    const QSignalBlocker blockProgress {m_ui->comboProgressBarStyle};
+    const QSignalBlocker blockExternal {m_ui->checkUseCustomTheme};
+
+    const QVantaTheme::ThemeMode mode = engine->themeMode();
+    if (const int idx = m_ui->comboQVantaThemeMode->findData(QVariant::fromValue(mode)); idx >= 0)
+        m_ui->comboQVantaThemeMode->setCurrentIndex(idx);
+
+    const QString presetId = (mode == QVantaTheme::ThemeMode::FixedPreset)
+        ? engine->fixedPresetId()
+        : engine->activePreset().id;
+    if (const int idx = m_ui->comboQVantaPreset->findData(presetId); idx >= 0)
+        m_ui->comboQVantaPreset->setCurrentIndex(idx);
+
+    m_ui->comboQVantaPreset->setEnabled(mode == QVantaTheme::ThemeMode::FixedPreset);
+
+    if (const int idx = m_ui->comboProgressBarStyle->findData(QVariant::fromValue(engine->progressBarStyleSetting())); idx >= 0)
+        m_ui->comboProgressBarStyle->setCurrentIndex(idx);
+
+    const bool isExternal = (mode == QVantaTheme::ThemeMode::External);
+    m_ui->checkUseCustomTheme->setChecked(isExternal);
+    m_ui->buttonCustomizeUITheme->setEnabled(!isExternal);
+}
+
+void OptionsDialog::applyUIThemeIcons()
+{
+    const auto *themeManager = UIThemeManager::instance();
+    m_ui->tabSelection->item(TAB_UI)->setIcon(themeManager->getIcon(u"preferences-desktop"_s));
+    m_ui->tabSelection->item(TAB_BITTORRENT)->setIcon(themeManager->getIcon(u"preferences-bittorrent"_s, u"preferences-system-network"_s));
+    m_ui->tabSelection->item(TAB_CONNECTION)->setIcon(themeManager->getIcon(u"network-connect"_s, u"network-wired"_s));
+    m_ui->tabSelection->item(TAB_DOWNLOADS)->setIcon(themeManager->getIcon(u"download"_s, u"folder-download"_s));
+    m_ui->tabSelection->item(TAB_SPEED)->setIcon(themeManager->getIcon(u"speedometer"_s, u"chronometer"_s));
+    m_ui->tabSelection->item(TAB_RSS)->setIcon(themeManager->getIcon(u"application-rss"_s, u"application-rss+xml"_s));
+    m_ui->tabSelection->item(TAB_SEARCH)->setIcon(themeManager->getIcon(u"edit-find"_s));
+#ifdef DISABLE_WEBUI
+    m_ui->tabSelection->item(TAB_WEBUI)->setHidden(true);
+#else
+    m_ui->tabSelection->item(TAB_WEBUI)->setIcon(themeManager->getIcon(u"preferences-webui"_s, u"network-server"_s));
+#endif
+    m_ui->tabSelection->item(TAB_ADVANCED)->setIcon(themeManager->getIcon(u"preferences-advanced"_s, u"preferences-other"_s));
+    m_ui->IpFilterRefreshBtn->setIcon(themeManager->getIcon(u"view-refresh"_s));
+    m_ui->labelGlobalRate->setPixmap(themeManager->getScaledPixmap(u"slow_off"_s, Utils::Gui::mediumIconSize(this).height()));
+    m_ui->labelAltRate->setPixmap(themeManager->getScaledPixmap(u"slow"_s, Utils::Gui::mediumIconSize(this).height()));
 }
 
 #ifdef Q_OS_WIN

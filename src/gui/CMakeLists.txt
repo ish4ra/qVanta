@@ -105,6 +105,10 @@ add_library(qbt_gui STATIC
     speedlimitdialog.h
     statsdialog.h
     statusbar.h
+    theme/qvantaiconengine.h
+    theme/qvantathemeengine.h
+    theme/qvantathemegallerydialog.h
+    theme/qvantathemepreset.h
     torrentcategorydialog.h
     torrentcontentfiltermodel.h
     torrentcontentitemdelegate.h
@@ -213,6 +217,10 @@ add_library(qbt_gui STATIC
     speedlimitdialog.cpp
     statsdialog.cpp
     statusbar.cpp
+    theme/qvantaiconengine.cpp
+    theme/qvantathemeengine.cpp
+    theme/qvantathemegallerydialog.cpp
+    theme/qvantathemepreset.cpp
     torrentcategorydialog.cpp
     torrentcontentfiltermodel.cpp
     torrentcontentitemdelegate.cpp
@@ -271,6 +279,7 @@ target_include_directories(qbt_gui PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(qbt_gui
     PRIVATE
         qbt_base
+        Qt::Svg
     PUBLIC
         Qt::Gui
         Qt::Widgets

@@ -95,6 +95,7 @@
 #include "speedlimitdialog.h"
 #include "statsdialog.h"
 #include "statusbar.h"
+#include "theme/qvantathemegallerydialog.h"
 #include "torrentcreatordialog.h"
 #include "trackerlist/trackerlistwidget.h"
 #include "transferlistfilterswidget.h"
@@ -173,32 +174,8 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
 
     addToolbarContextMenu();
 
-    m_ui->actionOpen->setIcon(UIThemeManager::instance()->getIcon(u"list-add"_s));
-    m_ui->actionDownloadFromURL->setIcon(UIThemeManager::instance()->getIcon(u"insert-link"_s));
-    m_ui->actionSetGlobalSpeedLimits->setIcon(UIThemeManager::instance()->getIcon(u"speedometer"_s));
-    m_ui->actionCreateTorrent->setIcon(UIThemeManager::instance()->getIcon(u"torrent-creator"_s, u"document-edit"_s));
-    m_ui->actionAbout->setIcon(UIThemeManager::instance()->getIcon(u"help-about"_s));
-    m_ui->actionStatistics->setIcon(UIThemeManager::instance()->getIcon(u"view-statistics"_s));
-    m_ui->actionTopQueuePos->setIcon(UIThemeManager::instance()->getIcon(u"go-top"_s));
-    m_ui->actionIncreaseQueuePos->setIcon(UIThemeManager::instance()->getIcon(u"go-up"_s));
-    m_ui->actionDecreaseQueuePos->setIcon(UIThemeManager::instance()->getIcon(u"go-down"_s));
-    m_ui->actionBottomQueuePos->setIcon(UIThemeManager::instance()->getIcon(u"go-bottom"_s));
-    m_ui->actionDelete->setIcon(UIThemeManager::instance()->getIcon(u"list-remove"_s));
-    m_ui->actionDocumentation->setIcon(UIThemeManager::instance()->getIcon(u"help-contents"_s));
-    m_ui->actionDonateMoney->setIcon(UIThemeManager::instance()->getIcon(u"wallet-open"_s));
-    m_ui->actionExit->setIcon(UIThemeManager::instance()->getIcon(u"application-exit"_s));
-    m_ui->actionLock->setIcon(UIThemeManager::instance()->getIcon(u"object-locked"_s));
-    m_ui->actionOptions->setIcon(UIThemeManager::instance()->getIcon(u"configure"_s, u"preferences-system"_s));
-    m_ui->actionStart->setIcon(UIThemeManager::instance()->getIcon(u"torrent-start"_s, u"media-playback-start"_s));
-    m_ui->actionStop->setIcon(UIThemeManager::instance()->getIcon(u"torrent-stop"_s, u"media-playback-pause"_s));
-    m_ui->actionPauseSession->setIcon(UIThemeManager::instance()->getIcon(u"pause-session"_s, u"media-playback-pause"_s));
-    m_ui->actionResumeSession->setIcon(UIThemeManager::instance()->getIcon(u"torrent-start"_s, u"media-playback-start"_s));
-    m_ui->menuAutoShutdownOnDownloadsCompletion->setIcon(UIThemeManager::instance()->getIcon(u"task-complete"_s, u"application-exit"_s));
-    m_ui->actionManageCookies->setIcon(UIThemeManager::instance()->getIcon(u"browser-cookies"_s, u"preferences-web-browser-cookies"_s));
-    m_ui->actionManagePlugins->setIcon(UIThemeManager::instance()->getIcon(u"plugins"_s));
-    m_ui->menuLog->setIcon(UIThemeManager::instance()->getIcon(u"help-contents"_s));
-    m_ui->actionCheckForUpdates->setIcon(UIThemeManager::instance()->getIcon(u"view-refresh"_s));
-    m_ui->actionOpenDestinationFolder->setIcon(UIThemeManager::instance()->getIcon(u"directory"_s, u"folder"_s));
+    applyUIThemeIcons();
+    connect(UIThemeManager::instance(), &UIThemeManager::themeChanged, this, &MainWindow::applyUIThemeIcons);
 
     m_ui->actionPauseSession->setVisible(!BitTorrent::Session::instance()->isPaused());
     m_ui->actionResumeSession->setVisible(BitTorrent::Session::instance()->isPaused());
@@ -314,6 +291,7 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
         if (action->isSeparator())
         {
             auto *line = new QWidget(this);
+            line->setObjectName(u"qvantaToolbarSep"_s);
             line->setAutoFillBackground(true);
             line->setFixedWidth(1);
 
@@ -1599,6 +1577,89 @@ void MainWindow::on_actionOptions_triggered()
         m_options->setAttribute(Qt::WA_DeleteOnClose);
         m_options->open();
     }
+}
+
+void MainWindow::on_actionThemeGallery_triggered()
+{
+    if (m_themeGalleryDlg)
+    {
+        m_themeGalleryDlg->activateWindow();
+        m_themeGalleryDlg->raise();
+    }
+    else
+    {
+        m_themeGalleryDlg = new QVantaThemeGalleryDialog(this);
+        m_themeGalleryDlg->setAttribute(Qt::WA_DeleteOnClose);
+        m_themeGalleryDlg->open();
+    }
+}
+
+void MainWindow::applyUIThemeIcons()
+{
+    const auto *themeManager = UIThemeManager::instance();
+    if (!themeManager)
+        return;
+
+    m_ui->actionOpen->setIcon(themeManager->getIcon(u"list-add"_s));
+    m_ui->actionDownloadFromURL->setIcon(themeManager->getIcon(u"insert-link"_s));
+    m_ui->actionSetGlobalSpeedLimits->setIcon(themeManager->getIcon(u"speedometer"_s));
+    m_ui->actionCreateTorrent->setIcon(themeManager->getIcon(u"torrent-creator"_s, u"document-edit"_s));
+    m_ui->actionAbout->setIcon(themeManager->getIcon(u"help-about"_s));
+    m_ui->actionStatistics->setIcon(themeManager->getIcon(u"view-statistics"_s));
+    m_ui->actionTopQueuePos->setIcon(themeManager->getIcon(u"go-top"_s));
+    m_ui->actionIncreaseQueuePos->setIcon(themeManager->getIcon(u"go-up"_s));
+    m_ui->actionDecreaseQueuePos->setIcon(themeManager->getIcon(u"go-down"_s));
+    m_ui->actionBottomQueuePos->setIcon(themeManager->getIcon(u"go-bottom"_s));
+    m_ui->actionDelete->setIcon(themeManager->getIcon(u"list-remove"_s));
+    m_ui->actionDocumentation->setIcon(themeManager->getIcon(u"help-contents"_s));
+    m_ui->actionDonateMoney->setIcon(themeManager->getIcon(u"wallet-open"_s));
+    m_ui->actionExit->setIcon(themeManager->getIcon(u"application-exit"_s));
+    m_ui->actionLock->setIcon(themeManager->getIcon(u"object-locked"_s));
+    m_ui->actionOptions->setIcon(themeManager->getIcon(u"configure"_s, u"preferences-system"_s));
+    m_ui->actionThemeGallery->setIcon(themeManager->getIcon(u"preferences-desktop"_s));
+    m_ui->actionStart->setIcon(themeManager->getIcon(u"torrent-start"_s, u"media-playback-start"_s));
+    m_ui->actionStop->setIcon(themeManager->getIcon(u"torrent-stop"_s, u"media-playback-pause"_s));
+    m_ui->actionPauseSession->setIcon(themeManager->getIcon(u"pause-session"_s, u"media-playback-pause"_s));
+    m_ui->actionResumeSession->setIcon(themeManager->getIcon(u"torrent-start"_s, u"media-playback-start"_s));
+    m_ui->menuAutoShutdownOnDownloadsCompletion->setIcon(themeManager->getIcon(u"task-complete"_s, u"application-exit"_s));
+    m_ui->actionManageCookies->setIcon(themeManager->getIcon(u"browser-cookies"_s, u"preferences-web-browser-cookies"_s));
+    m_ui->actionManagePlugins->setIcon(themeManager->getIcon(u"plugins"_s));
+    m_ui->menuLog->setIcon(themeManager->getIcon(u"help-contents"_s));
+    m_ui->actionCheckForUpdates->setIcon(themeManager->getIcon(u"view-refresh"_s));
+    m_ui->actionOpenDestinationFolder->setIcon(themeManager->getIcon(u"directory"_s, u"folder"_s));
+
+    if (m_tabs)
+    {
+#ifndef Q_OS_MACOS
+        if (const int idx = m_tabs->indexOf(m_splitter); idx >= 0)
+            m_tabs->setTabIcon(idx, themeManager->getIcon(u"folder-remote"_s));
+#endif
+        if (m_rssWidget)
+        {
+            if (const int idx = m_tabs->indexOf(m_rssWidget); idx >= 0)
+                m_tabs->setTabIcon(idx, themeManager->getIcon(u"application-rss"_s));
+        }
+        if (m_searchWidget)
+        {
+            if (const int idx = m_tabs->indexOf(m_searchWidget); idx >= 0)
+                m_tabs->setTabIcon(idx, themeManager->getIcon(u"edit-find"_s));
+        }
+        if (m_executionLog)
+        {
+            if (const int idx = m_tabs->indexOf(m_executionLog); idx >= 0)
+                m_tabs->setTabIcon(idx, themeManager->getIcon(u"help-contents"_s));
+        }
+    }
+
+#ifdef Q_OS_MACOS
+    const QList<QWidget *> sepLines = m_ui->toolBar->findChildren<QWidget *>(u"qvantaToolbarSep"_s);
+    for (QWidget *line : sepLines)
+    {
+        QPalette pal = line->palette();
+        pal.setColor(QPalette::Window, palette().color(QPalette::Mid));
+        line->setPalette(pal);
+    }
+#endif
 }
 
 void MainWindow::on_actionTopToolBar_triggered()

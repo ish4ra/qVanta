@@ -224,6 +224,47 @@
                 </layout>
                </item>
                <item>
+                <layout class="QGridLayout" name="layoutQVantaTheme">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelQVantaThemeMode">
+                   <property name="text">
+                    <string>Theme mode:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
+                  <widget class="QComboBox" name="comboQVantaThemeMode"/>
+                 </item>
+                 <item row="0" column="2">
+                  <widget class="QPushButton" name="buttonThemeGallery">
+                   <property name="text">
+                    <string>Theme Gallery...</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelQVantaPreset">
+                   <property name="text">
+                    <string>Theme preset:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1" colspan="2">
+                  <widget class="QComboBox" name="comboQVantaPreset"/>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="labelProgressBarStyle">
+                   <property name="text">
+                    <string>Progress bar style:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1" colspan="2">
+                  <widget class="QComboBox" name="comboProgressBarStyle"/>
+                 </item>
+                </layout>
+               </item>
+               <item>
                 <widget class="QGroupBox" name="checkUseCustomTheme">
                  <property name="title">
                   <string>Use custom UI Theme</string>

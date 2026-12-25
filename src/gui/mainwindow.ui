@@ -117,6 +117,8 @@
     <addaction name="actionShowFiltersSidebar"/>
     <addaction name="actionSpeedInTitleBar"/>
     <addaction name="separator"/>
+    <addaction name="actionThemeGallery"/>
+    <addaction name="separator"/>
     <addaction name="actionSearchWidget"/>
     <addaction name="actionRSSReader"/>
     <addaction name="menuLog"/>
@@ -513,6 +515,14 @@
    </property>
    <property name="toolTip">
     <string>Manage installed plugins</string>
+   </property>
+  </action>
+  <action name="actionThemeGallery">
+   <property name="text">
+    <string>Theme &amp;Gallery...</string>
+   </property>
+   <property name="toolTip">
+    <string>Browse and switch qVanta themes live</string>
    </property>
   </action>
  </widget>

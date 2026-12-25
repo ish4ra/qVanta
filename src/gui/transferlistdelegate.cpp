@@ -29,14 +29,22 @@
 
 #include "transferlistdelegate.h"
 
+#include <algorithm>
+
 #include <QModelIndex>
 
 #include "base/preferences.h"
+#include "theme/qvantathemeengine.h"
 #include "transferlistmodel.h"
+#include "uithememanager.h"
 
 TransferListDelegate::TransferListDelegate(QObject *parent)
     : QStyledItemDelegate(parent)
 {
+    connect(UIThemeManager::instance(), &UIThemeManager::themeChanged, this, [this]
+    {
+        m_nameColHeight = -1;
+    });
 }
 
 QSize TransferListDelegate::sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const
@@ -53,12 +61,19 @@ QSize TransferListDelegate::sizeHint(const QStyleOptionViewItem &option, const Q
     }
 
     QSize size = QStyledItemDelegate::sizeHint(option, index);
-    size.setHeight(std::max(m_nameColHeight, size.height()));
+    int minHeight = std::max(m_nameColHeight, size.height());
+    if (const auto *engine = QVantaThemeEngine::instance(); engine && engine->isBuiltInThemeActive())
+        minHeight = std::max(minHeight, 28);
+
+    size.setHeight(minHeight);
     return size;
 }
 
 void TransferListDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
+    const auto *engine = QVantaThemeEngine::instance();
+    const bool builtInTheme = engine && engine->isBuiltInThemeActive();
+
     switch (index.column())
     {
     case TransferListModel::TR_PROGRESS:
@@ -70,11 +85,34 @@ void TransferListDelegate::paint(QPainter *painter, const QStyleOptionViewItem &
                 switch (state)
                 {
                 case TorrentState::Error:
+                case TorrentState::MissingFiles:
                 case TorrentState::StoppedDownloading:
                 case TorrentState::Unknown:
                     return false;
                 default:
                     return true;
+                }
+            };
+
+            const auto toProgressState = [](const TorrentState state, const int progressValue) -> ProgressBarPainter::ProgressState
+            {
+                switch (state)
+                {
+                case TorrentState::Error:
+                case TorrentState::MissingFiles:
+                    return ProgressBarPainter::ProgressState::Error;
+                case TorrentState::StoppedDownloading:
+                case TorrentState::Unknown:
+                    return ProgressBarPainter::ProgressState::Paused;
+                case TorrentState::Uploading:
+                case TorrentState::StalledUploading:
+                case TorrentState::ForcedUploading:
+                case TorrentState::StoppedUploading:
+                    return ProgressBarPainter::ProgressState::Completed;
+                default:
+                    return (progressValue >= 100)
+                        ? ProgressBarPainter::ProgressState::Completed
+                        : ProgressBarPainter::ProgressState::Normal;
                 }
             };
 
@@ -85,14 +123,25 @@ void TransferListDelegate::paint(QPainter *painter, const QStyleOptionViewItem &
 
             QStyleOptionViewItem customOption {option};
             customOption.state.setFlag(QStyle::State_Enabled, isEnableState(torrentState));
+            if (builtInTheme)
+                customOption.state.setFlag(QStyle::State_HasFocus, false);
 
             const QColor color = Preferences::instance()->getProgressBarFollowsTextColor() ? index.data(Qt::ForegroundRole).value<QColor>() : QColor();
 
-            m_progressBarPainter.paint(painter, customOption, index.data().toString(), progress, color);
+            m_progressBarPainter.paint(painter, customOption, index.data().toString(), progress, color, toProgressState(torrentState, progress));
         }
         break;
     default:
-        QStyledItemDelegate::paint(painter, option, index);
+        if (builtInTheme)
+        {
+            QStyleOptionViewItem cleanOption {option};
+            cleanOption.state.setFlag(QStyle::State_HasFocus, false);
+            QStyledItemDelegate::paint(painter, cleanOption, index);
+        }
+        else
+        {
+            QStyledItemDelegate::paint(painter, option, index);
+        }
         break;
     }
 }

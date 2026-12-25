@@ -36,6 +36,7 @@
 #include <QHash>
 #include <QIcon>
 #include <QObject>
+#include <QPalette>
 #include <QPixmap>
 #include <QString>
 
@@ -75,6 +76,8 @@ public:
 
     QColor getColor(const QString &id) const;
 
+    void reloadTheme();
+
 #ifdef Q_OS_WIN
     void updateSystemColorMode();
 #endif
@@ -84,9 +87,12 @@ signals:
 
 private:
     UIThemeManager(); // singleton class
+    ~UIThemeManager() override;
 
+    void applyCurrentTheme();
     void applyPalette() const;
     void applyStyleSheet() const;
+    void unregisterExternalResource();
     void onColorSchemeChanged();
 
 #ifdef QBT_HAS_COLORSCHEME_OPTION
@@ -94,16 +100,20 @@ private:
 #endif
 
     QIcon getIcon(const QString &iconId, const QString &fallback, ColorMode colorMode) const;
+    ColorMode effectiveColorMode() const;
 
     static UIThemeManager *m_instance;
-    const bool m_useCustomTheme;
 #ifdef QBT_HAS_COLORSCHEME_OPTION
     SettingValue<ColorScheme> m_colorSchemeSetting;
 #endif
     SettingValue<TrayIconStyle> m_trayIconStyleSetting;
 #if (defined(Q_OS_UNIX) && !defined(Q_OS_MACOS))
-    const bool m_useSystemIcons;
+    bool m_useSystemIcons = false;
 #endif
+    QString m_originalStyleName;
+    QPalette m_originalPalette;
+    QString m_registeredResourcePath;
+    bool m_isApplyingTheme = false;
     std::unique_ptr<UIThemeSource> m_themeSource;
     mutable QHash<QString, QIcon> m_icons;
     mutable QHash<QString, QIcon> m_darkModeIcons;

@@ -37,6 +37,7 @@
 #include <QTimer>
 
 #include "base/global.h"
+#include "theme/qvantathemeengine.h"
 #include "uithememanager.h"
 
 using namespace std::chrono_literals;
@@ -56,11 +57,25 @@ LineEdit::LineEdit(QWidget *parent)
     setClearButtonEnabled(true);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 
+    const auto updateThemeStyling = [this, action]
+    {
+        action->setIcon(UIThemeManager::instance()->getIcon(u"edit-find"_s));
 #ifdef Q_OS_MACOS
-    QPalette pal = palette();
-    pal.setBrush(QPalette::Base, Qt::transparent);
-    setPalette(pal);
+        const auto *engine = QVantaThemeEngine::instance();
+        if (!engine || !engine->isBuiltInThemeActive())
+        {
+            QPalette pal = palette();
+            pal.setBrush(QPalette::Base, Qt::transparent);
+            setPalette(pal);
+        }
+        else
+        {
+            setPalette(QPalette());
+        }
 #endif
+    };
+    updateThemeStyling();
+    connect(UIThemeManager::instance(), &UIThemeManager::themeChanged, this, updateThemeStyling);
 
     m_delayedTextChangedTimer->setSingleShot(true);
     connect(m_delayedTextChangedTimer, &QTimer::timeout, this, [this]

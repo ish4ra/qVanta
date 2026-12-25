@@ -1,0 +1,1062 @@
+/*
+ * Bittorrent Client using Qt and libtorrent.
+ * Copyright (C) 2026  Ishara Lakshan <ishara@tuta.io>
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+ *
+ * In addition, as a special exception, the copyright holders give permission to
+ * link this program with the OpenSSL project's "OpenSSL" library (or with
+ * modified versions of it that use the same license as the "OpenSSL" library),
+ * and distribute the linked executables. You must obey the GNU General Public
+ * License in all respects for all of the code used other than "OpenSSL".  If
+ * you modify file(s), you may extend this exception to your version of the file(s),
+ * but you are not obligated to do so. If you do not wish to do so, delete this
+ * exception statement from your version.
+ */
+
+#include "qvantathemeengine.h"
+
+#include <QtVersionChecks>
+#include <QApplication>
+#include <QPalette>
+#include <QStyleHints>
+
+#include "base/global.h"
+#include "base/preferences.h"
+#include "qvantaiconengine.h"
+
+using namespace Qt::Literals::StringLiterals;
+
+namespace
+{
+    QColor mixColor(const QColor &a, const QColor &b, const qreal ratio)
+    {
+        const qreal inv = 1.0 - ratio;
+        return QColor::fromRgbF(
+            (a.redF() * inv) + (b.redF() * ratio),
+            (a.greenF() * inv) + (b.greenF() * ratio),
+            (a.blueF() * inv) + (b.blueF() * ratio),
+            (a.alphaF() * inv) + (b.alphaF() * ratio));
+    }
+
+    QString hex(const QColor &color)
+    {
+        return color.name(QColor::HexRgb);
+    }
+
+    QString rgbaCss(const QColor &color, const qreal alpha)
+    {
+        return u"rgba(%1, %2, %3, %4)"_s
+            .arg(color.red())
+            .arg(color.green())
+            .arg(color.blue())
+            .arg(alpha, 0, 'f', 2);
+    }
+}
+
+QVantaThemeEngine *QVantaThemeEngine::m_instance = nullptr;
+
+void QVantaThemeEngine::initInstance()
+{
+    if (!m_instance)
+        m_instance = new QVantaThemeEngine;
+}
+
+void QVantaThemeEngine::freeInstance()
+{
+    delete m_instance;
+    m_instance = nullptr;
+}
+
+QVantaThemeEngine *QVantaThemeEngine::instance()
+{
+    return m_instance;
+}
+
+QVantaThemeEngine::QVantaThemeEngine()
+    : m_themeModeSetting {u"Appearance/QVanta/ThemeMode"_s}
+    , m_fixedPresetSetting {u"Appearance/QVanta/PresetId"_s}
+    , m_autoDarkPresetSetting {u"Appearance/QVanta/AutoDarkPresetId"_s}
+    , m_autoLightPresetSetting {u"Appearance/QVanta/AutoLightPresetId"_s}
+    , m_progressBarStyleSetting {u"Appearance/QVanta/ProgressBarStyle"_s}
+    , m_initialPaletteIsDark {qApp ? (qApp->palette().color(QPalette::Active, QPalette::Window).lightness() < 128) : true}
+{
+    // Preserve compatibility for existing users migrating from external .qbtheme files
+    if (m_themeModeSetting.get().isEmpty())
+    {
+        const auto *pref = Preferences::instance();
+        if (pref && pref->useCustomUITheme() && !pref->customUIThemePath().isEmpty())
+            m_themeModeSetting = QVantaTheme::themeModeToString(QVantaTheme::ThemeMode::External);
+    }
+
+    resolveActivePreset();
+}
+
+QVantaTheme::ThemeMode QVantaThemeEngine::themeMode() const
+{
+    return QVantaTheme::themeModeFromString(m_themeModeSetting.get(), QVantaTheme::ThemeMode::AutoSystem);
+}
+
+void QVantaThemeEngine::setThemeMode(const QVantaTheme::ThemeMode mode)
+{
+    const QString serialized = QVantaTheme::themeModeToString(mode);
+    if ((m_themeModeSetting.get() == serialized) && (mode != QVantaTheme::ThemeMode::External))
+        return;
+
+    m_themeModeSetting = serialized;
+    if (auto *pref = Preferences::instance())
+        pref->setUseCustomUITheme(mode == QVantaTheme::ThemeMode::External);
+
+    resolveActivePreset();
+    notifyThemeChanged();
+}
+
+QString QVantaThemeEngine::fixedPresetId() const
+{
+    const QString stored = m_fixedPresetSetting.get();
+    if (!stored.isEmpty() && QVantaTheme::findPresetById(stored))
+        return stored;
+    return QString::fromUtf16(QVantaTheme::DEFAULT_DARK_PRESET_ID);
+}
+
+void QVantaThemeEngine::setFixedPresetId(const QString &presetId)
+{
+    if (!QVantaTheme::findPresetById(presetId))
+        return;
+
+    const bool changed = (m_fixedPresetSetting.get() != presetId);
+    m_fixedPresetSetting = presetId;
+
+    if (changed && (themeMode() == QVantaTheme::ThemeMode::FixedPreset))
+    {
+        resolveActivePreset();
+        notifyThemeChanged();
+    }
+}
+
+QString QVantaThemeEngine::autoDarkPresetId() const
+{
+    const QString stored = m_autoDarkPresetSetting.get();
+    if (!stored.isEmpty() && QVantaTheme::findPresetById(stored))
+        return stored;
+    return QString::fromUtf16(QVantaTheme::DEFAULT_DARK_PRESET_ID);
+}
+
+void QVantaThemeEngine::setAutoDarkPresetId(const QString &presetId)
+{
+    if (!QVantaTheme::findPresetById(presetId))
+        return;
+
+    const bool changed = (m_autoDarkPresetSetting.get() != presetId);
+    m_autoDarkPresetSetting = presetId;
+
+    if (changed && (themeMode() == QVantaTheme::ThemeMode::AutoSystem))
+    {
+        resolveActivePreset();
+        notifyThemeChanged();
+    }
+}
+
+QString QVantaThemeEngine::autoLightPresetId() const
+{
+    const QString stored = m_autoLightPresetSetting.get();
+    if (!stored.isEmpty() && QVantaTheme::findPresetById(stored))
+        return stored;
+    return QString::fromUtf16(QVantaTheme::DEFAULT_LIGHT_PRESET_ID);
+}
+
+void QVantaThemeEngine::setAutoLightPresetId(const QString &presetId)
+{
+    if (!QVantaTheme::findPresetById(presetId))
+        return;
+
+    const bool changed = (m_autoLightPresetSetting.get() != presetId);
+    m_autoLightPresetSetting = presetId;
+
+    if (changed && (themeMode() == QVantaTheme::ThemeMode::AutoSystem))
+    {
+        resolveActivePreset();
+        notifyThemeChanged();
+    }
+}
+
+void QVantaThemeEngine::setAutoPresetPair(const QString &lightPresetId, const QString &darkPresetId)
+{
+    if (QVantaTheme::findPresetById(lightPresetId))
+        m_autoLightPresetSetting = lightPresetId;
+    if (QVantaTheme::findPresetById(darkPresetId))
+        m_autoDarkPresetSetting = darkPresetId;
+
+    m_themeModeSetting = QVantaTheme::themeModeToString(QVantaTheme::ThemeMode::AutoSystem);
+    if (auto *pref = Preferences::instance())
+        pref->setUseCustomUITheme(false);
+
+    resolveActivePreset();
+    notifyThemeChanged();
+}
+
+QVantaTheme::ProgressBarStyle QVantaThemeEngine::progressBarStyleSetting() const
+{
+    return QVantaTheme::progressBarStyleFromString(
+        m_progressBarStyleSetting.get(), QVantaTheme::ProgressBarStyle::FollowTheme);
+}
+
+void QVantaThemeEngine::setProgressBarStyleSetting(const QVantaTheme::ProgressBarStyle style)
+{
+    const QString serialized = QVantaTheme::progressBarStyleToString(style);
+    if (m_progressBarStyleSetting.get() == serialized)
+        return;
+
+    m_progressBarStyleSetting = serialized;
+    notifyThemeChanged();
+}
+
+QVantaTheme::ProgressBarStyle QVantaThemeEngine::effectiveProgressBarStyle() const
+{
+    const QVantaTheme::ProgressBarStyle setting = progressBarStyleSetting();
+    if (setting != QVantaTheme::ProgressBarStyle::FollowTheme)
+        return setting;
+
+    if (!isBuiltInThemeActive())
+        return QVantaTheme::ProgressBarStyle::Classic;
+
+    return activePreset().defaultProgressStyle;
+}
+
+void QVantaThemeEngine::selectPreset(const QString &presetId)
+{
+    if (!QVantaTheme::findPresetById(presetId))
+        return;
+
+    m_fixedPresetSetting = presetId;
+    m_themeModeSetting = QVantaTheme::themeModeToString(QVantaTheme::ThemeMode::FixedPreset);
+    if (auto *pref = Preferences::instance())
+        pref->setUseCustomUITheme(false);
+
+    resolveActivePreset();
+    notifyThemeChanged();
+}
+
+void QVantaThemeEngine::selectExternalTheme(const Path &themePath)
+{
+    if (auto *pref = Preferences::instance())
+    {
+        pref->setCustomUIThemePath(themePath);
+        pref->setUseCustomUITheme(!themePath.isEmpty());
+    }
+
+    m_themeModeSetting = QVantaTheme::themeModeToString(
+        themePath.isEmpty() ? QVantaTheme::ThemeMode::AutoSystem : QVantaTheme::ThemeMode::External);
+
+    resolveActivePreset();
+    notifyThemeChanged();
+}
+
+void QVantaThemeEngine::setSystemDarkHint(const bool isDark)
+{
+    const bool hadHint = m_hasExplicitSystemDarkHint;
+    m_hasExplicitSystemDarkHint = true;
+    if (hadHint && (m_systemDarkHint == isDark))
+        return;
+
+    m_systemDarkHint = isDark;
+    if (themeMode() == QVantaTheme::ThemeMode::AutoSystem)
+    {
+        resolveActivePreset();
+        notifyThemeChanged();
+    }
+}
+
+void QVantaThemeEngine::refreshForSystemColorSchemeChange()
+{
+    if (themeMode() != QVantaTheme::ThemeMode::AutoSystem)
+        return;
+
+    const QVantaTheme::Preset *previous = m_activePreset;
+    resolveActivePreset();
+    if (previous != m_activePreset)
+        notifyThemeChanged();
+}
+
+void QVantaThemeEngine::syncResolvedPreset()
+{
+    resolveActivePreset();
+}
+
+bool QVantaThemeEngine::isBuiltInThemeActive() const
+{
+    const QVantaTheme::ThemeMode mode = themeMode();
+    return (mode == QVantaTheme::ThemeMode::AutoSystem) || (mode == QVantaTheme::ThemeMode::FixedPreset);
+}
+
+bool QVantaThemeEngine::isSystemDark() const
+{
+    if (m_hasExplicitSystemDarkHint)
+        return m_systemDarkHint;
+
+    if (const auto *hints = QGuiApplication::styleHints())
+    {
+        const Qt::ColorScheme scheme = hints->colorScheme();
+        if (scheme == Qt::ColorScheme::Dark)
+            return true;
+        if (scheme == Qt::ColorScheme::Light)
+            return false;
+    }
+
+    return m_initialPaletteIsDark;
+}
+
+const QVantaTheme::Preset &QVantaThemeEngine::activePreset() const
+{
+    if (m_activePreset)
+        return *m_activePreset;
+
+    return QVantaTheme::defaultPresetForAppearance(isSystemDark());
+}
+
+const QVantaTheme::Preset &QVantaThemeEngine::presetForMode() const
+{
+    return activePreset();
+}
+
+QColor QVantaThemeEngine::getColor(const QString &colorId) const
+{
+    return resolveThemeColor(activePreset(), colorId);
+}
+
+QIcon QVantaThemeEngine::getIcon(const QString &iconId, const QString &svgPath) const
+{
+    return QVantaTheme::createDynamicSvgIcon(iconId, svgPath, activePreset());
+}
+
+QVantaThemeEngine::ThemeSnapshot QVantaThemeEngine::captureSnapshot() const
+{
+    const auto *pref = Preferences::instance();
+    return ThemeSnapshot {
+        .mode = themeMode(),
+        .fixedPresetId = fixedPresetId(),
+        .autoDarkPresetId = autoDarkPresetId(),
+        .autoLightPresetId = autoLightPresetId(),
+        .progressBarStyle = progressBarStyleSetting(),
+        .useExternalTheme = (pref != nullptr) ? pref->useCustomUITheme() : false,
+        .externalThemePath = (pref != nullptr) ? pref->customUIThemePath() : Path {}
+    };
+}
+
+void QVantaThemeEngine::restoreSnapshot(const ThemeSnapshot &snapshot)
+{
+    m_fixedPresetSetting = snapshot.fixedPresetId;
+    m_autoDarkPresetSetting = snapshot.autoDarkPresetId;
+    m_autoLightPresetSetting = snapshot.autoLightPresetId;
+    m_progressBarStyleSetting = QVantaTheme::progressBarStyleToString(snapshot.progressBarStyle);
+    m_themeModeSetting = QVantaTheme::themeModeToString(snapshot.mode);
+
+    if (auto *pref = Preferences::instance())
+    {
+        pref->setCustomUIThemePath(snapshot.externalThemePath);
+        pref->setUseCustomUITheme(snapshot.useExternalTheme);
+    }
+
+    resolveActivePreset();
+    notifyThemeChanged();
+}
+
+void QVantaThemeEngine::resolveActivePreset()
+{
+    QString targetId;
+    if (themeMode() == QVantaTheme::ThemeMode::FixedPreset)
+        targetId = fixedPresetId();
+    else
+        targetId = isSystemDark() ? autoDarkPresetId() : autoLightPresetId();
+
+    const QVantaTheme::Preset *preset = QVantaTheme::findPresetById(targetId);
+    m_activePreset = preset ? preset : &QVantaTheme::defaultPresetForAppearance(isSystemDark());
+}
+
+void QVantaThemeEngine::notifyThemeChanged()
+{
+    emit themeApplied();
+}
+
+QColor QVantaThemeEngine::resolveThemeColor(const QVantaTheme::Preset &preset, const QString &colorId)
+{
+    // Pieces bar
+    if (colorId == u"PiecesBar.Piece")
+        return preset.piecesColor;
+    if (colorId == u"PiecesBar.PartialPiece")
+        return preset.piecesPartial;
+    if (colorId == u"PiecesBar.MissingPiece")
+        return preset.piecesMissing;
+    if (colorId == u"PiecesBar.Border")
+        return preset.piecesBorder;
+
+    // Progress bar
+    if (colorId == u"ProgressBar")
+        return preset.progressFill;
+
+    // Transfer list torrent states
+    if ((colorId == u"TransferList.Downloading")
+        || (colorId == u"TransferList.ForcedDownloading")
+        || (colorId == u"TransferList.DownloadingMetadata")
+        || (colorId == u"TransferList.ForcedDownloadingMetadata"))
+    {
+        return preset.statusDownloading;
+    }
+
+    if (colorId == u"TransferList.StalledDownloading")
+        return mixColor(preset.statusDownloading, preset.textSecondary, 0.30);
+
+    if ((colorId == u"TransferList.Uploading") || (colorId == u"TransferList.ForcedUploading"))
+        return preset.statusSeeding;
+
+    if (colorId == u"TransferList.StalledUploading")
+        return mixColor(preset.statusSeeding, preset.textSecondary, 0.30);
+
+    if ((colorId == u"TransferList.QueuedDownloading") || (colorId == u"TransferList.QueuedUploading"))
+        return preset.statusQueued;
+
+    if ((colorId == u"TransferList.CheckingDownloading")
+        || (colorId == u"TransferList.CheckingUploading")
+        || (colorId == u"TransferList.CheckingResumeData")
+        || (colorId == u"TransferList.Moving"))
+    {
+        return preset.statusChecking;
+    }
+
+    if (colorId == u"TransferList.StoppedDownloading")
+        return preset.statusPaused;
+
+    if (colorId == u"TransferList.StoppedUploading")
+        return preset.statusCompleted;
+
+    if ((colorId == u"TransferList.MissingFiles") || (colorId == u"TransferList.Error"))
+        return preset.statusError;
+
+    // Execution log
+    if (colorId == u"Log.TimeStamp")
+        return preset.textMuted;
+    if (colorId == u"Log.Normal")
+        return preset.textPrimary;
+    if (colorId == u"Log.Info")
+        return preset.statusSeeding;
+    if (colorId == u"Log.Warning")
+        return preset.statusWarning;
+    if ((colorId == u"Log.Critical") || (colorId == u"Log.BannedPeer"))
+        return preset.statusError;
+
+    // RSS
+    if (colorId == u"RSS.ReadArticle")
+        return preset.textSecondary;
+    if (colorId == u"RSS.UnreadArticle")
+        return preset.accent;
+
+    // Extended qVanta design tokens
+    if (colorId == u"QVanta.Canvas")
+        return preset.canvas;
+    if (colorId == u"QVanta.Card")
+        return preset.card;
+    if (colorId == u"QVanta.CardElevated")
+        return preset.cardElevated;
+    if (colorId == u"QVanta.Active")
+        return preset.active;
+    if (colorId == u"QVanta.ActiveText")
+        return preset.activeText;
+    if (colorId == u"QVanta.Border")
+        return preset.border;
+    if (colorId == u"QVanta.BorderSubtle")
+        return preset.borderSubtle;
+    if (colorId == u"QVanta.Accent")
+        return preset.accent;
+    if (colorId == u"QVanta.ProgressTrack")
+        return preset.progressTrack;
+    if (colorId == u"QVanta.ProgressFill")
+        return preset.progressFill;
+    if (colorId == u"QVanta.ProgressComplete")
+        return preset.progressComplete;
+    if (colorId == u"QVanta.ProgressPaused")
+        return preset.progressPaused;
+    if (colorId == u"QVanta.ProgressError")
+        return preset.progressError;
+
+    return {};
+}
+
+QPalette QVantaThemeEngine::buildPalette(const QVantaTheme::Preset &preset)
+{
+    QPalette palette;
+
+    const QColor alternateBase = mixColor(preset.card, preset.cardElevated, 0.45);
+    const QColor inactiveActive = mixColor(preset.active, preset.card, 0.25);
+    const QColor disabledCard = mixColor(preset.card, preset.canvas, 0.45);
+    const QColor disabledHighlight = mixColor(preset.active, preset.card, 0.55);
+
+    const auto setGroup = [&](const QPalette::ColorGroup group, const QColor &text, const QColor &buttonText,
+        const QColor &highlight, const QColor &highlightedText)
+    {
+        palette.setColor(group, QPalette::Window, preset.canvas);
+        palette.setColor(group, QPalette::WindowText, text);
+        palette.setColor(group, QPalette::Base, preset.card);
+        palette.setColor(group, QPalette::AlternateBase, alternateBase);
+        palette.setColor(group, QPalette::ToolTipBase, preset.cardElevated);
+        palette.setColor(group, QPalette::ToolTipText, preset.textPrimary);
+        palette.setColor(group, QPalette::PlaceholderText, preset.textMuted);
+        palette.setColor(group, QPalette::Text, text);
+        palette.setColor(group, QPalette::Button, preset.cardElevated);
+        palette.setColor(group, QPalette::ButtonText, buttonText);
+        palette.setColor(group, QPalette::BrightText, preset.accentText);
+        palette.setColor(group, QPalette::Highlight, highlight);
+        palette.setColor(group, QPalette::HighlightedText, highlightedText);
+        palette.setColor(group, QPalette::Link, preset.accent);
+        palette.setColor(group, QPalette::LinkVisited, mixColor(preset.accent, preset.textSecondary, 0.35));
+        palette.setColor(group, QPalette::Light, preset.cardElevated);
+        palette.setColor(group, QPalette::Midlight, preset.hover);
+        palette.setColor(group, QPalette::Mid, preset.border);
+        palette.setColor(group, QPalette::Dark, preset.borderSubtle);
+        palette.setColor(group, QPalette::Shadow, preset.canvas);
+#if (QT_VERSION >= QT_VERSION_CHECK(6, 6, 0))
+        palette.setColor(group, QPalette::Accent, preset.accent);
+#endif
+    };
+
+    setGroup(QPalette::Active, preset.textPrimary, preset.textPrimary, preset.active, preset.activeText);
+    setGroup(QPalette::Inactive, preset.textPrimary, preset.textPrimary, inactiveActive, preset.activeText);
+    setGroup(QPalette::Disabled, preset.textMuted, preset.textMuted, disabledHighlight, preset.textMuted);
+    palette.setColor(QPalette::Disabled, QPalette::Base, disabledCard);
+    palette.setColor(QPalette::Disabled, QPalette::Button, disabledCard);
+
+    return palette;
+}
+
+QString QVantaThemeEngine::buildStyleSheet(const QVantaTheme::Preset &preset)
+{
+    const QColor alternateRow = mixColor(preset.card, preset.cardElevated, 0.42);
+    const QColor pressedBg = mixColor(preset.active, preset.accent, 0.14);
+    const QColor checkedBorder = mixColor(preset.border, preset.accent, 0.45);
+    const QColor scrollbarThumb = mixColor(preset.border, preset.textMuted, 0.35);
+    const QColor scrollbarHover = mixColor(preset.textMuted, preset.textSecondary, 0.50);
+    const QColor disabledSurface = mixColor(preset.card, preset.canvas, 0.40);
+
+    QString qss;
+    qss.reserve(12288);
+
+    // Base surfaces and typography
+    qss += uR"(
+QMainWindow, QDialog, QMessageBox, QInputDialog, QFileDialog {
+    background-color: %1;
+    color: %2;
+}
+
+QWidget#centralWidget {
+    background-color: %1;
+}
+
+QLabel {
+    background-color: transparent;
+    color: %2;
+}
+
+QLabel:disabled {
+    color: %3;
+}
+
+QFrame#qvantaCard {
+    background-color: %5;
+    border: 1px solid %6;
+    border-radius: %7px;
+}
+
+QSplitter {
+    background-color: %1;
+}
+
+QSplitter::handle {
+    background-color: transparent;
+}
+
+QSplitter::handle:horizontal {
+    width: 6px;
+}
+
+QSplitter::handle:vertical {
+    height: 6px;
+}
+
+QSplitter::handle:hover {
+    background-color: %4;
+    border-radius: 3px;
+}
+)"_s.arg(hex(preset.canvas), hex(preset.textPrimary), hex(preset.textMuted), rgbaCss(preset.accent, 0.25),
+         hex(preset.card), hex(preset.border), QString::number(preset.cardRadius));
+
+    // Menu bar and menus
+    qss += uR"(
+QMenuBar {
+    background-color: %1;
+    color: %2;
+    border-bottom: 1px solid %3;
+    spacing: 2px;
+    padding: 2px 6px;
+}
+
+QMenuBar::item {
+    background-color: transparent;
+    padding: 4px 9px;
+    border-radius: %4px;
+}
+
+QMenuBar::item:selected, QMenuBar::item:pressed {
+    background-color: %5;
+    color: %6;
+}
+
+QMenu {
+    background-color: %7;
+    color: %2;
+    border: 1px solid %8;
+    border-radius: 8px;
+    padding: 4px;
+}
+
+QMenu::item {
+    background-color: transparent;
+    padding: 6px 24px 6px 12px;
+    border-radius: %4px;
+    margin: 1px 2px;
+}
+
+QMenu::item:selected {
+    background-color: %5;
+    color: %6;
+}
+
+QMenu::item:disabled {
+    color: %9;
+}
+
+QMenu::separator {
+    height: 1px;
+    background-color: %3;
+    margin: 4px 8px;
+}
+)"_s.arg(hex(preset.canvas), hex(preset.textPrimary), hex(preset.borderSubtle),
+         QString::number(preset.controlRadius), hex(preset.active), hex(preset.activeText),
+         hex(preset.cardElevated), hex(preset.border), hex(preset.textMuted));
+
+    // Toolbar and tool buttons
+    qss += uR"(
+QToolBar {
+    background-color: %1;
+    border: none;
+    border-bottom: 1px solid %2;
+    spacing: 3px;
+    padding: 4px 8px;
+}
+
+QToolBar::separator {
+    width: 1px;
+    background-color: %2;
+    margin: 5px 6px;
+}
+
+QToolButton {
+    background-color: transparent;
+    color: %3;
+    border: 1px solid transparent;
+    border-radius: %4px;
+    padding: 5px 7px;
+}
+
+QToolButton:hover {
+    background-color: %5;
+}
+
+QToolButton:pressed, QToolButton:checked {
+    background-color: %6;
+    color: %7;
+    border-color: %8;
+}
+
+QToolButton:disabled {
+    color: %9;
+}
+)"_s.arg(hex(preset.canvas), hex(preset.borderSubtle), hex(preset.textPrimary),
+         QString::number(preset.controlRadius), hex(preset.hover), hex(preset.active),
+         hex(preset.activeText), hex(preset.border), hex(preset.textMuted));
+
+    // Floating cards: Transfer list, Sidebar filter card, Properties card
+    qss += uR"(
+TransferListWidget,
+PropertiesWidget,
+TransferListFiltersWidget {
+    background-color: %1;
+    border: 1px solid %2;
+    border-radius: %3px;
+}
+
+TransferListFiltersWidget QScrollArea,
+TransferListFiltersWidget QScrollArea > QWidget > QWidget,
+TransferListFiltersWidget QListWidget,
+TransferListFiltersWidget QTreeView {
+    background-color: transparent;
+    border: none;
+    outline: 0;
+}
+
+TransferListFiltersWidget QCheckBox {
+    color: %4;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 8px 3px 8px;
+}
+
+TransferListFiltersWidget QListWidget::item,
+TransferListFiltersWidget QTreeView::item {
+    color: %5;
+    padding: 4px 8px;
+    margin: 1px 6px;
+    border-radius: %6px;
+}
+
+TransferListFiltersWidget QListWidget::item:hover,
+TransferListFiltersWidget QTreeView::item:hover {
+    background-color: %7;
+}
+
+TransferListFiltersWidget QListWidget::item:selected,
+TransferListFiltersWidget QTreeView::item:selected {
+    background-color: %8;
+    color: %9;
+    font-weight: 500;
+}
+)"_s.arg(hex(preset.card), hex(preset.border), QString::number(preset.cardRadius),
+         hex(preset.textSecondary), hex(preset.textPrimary), QString::number(preset.pillRadius),
+         hex(preset.hover), hex(preset.active), hex(preset.activeText));
+
+    // Item views, tables, trees, lists, and headers
+    qss += uR"(
+QTreeView, QTableView, QListView {
+    background-color: %1;
+    alternate-background-color: %2;
+    color: %3;
+    border: 1px solid %4;
+    border-radius: %5px;
+    gridline-color: %6;
+    selection-background-color: %7;
+    selection-color: %8;
+    outline: 0;
+    show-decoration-selected: 1;
+}
+
+QTreeView::item, QTableView::item, QListView::item {
+    padding: 3px 6px;
+    border: none;
+}
+
+QTreeView::item:hover, QTableView::item:hover, QListView::item:hover {
+    background-color: %9;
+}
+
+QTreeView::item:selected, QTableView::item:selected, QListView::item:selected {
+    background-color: %7;
+    color: %8;
+}
+
+QTreeView::branch:selected {
+    background-color: %7;
+}
+
+QHeaderView {
+    background-color: %1;
+    border: none;
+    border-top-left-radius: %5px;
+    border-top-right-radius: %5px;
+}
+
+QHeaderView::section {
+    background-color: %1;
+    color: %10;
+    border: none;
+    border-bottom: 1px solid %6;
+    border-right: 1px solid %6;
+    padding: 6px 8px;
+    font-weight: 600;
+}
+
+QHeaderView::section:hover {
+    background-color: %9;
+    color: %3;
+}
+
+QHeaderView::section:last {
+    border-right: none;
+}
+)"_s.arg(hex(preset.card), hex(alternateRow), hex(preset.textPrimary), hex(preset.border),
+         QString::number(preset.cardRadius), hex(preset.borderSubtle), hex(preset.active),
+         hex(preset.activeText), hex(preset.hover), hex(preset.textSecondary));
+
+    // Tabs and properties tab bar buttons
+    qss += uR"(
+QTabWidget::pane {
+    background-color: %1;
+    border: 1px solid %2;
+    border-radius: %3px;
+    top: -1px;
+}
+
+QTabBar::tab {
+    background-color: transparent;
+    color: %4;
+    border: 1px solid transparent;
+    border-radius: %5px;
+    padding: 5px 12px;
+    margin: 2px 2px 4px 2px;
+}
+
+QTabBar::tab:hover {
+    background-color: %6;
+    color: %7;
+}
+
+QTabBar::tab:selected {
+    background-color: %8;
+    color: %9;
+    border-color: %2;
+    font-weight: 600;
+}
+
+QPushButton[qvantaPropTab="true"] {
+    background-color: transparent;
+    color: %4;
+    border: 1px solid transparent;
+    border-radius: %10px;
+    padding: 4px 11px;
+    font-weight: 500;
+}
+
+QPushButton[qvantaPropTab="true"]:hover {
+    background-color: %6;
+    color: %7;
+}
+
+QPushButton[qvantaPropTab="true"]:pressed,
+QPushButton[qvantaPropTab="true"]:checked {
+    background-color: %8;
+    color: %9;
+    border-color: %11;
+    font-weight: 600;
+}
+)"_s.arg(hex(preset.card), hex(preset.border), QString::number(preset.cardRadius),
+         hex(preset.textSecondary), QString::number(preset.controlRadius), hex(preset.hover),
+         hex(preset.textPrimary), hex(preset.active), hex(preset.activeText),
+         QString::number(preset.pillRadius), hex(checkedBorder));
+
+    // Inputs, buttons, groupboxes, combo boxes, spinboxes
+    qss += uR"(
+QPushButton {
+    background-color: %1;
+    color: %2;
+    border: 1px solid %3;
+    border-radius: %4px;
+    padding: 5px 13px;
+    min-height: 18px;
+}
+
+QPushButton:hover {
+    background-color: %5;
+    border-color: %6;
+}
+
+QPushButton:pressed {
+    background-color: %7;
+    color: %8;
+}
+
+QPushButton:checked {
+    background-color: %9;
+    color: %8;
+    border-color: %10;
+}
+
+QPushButton:disabled {
+    background-color: %11;
+    color: %12;
+    border-color: %13;
+}
+
+QPushButton[qvantaAccent="true"] {
+    background-color: %14;
+    color: %15;
+    border-color: %14;
+    font-weight: 600;
+}
+
+QPushButton[qvantaAccent="true"]:hover {
+    background-color: %16;
+    border-color: %16;
+}
+
+QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateTimeEdit {
+    background-color: %1;
+    color: %2;
+    border: 1px solid %3;
+    border-radius: %4px;
+    padding: 4px 8px;
+    selection-background-color: %9;
+    selection-color: %8;
+}
+
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus,
+QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {
+    border-color: %14;
+}
+
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled {
+    background-color: %11;
+    color: %12;
+    border-color: %13;
+}
+
+QComboBox QAbstractItemView {
+    background-color: %1;
+    color: %2;
+    border: 1px solid %3;
+    border-radius: %4px;
+    padding: 3px;
+    selection-background-color: %9;
+    selection-color: %8;
+    outline: 0;
+}
+)"_s.arg(hex(preset.cardElevated), hex(preset.textPrimary), hex(preset.border),
+         QString::number(preset.controlRadius), hex(preset.hover), hex(checkedBorder),
+         hex(pressedBg), hex(preset.activeText), hex(preset.active), hex(checkedBorder),
+         hex(disabledSurface), hex(preset.textMuted), hex(preset.borderSubtle),
+         hex(preset.accent), hex(preset.accentText), hex(preset.accentHover));
+
+    // GroupBox, CheckBox, RadioButton, ProgressBar, StatusBar, ToolTip, ScrollBars
+    qss += uR"(
+QGroupBox {
+    background-color: %1;
+    border: 1px solid %2;
+    border-radius: %3px;
+    margin-top: 12px;
+    padding: 10px 10px 8px 10px;
+    font-weight: 600;
+    color: %4;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 10px;
+    padding: 0 5px;
+    background-color: %1;
+    color: %5;
+}
+
+QStatusBar {
+    background-color: %7;
+    color: %5;
+    border-top: 1px solid %8;
+    padding: 1px 6px;
+}
+
+QStatusBar::item {
+    border: none;
+}
+
+QStatusBar QPushButton {
+    background-color: transparent;
+    border: none;
+    padding: 2px 6px;
+    color: %4;
+    min-height: 16px;
+}
+
+QStatusBar QPushButton:hover {
+    background-color: %9;
+    border-radius: 4px;
+}
+
+QStatusBar QLabel {
+    color: %5;
+}
+
+QToolTip {
+    background-color: %6;
+    color: %4;
+    border: 1px solid %2;
+    border-radius: 6px;
+    padding: 5px 8px;
+}
+
+QProgressBar {
+    background-color: %10;
+    color: %4;
+    border: none;
+    border-radius: 6px;
+    text-align: center;
+}
+
+QProgressBar::chunk {
+    background-color: %11;
+    border-radius: 6px;
+}
+
+QScrollBar:vertical {
+    background-color: transparent;
+    width: 9px;
+    margin: 2px 1px 2px 1px;
+}
+
+QScrollBar::handle:vertical {
+    background-color: %12;
+    border-radius: 4px;
+    min-height: 28px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background-color: %13;
+}
+
+QScrollBar:horizontal {
+    background-color: transparent;
+    height: 9px;
+    margin: 1px 2px 1px 2px;
+}
+
+QScrollBar::handle:horizontal {
+    background-color: %12;
+    border-radius: 4px;
+    min-width: 28px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background-color: %13;
+}
+
+QScrollBar::add-line, QScrollBar::sub-line,
+QScrollBar::add-page, QScrollBar::sub-page {
+    background: transparent;
+    width: 0px;
+    height: 0px;
+}
+)"_s.arg(hex(preset.card), hex(preset.border), QString::number(preset.cardRadius),
+         hex(preset.textPrimary), hex(preset.textSecondary), hex(preset.cardElevated),
+         hex(preset.canvas), hex(preset.borderSubtle), hex(preset.hover),
+         hex(preset.progressTrack), hex(preset.progressFill),
+         hex(scrollbarThumb), hex(scrollbarHover));
+
+    return qss;
+}

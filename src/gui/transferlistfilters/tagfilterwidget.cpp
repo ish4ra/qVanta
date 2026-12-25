@@ -82,6 +82,10 @@ TagFilterWidget::TagFilterWidget(QWidget *parent)
     connect(selectionModel(), &QItemSelectionModel::currentRowChanged, this
             , &TagFilterWidget::onCurrentRowChanged);
     connect(model(), &QAbstractItemModel::modelReset, this, &TagFilterWidget::callUpdateGeometry);
+    connect(UIThemeManager::instance(), &UIThemeManager::themeChanged, this, [this]
+    {
+        viewport()->update();
+    });
 }
 
 std::optional<Tag> TagFilterWidget::currentTag() const

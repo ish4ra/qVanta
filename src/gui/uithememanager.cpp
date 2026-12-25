@@ -34,13 +34,16 @@
 #include <QPalette>
 #include <QPixmapCache>
 #include <QResource>
+#include <QScopeGuard>
 #include <QStyle>
 #include <QStyleHints>
+#include <QWidget>
 
 #include "base/logger.h"
 #include "base/path.h"
 #include "base/profile.h"
 #include "base/preferences.h"
+#include "theme/qvantathemeengine.h"
 #include "uithemecommon.h"
 
 #ifdef Q_OS_WIN
@@ -51,7 +54,7 @@ using namespace Qt::Literals::StringLiterals;
 
 namespace
 {
-    bool isDarkTheme()
+    bool isDarkPalette()
     {
         const QPalette palette = qApp->palette();
         const QColor &color = palette.color(QPalette::Active, QPalette::Base);
@@ -79,56 +82,34 @@ void UIThemeManager::initInstance()
 }
 
 UIThemeManager::UIThemeManager()
-    : m_useCustomTheme {Preferences::instance()->useCustomUITheme()}
 #ifdef QBT_HAS_COLORSCHEME_OPTION
-    , m_colorSchemeSetting {u"Appearance/ColorScheme"_s}
-#endif
+    : m_colorSchemeSetting {u"Appearance/ColorScheme"_s}
     , m_trayIconStyleSetting {u"Appearance/TrayIconStyle"_s}
+#else
+    : m_trayIconStyleSetting {u"Appearance/TrayIconStyle"_s}
+#endif
 #if (defined(Q_OS_UNIX) && !defined(Q_OS_MACOS))
     , m_useSystemIcons {Preferences::instance()->useSystemIcons()}
 #endif
+    , m_originalStyleName {QApplication::style() ? QApplication::style()->name() : QString()}
+    , m_originalPalette {qApp->palette()}
 {
+    QVantaThemeEngine::initInstance();
+
 #ifdef Q_OS_WIN
     updateSystemColorMode();
 #endif
 
-    if (const QString styleName = Preferences::instance()->getStyle(); styleName.compare(u"system", Qt::CaseInsensitive) != 0)
-    {
-        if (!QApplication::setStyle(styleName))
-            LogMsg(tr("Set app style failed. Unknown style: \"%1\"").arg(styleName), Log::WARNING);
-    }
-
-#ifdef QBT_HAS_COLORSCHEME_OPTION
-    applyColorScheme();
-#endif
-
     connect(QApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, &UIThemeManager::onColorSchemeChanged);
+    connect(QVantaThemeEngine::instance(), &QVantaThemeEngine::themeApplied, this, &UIThemeManager::applyCurrentTheme);
 
-    if (m_useCustomTheme)
-    {
-        const Path themePath = resolveThemePath(Preferences::instance()->customUIThemePath());
+    applyCurrentTheme();
+}
 
-        if (themePath.hasExtension(u".qbtheme"_s))
-        {
-            if (QResource::registerResource(themePath.data(), u"/uitheme"_s))
-                m_themeSource = std::make_unique<QRCThemeSource>();
-            else
-                LogMsg(tr("Failed to load UI theme from file: \"%1\"").arg(themePath.toString()), Log::WARNING);
-        }
-        else if (themePath.filename() == CONFIG_FILE_NAME)
-        {
-            m_themeSource = std::make_unique<FolderThemeSource>(themePath.parentPath());
-        }
-    }
-
-    if (!m_themeSource)
-        m_themeSource = std::make_unique<DefaultThemeSource>();
-
-    if (m_useCustomTheme)
-    {
-        applyPalette();
-        applyStyleSheet();
-    }
+UIThemeManager::~UIThemeManager()
+{
+    unregisterExternalResource();
+    QVantaThemeEngine::freeInstance();
 }
 
 UIThemeManager *UIThemeManager::instance()
@@ -148,6 +129,8 @@ void UIThemeManager::setColorScheme(const ColorScheme value)
         return;
 
     m_colorSchemeSetting = value;
+    if (const auto *engine = QVantaThemeEngine::instance(); !engine || !engine->isBuiltInThemeActive())
+        applyCurrentTheme();
 }
 
 void UIThemeManager::applyColorScheme() const
@@ -179,6 +162,148 @@ void UIThemeManager::setTrayIconStyle(const TrayIconStyle value)
         return;
 
     m_trayIconStyleSetting = value;
+    emit themeChanged();
+}
+
+void UIThemeManager::reloadTheme()
+{
+    applyCurrentTheme();
+}
+
+void UIThemeManager::unregisterExternalResource()
+{
+    if (!m_registeredResourcePath.isEmpty())
+    {
+        QResource::unregisterResource(m_registeredResourcePath, u"/uitheme"_s);
+        m_registeredResourcePath.clear();
+    }
+}
+
+void UIThemeManager::applyCurrentTheme()
+{
+    if (m_isApplyingTheme)
+        return;
+
+    m_isApplyingTheme = true;
+    [[maybe_unused]] const auto guard = qScopeGuard([this] { m_isApplyingTheme = false; });
+
+#if (defined(Q_OS_UNIX) && !defined(Q_OS_MACOS))
+    m_useSystemIcons = Preferences::instance()->useSystemIcons();
+#endif
+
+    m_icons.clear();
+    m_darkModeIcons.clear();
+    QPixmapCache::clear();
+
+    unregisterExternalResource();
+
+    auto *engine = QVantaThemeEngine::instance();
+    const QVantaTheme::ThemeMode mode = engine ? engine->themeMode() : QVantaTheme::ThemeMode::SystemNative;
+
+    const auto applyPreferredStyle = [this]
+    {
+        const QString styleName = Preferences::instance()->getStyle();
+        if (styleName.compare(u"system"_s, Qt::CaseInsensitive) != 0)
+        {
+            if (!QApplication::style() || (QApplication::style()->name().compare(styleName, Qt::CaseInsensitive) != 0))
+            {
+                if (!QApplication::setStyle(styleName))
+                    LogMsg(tr("Set app style failed. Unknown style: \"%1\"").arg(styleName), Log::WARNING);
+            }
+        }
+        else if (!m_originalStyleName.isEmpty()
+            && (!QApplication::style() || (QApplication::style()->name().compare(m_originalStyleName, Qt::CaseInsensitive) != 0)))
+        {
+            QApplication::setStyle(m_originalStyleName);
+        }
+    };
+
+    if ((mode == QVantaTheme::ThemeMode::AutoSystem) || (mode == QVantaTheme::ThemeMode::FixedPreset))
+    {
+        m_themeSource = std::make_unique<DefaultThemeSource>();
+
+        // Use Fusion base style for consistent cross-platform + modern macOS floating-card QSS rendering
+        if (!QApplication::style() || (QApplication::style()->name().compare(u"fusion"_s, Qt::CaseInsensitive) != 0))
+            QApplication::setStyle(u"Fusion"_s);
+
+#ifdef QBT_HAS_COLORSCHEME_OPTION
+        if (mode == QVantaTheme::ThemeMode::AutoSystem)
+        {
+            qApp->styleHints()->unsetColorScheme();
+            engine->syncResolvedPreset();
+        }
+#endif
+
+        const QVantaTheme::Preset &preset = engine->activePreset();
+
+#ifdef QBT_HAS_COLORSCHEME_OPTION
+        if (mode == QVantaTheme::ThemeMode::FixedPreset)
+            qApp->styleHints()->setColorScheme(preset.isDark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
+#endif
+
+        qApp->setPalette(QVantaThemeEngine::buildPalette(preset));
+        qApp->setStyleSheet(QVantaThemeEngine::buildStyleSheet(preset));
+    }
+    else if (mode == QVantaTheme::ThemeMode::External)
+    {
+        m_themeSource.reset();
+        const Path themePath = resolveThemePath(Preferences::instance()->customUIThemePath());
+
+        if (themePath.hasExtension(u".qbtheme"_s))
+        {
+            if (QResource::registerResource(themePath.data(), u"/uitheme"_s))
+            {
+                m_registeredResourcePath = themePath.data();
+                m_themeSource = std::make_unique<QRCThemeSource>();
+            }
+            else
+            {
+                LogMsg(tr("Failed to load UI theme from file: \"%1\"").arg(themePath.toString()), Log::WARNING);
+            }
+        }
+        else if (themePath.filename() == CONFIG_FILE_NAME)
+        {
+            m_themeSource = std::make_unique<FolderThemeSource>(themePath.parentPath());
+        }
+
+        const bool loadedExternal = (m_themeSource != nullptr);
+        if (!loadedExternal)
+            m_themeSource = std::make_unique<DefaultThemeSource>();
+
+        applyPreferredStyle();
+#ifdef QBT_HAS_COLORSCHEME_OPTION
+        applyColorScheme();
+#endif
+        qApp->setPalette(m_originalPalette);
+        if (loadedExternal)
+        {
+            applyPalette();
+            applyStyleSheet();
+        }
+        else
+        {
+            qApp->setStyleSheet({});
+        }
+    }
+    else
+    {
+        m_themeSource = std::make_unique<DefaultThemeSource>();
+        qApp->setStyleSheet({});
+        applyPreferredStyle();
+#ifdef QBT_HAS_COLORSCHEME_OPTION
+        applyColorScheme();
+#endif
+        qApp->setPalette(m_originalPalette);
+    }
+
+    const QWidgetList topLevelWidgets = QApplication::topLevelWidgets();
+    for (QWidget *widget : topLevelWidgets)
+    {
+        if (widget)
+            widget->update();
+    }
+
+    emit themeChanged();
 }
 
 void UIThemeManager::applyStyleSheet() const
@@ -188,10 +313,37 @@ void UIThemeManager::applyStyleSheet() const
 
 void UIThemeManager::onColorSchemeChanged()
 {
+    if (m_isApplyingTheme)
+        return;
+
+    if (auto *engine = QVantaThemeEngine::instance())
+    {
+        if (engine->themeMode() == QVantaTheme::ThemeMode::AutoSystem)
+        {
+            engine->refreshForSystemColorSchemeChange();
+            return;
+        }
+
+        if (engine->isBuiltInThemeActive())
+            return;
+    }
+
+    m_icons.clear();
+    m_darkModeIcons.clear();
+    QPixmapCache::clear();
     emit themeChanged();
 
     // workaround to refresh styled controls once color scheme is changed
-    QApplication::setStyle(QApplication::style()->name());
+    if (QApplication::style())
+        QApplication::setStyle(QApplication::style()->name());
+}
+
+ColorMode UIThemeManager::effectiveColorMode() const
+{
+    if (const auto *engine = QVantaThemeEngine::instance(); engine && engine->isBuiltInThemeActive())
+        return engine->activePreset().isDark ? ColorMode::Dark : ColorMode::Light;
+
+    return isDarkPalette() ? ColorMode::Dark : ColorMode::Light;
 }
 
 QIcon UIThemeManager::getIcon(const QString &iconId, [[maybe_unused]] const QString &fallback, const ColorMode colorMode) const
@@ -213,15 +365,23 @@ QIcon UIThemeManager::getIcon(const QString &iconId, [[maybe_unused]] const QStr
     }
 #endif
 
-    const QIcon icon {m_themeSource->getIconPath(iconId, colorMode).data()};
+    Path iconPath = m_themeSource->getIconPath(iconId, colorMode);
+    if (iconPath.isEmpty() && !fallback.isEmpty())
+        iconPath = m_themeSource->getIconPath(fallback, colorMode);
+
+    QIcon icon;
+    if (const auto *engine = QVantaThemeEngine::instance(); engine && engine->isBuiltInThemeActive())
+        icon = engine->getIcon(iconId, iconPath.data());
+    else
+        icon = QIcon {iconPath.data()};
+
     icons[iconId] = icon;
     return icon;
 }
 
 QIcon UIThemeManager::getIcon(const QString &iconId, const QString &fallback) const
 {
-    const auto colorMode = isDarkTheme() ? ColorMode::Dark : ColorMode::Light;
-    return getIcon(iconId, fallback, colorMode);
+    return getIcon(iconId, fallback, effectiveColorMode());
 }
 
 QIcon UIThemeManager::getSystrayIcon() const
@@ -283,7 +443,14 @@ QPixmap UIThemeManager::getScaledPixmap(const QString &iconId, const int height)
 
 QColor UIThemeManager::getColor(const QString &id) const
 {
-    const QColor color = m_themeSource->getColor(id, (isDarkTheme() ? ColorMode::Dark : ColorMode::Light));
+    if (const auto *engine = QVantaThemeEngine::instance(); engine && engine->isBuiltInThemeActive())
+    {
+        const QColor color = engine->getColor(id);
+        if (color.isValid())
+            return color;
+    }
+
+    const QColor color = m_themeSource->getColor(id, effectiveColorMode());
     return color;
 }
 
@@ -306,6 +473,8 @@ void UIThemeManager::updateSystemColorMode()
     if (systemColorMode != m_systemColorMode)
     {
         m_systemColorMode = systemColorMode;
+        if (auto *engine = QVantaThemeEngine::instance())
+            engine->setSystemDarkHint(systemColorMode == ColorMode::Dark);
         onColorSchemeChanged();
     }
 }

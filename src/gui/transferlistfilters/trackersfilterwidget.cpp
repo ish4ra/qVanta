@@ -153,6 +153,19 @@ TrackersFilterWidget::TrackersFilterWidget(QWidget *parent, TransferListWidget *
 
     m_trackers[NULL_HOST] = {0, trackerlessItem};
 
+    connect(UIThemeManager::instance(), &UIThemeManager::themeChanged, this, [this, allTrackersItem, trackerlessItem]
+    {
+        const auto *themeManager = UIThemeManager::instance();
+        allTrackersItem->setData(Qt::DecorationRole, themeManager->getIcon(u"trackers"_s, u"network-server"_s));
+        trackerlessItem->setData(Qt::DecorationRole, themeManager->getIcon(u"trackerless"_s, u"network-server"_s));
+        if (m_handleTrackerStatuses && (count() >= NUM_SPECIAL_ROWS))
+        {
+            item(TRACKERERROR_ROW)->setData(Qt::DecorationRole, themeManager->getIcon(u"tracker-error"_s, u"dialog-error"_s));
+            item(OTHERERROR_ROW)->setData(Qt::DecorationRole, themeManager->getIcon(u"tracker-error"_s, u"dialog-error"_s));
+            item(WARNING_ROW)->setData(Qt::DecorationRole, themeManager->getIcon(u"tracker-warning"_s, u"dialog-warning"_s));
+        }
+    });
+
     const auto *pref = Preferences::instance();
     const bool useSeparateTrackerStatusFilter = pref->useSeparateTrackerStatusFilter();
     if (useSeparateTrackerStatusFilter == m_handleTrackerStatuses)

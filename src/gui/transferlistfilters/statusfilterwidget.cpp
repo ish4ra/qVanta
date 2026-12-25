@@ -86,6 +86,27 @@ StatusFilterWidget::StatusFilterWidget(QWidget *parent, TransferListWidget *tran
     errored->setData(Qt::DisplayRole, tr("Errored (0)"));
     errored->setData(Qt::DecorationRole, UIThemeManager::instance()->getIcon(u"error"_s));
 
+    const auto updateStatusIcons = [all, downloading, seeding, completed, running, stopped, active,
+        inactive, stalled, stalledUploading, stalledDownloading, checking, moving, errored]
+    {
+        const auto *themeManager = UIThemeManager::instance();
+        all->setData(Qt::DecorationRole, themeManager->getIcon(u"filter-all"_s, u"filterall"_s));
+        downloading->setData(Qt::DecorationRole, themeManager->getIcon(u"downloading"_s));
+        seeding->setData(Qt::DecorationRole, themeManager->getIcon(u"upload"_s, u"uploading"_s));
+        completed->setData(Qt::DecorationRole, themeManager->getIcon(u"checked-completed"_s, u"completed"_s));
+        running->setData(Qt::DecorationRole, themeManager->getIcon(u"torrent-start"_s, u"media-playback-start"_s));
+        stopped->setData(Qt::DecorationRole, themeManager->getIcon(u"stopped"_s, u"media-playback-pause"_s));
+        active->setData(Qt::DecorationRole, themeManager->getIcon(u"filter-active"_s, u"filteractive"_s));
+        inactive->setData(Qt::DecorationRole, themeManager->getIcon(u"filter-inactive"_s, u"filterinactive"_s));
+        stalled->setData(Qt::DecorationRole, themeManager->getIcon(u"filter-stalled"_s, u"filterstalled"_s));
+        stalledUploading->setData(Qt::DecorationRole, themeManager->getIcon(u"stalledUP"_s));
+        stalledDownloading->setData(Qt::DecorationRole, themeManager->getIcon(u"stalledDL"_s));
+        checking->setData(Qt::DecorationRole, themeManager->getIcon(u"force-recheck"_s, u"checking"_s));
+        moving->setData(Qt::DecorationRole, themeManager->getIcon(u"set-location"_s));
+        errored->setData(Qt::DecorationRole, themeManager->getIcon(u"error"_s));
+    };
+    connect(UIThemeManager::instance(), &UIThemeManager::themeChanged, this, updateStatusIcons);
+
     const QList<BitTorrent::Torrent *> torrents = BitTorrent::Session::instance()->torrents();
     update(torrents);
     connect(BitTorrent::Session::instance(), &BitTorrent::Session::torrentsUpdated

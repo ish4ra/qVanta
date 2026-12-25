@@ -30,9 +30,14 @@
 #pragma once
 
 #include <QColor>
+#include <QFont>
 #include <QObject>
 #include <QProgressBar>
+#include <QRect>
 
+#include "theme/qvantathemepreset.h"
+
+class QPainter;
 class QStyleOptionViewItem;
 
 class ProgressBarPainter : public QObject
@@ -41,14 +46,44 @@ class ProgressBarPainter : public QObject
     Q_DISABLE_COPY_MOVE(ProgressBarPainter)
 
 public:
+    enum class ProgressState
+    {
+        Normal,
+        Completed,
+        Paused,
+        Error
+    };
+
     explicit ProgressBarPainter(QObject *parent = nullptr);
 
     void paint(QPainter *painter, const QStyleOptionViewItem &option, const QString &text, int progress, const QColor &color = {}) const;
+    void paint(QPainter *painter, const QStyleOptionViewItem &option, const QString &text, int progress, const QColor &color, ProgressState state) const;
+
+    static void paintThinLine(QPainter *painter, const QRect &rect, const QString &text, int progress,
+        const QColor &trackColor, const QColor &fillColor, const QColor &textColor, const QFont &font);
+
+    static void paintFilledPill(QPainter *painter, const QRect &rect, const QString &text, int progress,
+        const QColor &trackColor, const QColor &borderColor, const QColor &fillColor,
+        const QColor &trackTextColor, const QFont &font);
+
+    static QColor contrastingTextColor(const QColor &background);
 
 private:
     void applyUITheme();
+    void paintClassic(QPainter *painter, const QStyleOptionViewItem &option, const QString &text, int progress, const QColor &color) const;
+    QColor resolveFillColor(const QStyleOptionViewItem &option, int progress, const QColor &color, ProgressState state) const;
 
+    QVantaTheme::ProgressBarStyle m_style = QVantaTheme::ProgressBarStyle::Classic;
     QColor m_chunkColor;
+    QColor m_trackColor;
+    QColor m_completeColor;
+    QColor m_pausedColor;
+    QColor m_errorColor;
+    QColor m_borderColor;
+    QColor m_textColor;
+    QColor m_selectedTextColor;
+    QColor m_mutedTextColor;
+
     // for painting progressbar with stylesheet option, a dummy progress bar is required
     QProgressBar m_dummyProgressBar;
 };

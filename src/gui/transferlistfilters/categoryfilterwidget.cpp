@@ -92,6 +92,11 @@ CategoryFilterWidget::CategoryFilterWidget(QWidget *parent)
         updateGeometry();
     });
 
+    connect(UIThemeManager::instance(), &UIThemeManager::themeChanged, this, [this]
+    {
+        viewport()->update();
+    });
+
     adjustIndentation();
 }
 
