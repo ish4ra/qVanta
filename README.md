@@ -1,60 +1,25 @@
-# qBittorrent - A BitTorrent client in Qt
+# qVanta
 
-[![GitHub Actions CI Status](https://github.com/qbittorrent/qBittorrent/actions/workflows/ci_ubuntu.yaml/badge.svg)](https://github.com/qbittorrent/qBittorrent/actions)
-[![Coverity Status](https://scan.coverity.com/projects/5494/badge.svg)](https://scan.coverity.com/projects/5494)
+A modern, cross-platform BitTorrent client forked from [qBittorrent Enhanced Edition](https://github.com/c0re100/qBittorrent-Enhanced-Edition) (`v5.3.1.10`) and upstream [qBittorrent](https://github.com/qbittorrent/qBittorrent), focused on a cleaner UI, first-class dark mode, built-in live-switchable themes, and native macOS desktop polish.
 
-qBittorrent is a [BitTorrent] client programmed in C++ / Qt that uses
-[libtorrent] (sometimes called libtorrent-rasterbar) by Arvid Norberg.
+![qVanta Brand Identity — Shard Light and Dark](design/branding/shard/preview-light-dark.png)
 
-It aims to be a good alternative to all other BitTorrent clients
-out there. qBittorrent is fast, stable and provides Unicode
-support as well as many features.
+## Planned & In-Progress Highlights
 
-The free [IP to Country Lite database] by [DB-IP] is used for resolving the countries of peers.
-The database is licensed under the [Creative Commons Attribution 4.0 International License].
+- **Modern Upstream Base:** Synced to `qBittorrent Enhanced Edition v5.3.1.10` (`v5_3_x`, Qt 6.10+, libtorrent 2.x / 1.2.x, built-in Lua plugins, Enhanced peer-ban & tracker features).
+- **Approved `Shard` Identity (Light & Dark):** Pure mathematical SVG master icons with macOS Light/Dark squircle icons, macOS Tahoe `AppIcon.icon` layers, monochrome menu bar templates, Windows `.ico`, and Linux hicolor icons.
+- **Built-in Live Theme Engine *(Milestone 1–2)*:** Instant theme switching without restart, floating-card layout, customizable progress indicators (Thin Line / Filled Pill / Classic), curated Dark & Light presets, and full `.qbtheme` compatibility.
+- **Native Modern macOS Experience *(Milestone 3)*:** Unified transparent titlebar/toolbar, native sidebar vibrancy, Apple Silicon (`arm64`) builds, Dock progress badge, and live Dark Mode Dock icon support.
 
-[BitTorrent]: https://en.wikipedia.org/wiki/BitTorrent
-[Creative Commons Attribution 4.0 International License]: https://creativecommons.org/licenses/by/4.0/
-[DB-IP]: https://db-ip.com/
-[IP to Country Lite database]: https://db-ip.com/db/download/ip-to-country-lite
-[libtorrent]: https://libtorrent.org/
+## Brand Assets & Archives
 
-## Installation
+- Canonical brand specification, palettes, and SHA-256 manifest: [design/branding/BRANDING.md](design/branding/BRANDING.md)
+- Archived alternative concepts (`05 Prism Fold` & `06 Horizon`): `design/archive/branding/`
 
-Refer to the [INSTALL] file.
+## Upstream Attribution & License
 
-[INSTALL]: INSTALL
+qVanta is built on [qBittorrent](https://www.qbittorrent.org) and [qBittorrent Enhanced Edition](https://github.com/c0re100/qBittorrent-Enhanced-Edition) using [Qt](https://www.qt.io/) and [libtorrent](https://libtorrent.org/).
 
-## License
+The free [IP to Country Lite database](https://db-ip.com/db/download/ip-to-country-lite) by [DB-IP](https://db-ip.com/) is used for resolving the countries of peers under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/).
 
-Refer to the [COPYING] file.
-
-[COPYING]: COPYING
-
-## PGP Public Key
-
-Starting from v3.3.4 all source tarballs and binaries are signed. \
-The key currently used is 4096R/[5B7CC9A2](https://pgp.mit.edu/pks/lookup?op=get&search=0x6E4A2D025B7CC9A2) with fingerprint `D8F3DA77AAC6741053599C136E4A2D025B7CC9A2`. \
-You can also [download it](https://github.com/qbittorrent/qBittorrent/raw/master/5B7CC9A2.asc). \
-**PREVIOUSLY** the following key was used to sign the v3.3.4 source tarballs and v3.3.4 Windows installer **only**: 4096R/[520EC6F6](https://pgp.mit.edu/pks/lookup?op=get&search=0xA1ACCAE4520EC6F6) with fingerprint `F4A5FD201B117B1C2AB590E2A1ACCAE4520EC6F6`.
-
-## Misc
-
-For more information please visit:
-<https://www.qbittorrent.org>
-
-Check out our wiki at:
-<https://wiki.qbittorrent.org>
-
-Use the forum for troubleshooting before reporting bugs:
-<https://forum.qbittorrent.org>
-
-Please report any bug (or feature request) to:
-<https://bugs.qbittorrent.org>
-
-Official IRC channel:
-[#qbittorrent on irc.libera.chat](ircs://irc.libera.chat:6697/qbittorrent)
-
------------------------------------------------------
-
-sledgehammer999 \<<sledgehammer999@qbittorrent.org>\>
+Licensed under the GNU General Public License v2.0 or later (with OpenSSL linking exception). Refer to [COPYING](COPYING) and [INSTALL](INSTALL) for full details.

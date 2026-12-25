@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#10111A"/>
+      <stop offset="100%" stop-color="#06070A"/>
+    </linearGradient>
+    <linearGradient id="pf_left" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F1F5FF"/>
+      <stop offset="100%" stop-color="#A5B4FC"/>
+    </linearGradient>
+    <linearGradient id="pf_top" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4338CA"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="pf_right" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+  </defs>
+  <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="url(#bg)"/>
+  <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="none" stroke="rgba(165,180,252,0.12)" stroke-width="2"/>
+  
+    <polygon points="86,66 170,66 196,104 60,104" fill="url(#pf_top)"/>
+    <polygon points="86,66 112,104 60,104" fill="#818CF8"/>
+    <polygon points="60,104 96,104 146,196 110,196" fill="url(#pf_left)"/>
+    <polygon points="160,104 196,104 146,196 110,196" fill="url(#pf_right)"/>
+    <polygon points="128,162 146,196 110,196" fill="#0B1120" opacity="0.22"/>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg_light_std" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F5F6F8"/>
+      <stop offset="100%" stop-color="#DCDFE6"/>
+    </linearGradient>
+    <linearGradient id="shardA_light_std" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#232730"/>
+      <stop offset="100%" stop-color="#111318"/>
+    </linearGradient>
+    <linearGradient id="shardB_light_std" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9CA3AF"/>
+      <stop offset="100%" stop-color="#6B7280"/>
+    </linearGradient>
+    <linearGradient id="shardC_light_std" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="url(#bg_light_std)"/>
+    <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="none" stroke="rgba(17,19,24,0.08)" stroke-width="1.5"/>
+    <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="1.5" transform="translate(128,128) scale(0.992) translate(-128,-128)"/>
+  </g>
+  <g>
+    <path d="M 120.95,128.09 L 60.73,157.46 A 67.00,67.00 0 0,1 120.95,61.09 Z" fill="url(#shardA_light_std)"/>
+    <path d="M 123.62,133.58 L 176.42,174.83 A 67.00,67.00 0 0,1 63.40,162.95 Z" fill="url(#shardB_light_std)"/>
+    <path d="M 134.34,124.96 L 134.34,57.96 A 67.00,67.00 0 0,1 187.13,166.21 Z" fill="url(#shardC_light_std)"/>
+  </g>
+</svg>

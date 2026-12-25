@@ -1,70 +1,71 @@
 {
-  "fill" : "automatic",
-  "groups" : [
+  "fill": "automatic",
+  "groups": [
     {
-      "blur-material" : null,
-      "layers" : [
+      "blur-material": null,
+      "layers": [
         {
-          "hidden" : false,
-          "image-name" : "qb.svg",
-          "name" : "qb"
+          "hidden": false,
+          "image-name": "shard-light.svg",
+          "name": "shard-light",
+          "position": {
+            "scale": 0.66,
+            "translation-in-points": [
+              0,
+              0
+            ]
+          },
+          "appearances": [
+            {
+              "appearance": "luminosity",
+              "value": "dark",
+              "image-name": "shard-dark.svg"
+            }
+          ]
         }
       ],
-      "shadow" : {
-        "kind" : "layer-color",
-        "opacity" : 0.5
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.35
       },
-      "specular" : true,
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.5
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.25
       }
     },
     {
-      "hidden" : false,
-      "layers" : [
+      "hidden": false,
+      "layers": [
         {
-          "glass" : false,
-          "image-name" : "border.svg",
-          "name" : "border",
-          "position" : {
-            "scale" : 1.05,
-            "translation-in-points" : [
-              0,
-              0
-            ]
-          }
-        },
-        {
-          "fill" : "automatic",
-          "glass" : false,
-          "image-name" : "background.svg",
-          "name" : "background",
-          "position" : {
-            "scale" : 1.46,
-            "translation-in-points" : [
-              0,
-              0
-            ]
-          }
+          "glass": false,
+          "image-name": "background-light.svg",
+          "name": "background",
+          "appearances": [
+            {
+              "appearance": "luminosity",
+              "value": "dark",
+              "image-name": "background-dark.svg"
+            }
+          ]
         }
       ],
-      "lighting" : "individual",
-      "shadow" : {
-        "kind" : "none",
-        "opacity" : 0.5
+      "lighting": "individual",
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
       },
-      "specular" : false,
-      "translucency" : {
-        "enabled" : false,
-        "value" : 0.5
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
       }
     }
   ],
-  "supported-platforms" : {
-    "circles" : [
+  "supported-platforms": {
+    "circles": [
       "watchOS"
     ],
-    "squares" : "shared"
+    "squares": "shared"
   }
 }

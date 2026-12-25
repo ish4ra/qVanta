@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg_light_mac" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F5F6F8"/>
+      <stop offset="100%" stop-color="#DCDFE6"/>
+    </linearGradient>
+    <linearGradient id="shardA_light_mac" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#232730"/>
+      <stop offset="100%" stop-color="#111318"/>
+    </linearGradient>
+    <linearGradient id="shardB_light_mac" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9CA3AF"/>
+      <stop offset="100%" stop-color="#6B7280"/>
+    </linearGradient>
+    <linearGradient id="shardC_light_mac" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+    <filter id="dockShadow" x="-15%" y="-12%" width="130%" height="134%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <g filter="url(#dockShadow)">
+    <path d="M 76,24 L 180,24 C 216,24 232,40 232,76 L 232,180 C 232,216 216,232 180,232 L 76,232 C 40,232 24,216 24,180 L 24,76 C 24,40 40,24 76,24 Z" fill="url(#bg_light_mac)"/>
+    <path d="M 76,24 L 180,24 C 216,24 232,40 232,76 L 232,180 C 232,216 216,232 180,232 L 76,232 C 40,232 24,216 24,180 L 24,76 C 24,40 40,24 76,24 Z" fill="none" stroke="rgba(17,19,24,0.08)" stroke-width="1.5"/>
+    <path d="M 76,24 L 180,24 C 216,24 232,40 232,76 L 232,180 C 232,216 216,232 180,232 L 76,232 C 40,232 24,216 24,180 L 24,76 C 24,40 40,24 76,24 Z" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="1.5" transform="translate(128,128) scale(0.992) translate(-128,-128)"/>
+  </g>
+  <g>
+    <path d="M 121.78,128.30 L 68.19,154.44 A 59.63,59.63 0 0,1 121.78,68.67 Z" fill="url(#shardA_light_mac)"/>
+    <path d="M 124.17,133.19 L 171.15,169.90 A 59.63,59.63 0 0,1 70.57,159.33 Z" fill="url(#shardB_light_mac)"/>
+    <path d="M 133.70,125.51 L 133.70,65.88 A 59.63,59.63 0 0,1 180.69,162.23 Z" fill="url(#shardC_light_mac)"/>
+  </g>
+</svg>
