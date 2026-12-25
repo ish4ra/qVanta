@@ -378,6 +378,10 @@
       "sha256": "7c3d63671d73c8e57635e3e3dc40a6c30189d6f08b1368e5f20e53ed5a403236",
       "bytes": 402490
     },
+    "design/branding/github/theme-showcase.png": {
+      "sha256": "ccd51961d283bdbe557febd447b85af3d4eb84f805d7e64e0a8a46f04ba33e52",
+      "bytes": 297673
+    },
     "design/branding/horizon/macos/qVanta-Dark.icns": {
       "sha256": "536c84cda2e4b9a750ce3842719077de81ecbfbe18b3f296da145fd08d4f452f",
       "bytes": 137283
