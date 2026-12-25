@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg_03" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#151923"/>
+      <stop offset="100%" stop-color="#0B0D12"/>
+    </linearGradient>
+    <linearGradient id="me_blue" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#2563EB"/>
+                    <stop offset="100%" stop-color="#60A5FA"/>
+                </linearGradient>
+                <linearGradient id="me_white" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#FFFFFF"/>
+                    <stop offset="100%" stop-color="#CBD5E1"/>
+                </linearGradient>
+  </defs>
+  <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="url(#bg_03)"/>
+  <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="2"/>
+  <line x1="128" y1="48" x2="128" y2="208" stroke="rgba(255,255,255,0.11)" stroke-width="2"/>
+                <!-- Upper inner chevron -->
+                <path d="M 80,68 L 128,116" stroke="url(#me_white)" stroke-width="17" stroke-linecap="round"/>
+                <path d="M 128,116 L 176,68" stroke="url(#me_blue)" stroke-width="17" stroke-linecap="round"/>
+                <!-- Middle primary chevron -->
+                <path d="M 60,96 L 128,164" stroke="url(#me_white)" stroke-width="17" stroke-linecap="round" opacity="0.90"/>
+                <path d="M 128,164 L 196,96" stroke="url(#me_blue)" stroke-width="17" stroke-linecap="round" opacity="0.95"/>
+                <!-- Lower subtle echo chevron -->
+                <path d="M 92,164 L 128,200" stroke="url(#me_white)" stroke-width="15" stroke-linecap="round" opacity="0.45"/>
+                <path d="M 128,200 L 164,164" stroke="url(#me_blue)" stroke-width="15" stroke-linecap="round" opacity="0.60"/>
+</svg>

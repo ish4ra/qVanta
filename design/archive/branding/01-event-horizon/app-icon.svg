@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg_01" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#171B24"/>
+      <stop offset="100%" stop-color="#0B0D12"/>
+    </linearGradient>
+    <linearGradient id="eh_white" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#FFFFFF"/>
+                    <stop offset="100%" stop-color="#CBD5E1"/>
+                </linearGradient>
+                <linearGradient id="eh_cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#38BDF8"/>
+                    <stop offset="100%" stop-color="#0284C7"/>
+                </linearGradient>
+  </defs>
+  <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="url(#bg_01)"/>
+  <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="2"/>
+  <path d="M 80.51,162.07 A 62,62 0 1,1 182.65,103.11 L 155.26,108.93 A 34,34 0 1,0 99.25,141.27 Z" fill="url(#eh_white)"/>
+                <path d="M 184.00,116.00 A 62,62 0 0,1 94.82,171.73 L 107.10,146.56 A 34,34 0 0,0 156.00,116.00 Z" fill="url(#eh_cyan)"/>
+                <path d="M 156,116 L 184,116 L 184,192 A 14,14 0 0,1 156,192 Z" fill="url(#eh_cyan)"/>
+</svg>

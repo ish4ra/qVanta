@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="36 36 184 184">
+  <defs><linearGradient id="bs_mint" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#34D399"/>
+                    <stop offset="100%" stop-color="#059669"/>
+                </linearGradient></defs>
+  <!-- Row 0 (top wide piece bar) -->
+                <rect x="52"  y="68"  width="46" height="22" rx="6" fill="#ECFDF5"/>
+                <rect x="106" y="68"  width="28" height="22" rx="6" fill="#213831"/>
+                <rect x="142" y="68"  width="62" height="22" rx="6" fill="#34D399"/>
+                <!-- Row 1 -->
+                <rect x="68"  y="102" width="38" height="22" rx="6" fill="#ECFDF5"/>
+                <rect x="114" y="102" width="74" height="22" rx="6" fill="#34D399"/>
+                <!-- Row 2 -->
+                <rect x="86"  y="136" width="52" height="22" rx="6" fill="#A7F3D0"/>
+                <rect x="146" y="136" width="24" height="22" rx="6" fill="url(#bs_mint)"/>
+                <!-- Row 3 (converging apex piece) -->
+                <rect x="106" y="170" width="44" height="22" rx="6" fill="url(#bs_mint)"/>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="36 36 184 184">
+  <defs><linearGradient id="me_blue" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#2563EB"/>
+                    <stop offset="100%" stop-color="#60A5FA"/>
+                </linearGradient>
+                <linearGradient id="me_white" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#FFFFFF"/>
+                    <stop offset="100%" stop-color="#CBD5E1"/>
+                </linearGradient></defs>
+  <line x1="128" y1="48" x2="128" y2="208" stroke="rgba(255,255,255,0.11)" stroke-width="2"/>
+                <!-- Upper inner chevron -->
+                <path d="M 80,68 L 128,116" stroke="url(#me_white)" stroke-width="17" stroke-linecap="round"/>
+                <path d="M 128,116 L 176,68" stroke="url(#me_blue)" stroke-width="17" stroke-linecap="round"/>
+                <!-- Middle primary chevron -->
+                <path d="M 60,96 L 128,164" stroke="url(#me_white)" stroke-width="17" stroke-linecap="round" opacity="0.90"/>
+                <path d="M 128,164 L 196,96" stroke="url(#me_blue)" stroke-width="17" stroke-linecap="round" opacity="0.95"/>
+                <!-- Lower subtle echo chevron -->
+                <path d="M 92,164 L 128,200" stroke="url(#me_white)" stroke-width="15" stroke-linecap="round" opacity="0.45"/>
+                <path d="M 128,200 L 164,164" stroke="url(#me_blue)" stroke-width="15" stroke-linecap="round" opacity="0.60"/>
+</svg>

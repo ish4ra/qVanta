@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg_08" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1A1B1F"/>
+      <stop offset="100%" stop-color="#0C0D10"/>
+    </linearGradient>
+    <linearGradient id="vc_ember" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#FB923C"/>
+                    <stop offset="100%" stop-color="#EA580C"/>
+                </linearGradient>
+                <linearGradient id="vc_silver" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#FAFAFA"/>
+                    <stop offset="100%" stop-color="#CBD5E1"/>
+                </linearGradient>
+  </defs>
+  <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="url(#bg_08)"/>
+  <path d="M 68,12 L 188,12 C 228,12 244,28 244,68 L 244,188 C 244,228 228,244 188,244 L 68,244 C 28,244 12,228 12,188 L 12,68 C 12,28 28,12 68,12 Z" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="2"/>
+  <!-- Left silver half-shield -->
+                <path d="M 122,60 A 68,68 0 0,0 122,196 L 78,128 Z" fill="url(#vc_silver)"/>
+                <!-- Right charcoal-steel half-shield -->
+                <path d="M 134,60 A 68,68 0 0,1 134,196 L 178,128 Z" fill="#52525B"/>
+                <!-- Crisp central ember V-wedge locking into the negative-space diamond -->
+                <polygon points="94,128 128,74 162,128 128,182" fill="#0C0D10"/>
+                <polygon points="103,120 128,162 153,120 137,120 128,136 119,120" fill="url(#vc_ember)"/>
+                <circle cx="128" cy="100" r="8" fill="#FAFAFA"/>
+</svg>

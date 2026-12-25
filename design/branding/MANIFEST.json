@@ -2,8 +2,14 @@
   "brand": "qVanta",
   "approved_concept": "02-shard",
   "archived_concepts": [
+    "v2-minimalist (01-swiss-mono .. 06-strata-wave)",
+    "01-event-horizon",
+    "03-meridian",
+    "04-bitstream",
     "05-prism-fold",
-    "06-horizon"
+    "06-horizon",
+    "07-dual-flux",
+    "08-vanta-cut"
   ],
   "palettes": {
     "shard_light": {
@@ -40,6 +46,66 @@
     }
   },
   "files": {
+    "design/archive/branding/01-event-horizon/app-icon-256.png": {
+      "sha256": "59924ae22f01136580ad2b8df778a6fa886fec0592bdc233e9a9ff1c011fd4a6",
+      "bytes": 13579
+    },
+    "design/archive/branding/01-event-horizon/app-icon-512.png": {
+      "sha256": "3262df2c8dfd9136d3c0aea4f9edbf77879646a08ab5433341c877fe5e142430",
+      "bytes": 32618
+    },
+    "design/archive/branding/01-event-horizon/app-icon-64.png": {
+      "sha256": "548fed1c8ab2450cd66160bc1eb5a7fd2bb47163cf3e7f584f2ba38d42be97b4",
+      "bytes": 2554
+    },
+    "design/archive/branding/01-event-horizon/app-icon.svg": {
+      "sha256": "22a555e1cec4d8345738f81541597b4429b0caaf093832da333123ebf53d1573",
+      "bytes": 1518
+    },
+    "design/archive/branding/01-event-horizon/mark.svg": {
+      "sha256": "3c9073c8585e3fc6fdb7cba7b4cf27574b12495245bf09960904a6466adc9328",
+      "bytes": 942
+    },
+    "design/archive/branding/03-meridian/app-icon-256.png": {
+      "sha256": "ecfc5d1bbba547b2b33cb1e1082418cf423a4924fad5ffc56af9cf6fc7c3f690",
+      "bytes": 14100
+    },
+    "design/archive/branding/03-meridian/app-icon-512.png": {
+      "sha256": "ff79b083c1f5f28718603b4cffcaeeb6b2f4f04d62d0e61d91fbbce086ef436b",
+      "bytes": 29264
+    },
+    "design/archive/branding/03-meridian/app-icon-64.png": {
+      "sha256": "25a6e14ae9f66520f4b6e4ad9f394a1fd16b639df9e96d0e426a9332603944c9",
+      "bytes": 3259
+    },
+    "design/archive/branding/03-meridian/app-icon.svg": {
+      "sha256": "c79757ed4eebd3fc809922b359fc9515829de8eb18ec6a4f4b8ff7e42258dbe3",
+      "bytes": 2119
+    },
+    "design/archive/branding/03-meridian/mark.svg": {
+      "sha256": "16bb3551323bf106bcb9ef5fd0f9bc15dcf0480f30d33fc5dd9274e266e02866",
+      "bytes": 1543
+    },
+    "design/archive/branding/04-bitstream/app-icon-256.png": {
+      "sha256": "0dafe034323cb07100135f5baa61a9306a2e7a0e7aac15a826232b15de33d510",
+      "bytes": 8560
+    },
+    "design/archive/branding/04-bitstream/app-icon-512.png": {
+      "sha256": "ebf6ea33504fdc94320c981d7ed8a17e840c3cea60b0414306af9cc5c8d3ba1f",
+      "bytes": 20469
+    },
+    "design/archive/branding/04-bitstream/app-icon-64.png": {
+      "sha256": "14e8d93f1251224c9458c3e2b11c1b21b4606f6f5a18650fca23652735772813",
+      "bytes": 1993
+    },
+    "design/archive/branding/04-bitstream/app-icon.svg": {
+      "sha256": "1771e07843b1eac1e9b535a46e8627c1d2164ea48d6c54560c2aee0ff470b73d",
+      "bytes": 1759
+    },
+    "design/archive/branding/04-bitstream/mark.svg": {
+      "sha256": "1a568df9921ee7cdf98db94808128836d9635826cf1c24d844e12b1f66766f65",
+      "bytes": 1183
+    },
     "design/archive/branding/05-prism-fold/app-icon-1024.png": {
       "sha256": "93c5618cffc77d2f7c90ed97c205a3e66ea2532c55998fb70be06088b3a15d00",
       "bytes": 65683
@@ -80,9 +146,73 @@
       "sha256": "e00f0d475affd57b5c82501aaab7c5b459e4218008e6c85ba23ca425ea871e62",
       "bytes": 717
     },
+    "design/archive/branding/07-dual-flux/app-icon-256.png": {
+      "sha256": "ea0df538ff4bd581103a775ab512175971905f3b98b3e7e40231aebd0f145ce4",
+      "bytes": 12712
+    },
+    "design/archive/branding/07-dual-flux/app-icon-512.png": {
+      "sha256": "3d7f7d791e6c220ba65143f91eef37b81888734268534333c2195af7d2e32511",
+      "bytes": 28803
+    },
+    "design/archive/branding/07-dual-flux/app-icon-64.png": {
+      "sha256": "c3ddcbedc3864cd19cdcc03106c3ab93efc7483ef289472eaba2cd70f84915b2",
+      "bytes": 2722
+    },
+    "design/archive/branding/07-dual-flux/app-icon.svg": {
+      "sha256": "1a2344ddadc3552113aeb68bce7cccef61ae575224ae8455cf0371f60a4c838b",
+      "bytes": 1544
+    },
+    "design/archive/branding/07-dual-flux/mark.svg": {
+      "sha256": "207fea794e48f30e8b960177cbbef4af4bedd3abea873db2e8ff47381b92f4a5",
+      "bytes": 968
+    },
+    "design/archive/branding/08-vanta-cut/app-icon-256.png": {
+      "sha256": "e3358dbceca81500c772955f4903348971b59d2c0846ecccd47e926c32ac2c6d",
+      "bytes": 14279
+    },
+    "design/archive/branding/08-vanta-cut/app-icon-512.png": {
+      "sha256": "60ad1e2bc80e8c840150aaadeb6cba226e4219b5bae337511255e4c1a4e88fcb",
+      "bytes": 32436
+    },
+    "design/archive/branding/08-vanta-cut/app-icon-64.png": {
+      "sha256": "8b8f696575b982f388bbc23ab9edb1595d38e2642d1827c4d814d7cd82afd73b",
+      "bytes": 3117
+    },
+    "design/archive/branding/08-vanta-cut/app-icon.svg": {
+      "sha256": "4067238a01c5e09e1b861c567d3c7ff5a82ca1c68929b31047c7d2b002dbba49",
+      "bytes": 1772
+    },
+    "design/archive/branding/08-vanta-cut/mark.svg": {
+      "sha256": "265aa269a625928a94ee9a8a51740ccf7a96eaa8d57b9eb8156c7bad120a50bb",
+      "bytes": 1196
+    },
     "design/archive/branding/comparison.png": {
       "sha256": "8f5e9f707d0773a96d1084b4e729285aea8230c70e0e9872b374755eea48d895",
       "bytes": 469296
+    },
+    "design/archive/branding/v2-minimalist/01-swiss-mono.png": {
+      "sha256": "fcfffc14441f86b0f51cf9ade2d00e5a12b49cbd578cea8312f8fbb56303a617",
+      "bytes": 553186
+    },
+    "design/archive/branding/v2-minimalist/02-bauhaus-light.png": {
+      "sha256": "621b700a1a08411dd7e367c957f3fe711e9ff734b16dd1e25dbecc7bfa4d6293",
+      "bytes": 672157
+    },
+    "design/archive/branding/v2-minimalist/03-piece-bars.png": {
+      "sha256": "c9ac3c2b42bd85dfe264d5f1192f01c948758ef26c23eaaaf299b526b94d09aa",
+      "bytes": 637232
+    },
+    "design/archive/branding/v2-minimalist/04-folded-ribbon.png": {
+      "sha256": "aa65aa2195e39f676c2269e73f587c00e3494b58098978a0414379de4743cc0b",
+      "bytes": 696225
+    },
+    "design/archive/branding/v2-minimalist/05-aperture-q.png": {
+      "sha256": "ea5e8d64a953636e1a190d7e2cae9ea3b6eac333cf34d96eec0e88743115bf5f",
+      "bytes": 539720
+    },
+    "design/archive/branding/v2-minimalist/06-strata-wave.png": {
+      "sha256": "bdf4a035f063c654bf3d0bacf86d7e253d202b31142b5e833720f920053b8af6",
+      "bytes": 673635
     },
     "design/branding/BRANDING.md": {
       "sha256": "b4a8ea491c42f29251c6abedbf2e8127e34b8ea18f676204d23e23f7fc5ae0f0",

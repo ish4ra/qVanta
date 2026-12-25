@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="36 36 184 184">
+  <defs><linearGradient id="df_top" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#FFFFFF"/>
+                    <stop offset="100%" stop-color="#BAE6FD"/>
+                </linearGradient>
+                <linearGradient id="df_bot" x1="100%" y1="100%" x2="0%" y2="0%">
+                    <stop offset="0%" stop-color="#2DD4BF"/>
+                    <stop offset="100%" stop-color="#0D9488"/>
+                </linearGradient></defs>
+  <path d="M 174,74 C 140,46 90,52 68,88 C 50,118 56,156 82,176 C 76,148 84,116 108,98 C 128,83 152,80 174,74 Z" fill="url(#df_top)"/>
+                <path d="M 82,182 C 116,210 166,204 188,168 C 206,138 200,100 174,80 C 180,108 172,140 148,158 C 128,173 104,176 82,182 Z" fill="url(#df_bot)"/>
+                <polygon points="128,108 144,128 128,148 112,128" fill="#FFFFFF" opacity="0.94"/>
+</svg>
