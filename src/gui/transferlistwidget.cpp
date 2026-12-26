@@ -40,6 +40,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QRegularExpression>
+#include <QResizeEvent>
 #include <QSet>
 #include <QShortcut>
 #include <QWheelEvent>
@@ -63,6 +64,7 @@
 #include "optionsdialog.h"
 #include "previewselectdialog.h"
 #include "speedlimitdialog.h"
+#include "theme/qvantaemptystateoverlay.h"
 #include "torrentcategorydialog.h"
 #include "torrentcontentlayoutdialog.h"
 #include "torrentcreatordialog.h"
@@ -234,6 +236,23 @@ TransferListWidget::TransferListWidget(IGUIApplication *app, QWidget *parent)
     connect(recheckHotkey, &QShortcut::activated, this, &TransferListWidget::recheckSelectedTorrents);
     const auto *forceStartHotkey = new QShortcut((Qt::CTRL | Qt::Key_M), this, nullptr, nullptr, Qt::WidgetShortcut);
     connect(forceStartHotkey, &QShortcut::activated, this, &TransferListWidget::forceStartSelectedTorrents);
+
+    m_emptyStateOverlay = new QVantaEmptyStateOverlay(viewport());
+    connect(m_emptyStateOverlay, &QVantaEmptyStateOverlay::addMagnetRequested, this, &TransferListWidget::addMagnetRequested);
+    connect(m_emptyStateOverlay, &QVantaEmptyStateOverlay::addTorrentFileRequested, this, &TransferListWidget::addTorrentFileRequested);
+    connect(m_emptyStateOverlay, &QVantaEmptyStateOverlay::openThemeGalleryRequested, this, &TransferListWidget::openThemeGalleryRequested);
+    connect(m_emptyStateOverlay, &QVantaEmptyStateOverlay::clearFiltersRequested, this, &TransferListWidget::clearFiltersRequested);
+
+    const auto syncEmptyState = [this] { updateEmptyStateOverlay(); };
+    connect(m_sortFilterModel, &QAbstractItemModel::rowsInserted, this, syncEmptyState);
+    connect(m_sortFilterModel, &QAbstractItemModel::rowsRemoved, this, syncEmptyState);
+    connect(m_sortFilterModel, &QAbstractItemModel::modelReset, this, syncEmptyState);
+    connect(m_sortFilterModel, &QAbstractItemModel::layoutChanged, this, syncEmptyState);
+    connect(m_listModel, &QAbstractItemModel::rowsInserted, this, syncEmptyState);
+    connect(m_listModel, &QAbstractItemModel::rowsRemoved, this, syncEmptyState);
+    connect(m_listModel, &QAbstractItemModel::modelReset, this, syncEmptyState);
+
+    updateEmptyStateOverlay();
 }
 
 TransferListWidget::~TransferListWidget()
@@ -245,6 +264,38 @@ TransferListWidget::~TransferListWidget()
 TransferListModel *TransferListWidget::getSourceModel() const
 {
     return m_listModel;
+}
+
+bool TransferListWidget::selectTorrent(const BitTorrent::Torrent *torrent)
+{
+    if (!torrent)
+        return false;
+
+    const int sourceRows = m_listModel->rowCount();
+    for (int row = 0; row < sourceRows; ++row)
+    {
+        const QModelIndex sourceIndex = m_listModel->index(row, TransferListModel::TR_NAME);
+        if (m_listModel->torrentHandle(sourceIndex) != torrent)
+            continue;
+
+        QModelIndex proxyIndex = mapFromSource(sourceIndex);
+        if (!proxyIndex.isValid())
+        {
+            clearAllFilters();
+            proxyIndex = mapFromSource(sourceIndex);
+        }
+
+        if (!proxyIndex.isValid())
+            return false;
+
+        selectionModel()->clearSelection();
+        selectionModel()->setCurrentIndex(proxyIndex, QItemSelectionModel::SelectCurrent | QItemSelectionModel::Rows);
+        scrollTo(proxyIndex, QAbstractItemView::PositionAtCenter);
+        setFocus();
+        return true;
+    }
+
+    return false;
 }
 
 void TransferListWidget::previewFile(const Path &filePath)
@@ -1405,6 +1456,18 @@ void TransferListWidget::applyStatusFilter(const int filterIndex)
         qDebug("Nothing is selected, selecting first row: %s", qUtf8Printable(m_sortFilterModel->index(0, TransferListModel::TR_NAME).data().toString()));
         selectionModel()->setCurrentIndex(m_sortFilterModel->index(0, TransferListModel::TR_NAME), QItemSelectionModel::SelectCurrent | QItemSelectionModel::Rows);
     }
+    updateEmptyStateOverlay();
+}
+
+void TransferListWidget::clearAllFilters()
+{
+    m_sortFilterModel->setFilterRegularExpression(QRegularExpression());
+    m_sortFilterModel->setStatusFilter(TorrentFilter::All);
+    m_sortFilterModel->disableCategoryFilter();
+    m_sortFilterModel->disableTagFilter();
+    m_sortFilterModel->setTrackerFilter(std::nullopt);
+    m_sortFilterModel->setAnnounceStatusFilter(std::nullopt);
+    updateEmptyStateOverlay();
 }
 
 void TransferListWidget::saveSettings()
@@ -1505,6 +1568,13 @@ void TransferListWidget::dropEvent(QDropEvent *event)
     }
 }
 
+void TransferListWidget::resizeEvent(QResizeEvent *event)
+{
+    QTreeView::resizeEvent(event);
+    if (m_emptyStateOverlay)
+        m_emptyStateOverlay->setGeometry(viewport()->rect());
+}
+
 void TransferListWidget::wheelEvent(QWheelEvent *event)
 {
     if (event->modifiers() & Qt::ShiftModifier)
@@ -1519,6 +1589,27 @@ void TransferListWidget::wheelEvent(QWheelEvent *event)
     }
 
     QTreeView::wheelEvent(event);  // event delegated to base class
+}
+
+void TransferListWidget::updateEmptyStateOverlay()
+{
+    if (!m_emptyStateOverlay)
+        return;
+
+    const bool hasVisibleRows = (m_sortFilterModel->rowCount() > 0);
+    if (hasVisibleRows)
+    {
+        m_emptyStateOverlay->hide();
+        return;
+    }
+
+    const bool hasAnyTorrents = (m_listModel->rowCount() > 0);
+    m_emptyStateOverlay->setMode(hasAnyTorrents
+        ? QVantaEmptyStateOverlay::Mode::NoMatches
+        : QVantaEmptyStateOverlay::Mode::EmptySession);
+    m_emptyStateOverlay->setGeometry(viewport()->rect());
+    m_emptyStateOverlay->show();
+    m_emptyStateOverlay->raise();
 }
 
 void TransferListWidget::openPreviewSelectDialog(const BitTorrent::Torrent *torrent)

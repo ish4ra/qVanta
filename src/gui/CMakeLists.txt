@@ -105,6 +105,8 @@ add_library(qbt_gui STATIC
     speedlimitdialog.h
     statsdialog.h
     statusbar.h
+    theme/qvantacommandpalette.h
+    theme/qvantaemptystateoverlay.h
     theme/qvantaiconengine.h
     theme/qvantathemeengine.h
     theme/qvantathemegallerydialog.h
@@ -217,6 +219,8 @@ add_library(qbt_gui STATIC
     speedlimitdialog.cpp
     statsdialog.cpp
     statusbar.cpp
+    theme/qvantacommandpalette.cpp
+    theme/qvantaemptystateoverlay.cpp
     theme/qvantaiconengine.cpp
     theme/qvantathemeengine.cpp
     theme/qvantathemegallerydialog.cpp

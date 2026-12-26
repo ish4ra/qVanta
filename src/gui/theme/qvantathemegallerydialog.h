@@ -101,6 +101,8 @@ private:
     void syncFromEngine();
     void applyFilter(GalleryFilter filter);
     void chooseExternalThemeFile();
+    void exportThemeProfile();
+    void importThemeProfile();
 
     QVantaThemeEngine::ThemeSnapshot m_initialSnapshot;
     GalleryFilter m_filter = GalleryFilter::All;
@@ -130,6 +132,8 @@ private:
 
     QPushButton *m_btnExternalTheme = nullptr;
     QPushButton *m_btnSystemNative = nullptr;
+    QPushButton *m_btnExportProfile = nullptr;
+    QPushButton *m_btnImportProfile = nullptr;
     QPushButton *m_btnRevert = nullptr;
     QPushButton *m_btnDone = nullptr;
 

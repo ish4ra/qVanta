@@ -98,6 +98,7 @@
 #include "speedlimitdialog.h"
 #include "statsdialog.h"
 #include "statusbar.h"
+#include "theme/qvantacommandpalette.h"
 #include "theme/qvantathemeengine.h"
 #include "theme/qvantathemegallerydialog.h"
 #include "torrentcreatordialog.h"
@@ -251,6 +252,15 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
 
     // Transfer List tab
     m_transferListWidget = new TransferListWidget(app, this);
+    connect(m_transferListWidget, &TransferListWidget::addMagnetRequested, this, &MainWindow::on_actionDownloadFromURL_triggered);
+    connect(m_transferListWidget, &TransferListWidget::addTorrentFileRequested, this, &MainWindow::on_actionOpen_triggered);
+    connect(m_transferListWidget, &TransferListWidget::openThemeGalleryRequested, this, &MainWindow::on_actionThemeGallery_triggered);
+    connect(m_transferListWidget, &TransferListWidget::clearFiltersRequested, this, [this]
+    {
+        if (m_columnFilterEdit)
+            m_columnFilterEdit->clear();
+        m_transferListWidget->clearAllFilters();
+    });
     m_propertiesWidget = new PropertiesWidget(hSplitter);
     connect(m_transferListWidget, &TransferListWidget::currentTorrentChanged, m_propertiesWidget, &PropertiesWidget::loadTorrentInfos);
     connect(m_propertiesWidget, &PropertiesWidget::openAdvancedSettingsLinkActivated, this, [this]
@@ -488,7 +498,7 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
                 hide();
                 if (!pref->minimizeToTrayNotified())
                 {
-                    app->desktopIntegration()->showNotification(tr("qBittorrent is minimized to tray"), tr("This behavior can be changed in the settings. You won't be reminded again."));
+                    app->desktopIntegration()->showNotification(tr("qVanta is minimized to tray"), tr("This behavior can be changed in the settings. You won't be reminded again."));
                     pref->setMinimizeToTrayNotified(true);
                 }
             }
@@ -972,6 +982,7 @@ void MainWindow::createKeyboardShortcuts()
 
     m_ui->actionDocumentation->setShortcut(QKeySequence::HelpContents);
     m_ui->actionOptions->setShortcut(Qt::ALT | Qt::Key_O);
+    m_ui->actionCommandPalette->setShortcut(Qt::CTRL | Qt::Key_K);
     m_ui->actionStatistics->setShortcut(Qt::CTRL | Qt::Key_I);
     m_ui->actionStart->setShortcut(Qt::CTRL | Qt::Key_S);
     m_ui->actionStop->setShortcut(Qt::CTRL | Qt::Key_P);
@@ -1237,7 +1248,7 @@ void MainWindow::closeEvent(QCloseEvent *e)
         QMetaObject::invokeMethod(this, &QWidget::hide, Qt::QueuedConnection);
         if (!pref->closeToTrayNotified())
         {
-            app()->desktopIntegration()->showNotification(tr("qBittorrent is closed to tray"), tr("This behavior can be changed in the settings. You won't be reminded again."));
+            app()->desktopIntegration()->showNotification(tr("qVanta is closed to tray"), tr("This behavior can be changed in the settings. You won't be reminded again."));
             pref->setCloseToTrayNotified(true);
         }
         return;
@@ -1255,9 +1266,8 @@ void MainWindow::closeEvent(QCloseEvent *e)
         {
             if (!isVisible())
                 show();
-            QMessageBox confirmBox(QMessageBox::Question, tr("Exiting qBittorrent"),
-                                   // Split it because the last sentence is used in the WebUI
-                                   tr("Some files are currently transferring.") + u'\n' + tr("Are you sure you want to quit qBittorrent?"),
+            QMessageBox confirmBox(QMessageBox::Question, tr("Exiting qVanta"),
+                                   tr("Some files are currently transferring.") + u'\n' + tr("Are you sure you want to quit qVanta?"),
                                    QMessageBox::NoButton, this);
             QPushButton *noBtn = confirmBox.addButton(tr("&No"), QMessageBox::NoRole);
             confirmBox.addButton(tr("&Yes"), QMessageBox::YesRole);
@@ -1330,7 +1340,7 @@ bool MainWindow::event(QEvent *e)
                     QMetaObject::invokeMethod(this, &QWidget::hide, Qt::QueuedConnection);
                     if (!pref->minimizeToTrayNotified())
                     {
-                        app()->desktopIntegration()->showNotification(tr("qBittorrent is minimized to tray"), tr("This behavior can be changed in the settings. You won't be reminded again."));
+                        app()->desktopIntegration()->showNotification(tr("qVanta is minimized to tray"), tr("This behavior can be changed in the settings. You won't be reminded again."));
                         pref->setMinimizeToTrayNotified(true);
                     }
                     return true;
@@ -1634,6 +1644,260 @@ void MainWindow::on_actionThemeGallery_triggered()
     }
 }
 
+void MainWindow::on_actionCommandPalette_triggered()
+{
+    auto *palette = new QVantaCommandPalette(this);
+    palette->setAttribute(Qt::WA_DeleteOnClose);
+
+    QList<QVantaCommandItem> items;
+    const QString actionCat = tr("Action");
+    const QString themeCat = tr("Theme");
+    const QString appearCat = tr("Appearance");
+    const QString torrentCat = tr("Torrent");
+
+    const auto keyText = [](const QAction *act) -> QString
+    {
+        return act ? act->shortcut().toString(QKeySequence::NativeText) : QString {};
+    };
+
+    // Core client actions
+    items.append({
+        .id = u"action:add-magnet"_s,
+        .title = tr("Add Magnet / Torrent Link"),
+        .subtitle = tr("Download from magnet URI or HTTP(S) torrent link"),
+        .category = actionCat,
+        .shortcut = keyText(m_ui->actionDownloadFromURL),
+        .keywords = u"magnet url link download add"_s,
+        .execute = [this] { on_actionDownloadFromURL_triggered(); }
+    });
+    items.append({
+        .id = u"action:open-torrent"_s,
+        .title = tr("Open .torrent File"),
+        .subtitle = tr("Add a local torrent file from disk"),
+        .category = actionCat,
+        .shortcut = keyText(m_ui->actionOpen),
+        .keywords = u"open file add torrent browse"_s,
+        .execute = [this] { on_actionOpen_triggered(); }
+    });
+    items.append({
+        .id = u"action:theme-gallery"_s,
+        .title = tr("Open Theme Gallery"),
+        .subtitle = tr("Preview all 15 built-in presets, custom accents, and JSON export/import"),
+        .category = appearCat,
+        .shortcut = {},
+        .keywords = u"theme gallery color palette dark light appearance"_s,
+        .execute = [this] { on_actionThemeGallery_triggered(); }
+    });
+    items.append({
+        .id = u"action:alt-speed"_s,
+        .title = tr("Toggle Alternative Speed Limits"),
+        .subtitle = BitTorrent::Session::instance()->isAltGlobalSpeedLimitEnabled()
+            ? tr("Currently ON — click to return to normal speed limits")
+            : tr("Currently OFF — click to enable alternative speed limits"),
+        .category = actionCat,
+        .shortcut = {},
+        .keywords = u"speed limit throttle slow alternative"_s,
+        .execute = [this] { toggleAlternativeSpeeds(); }
+    });
+    items.append({
+        .id = u"action:global-speed-limits"_s,
+        .title = tr("Set Global Speed Limits"),
+        .subtitle = tr("Configure global download and upload rate caps"),
+        .category = actionCat,
+        .shortcut = {},
+        .keywords = u"rate cap bandwidth download upload limit"_s,
+        .execute = [this] { on_actionSetGlobalSpeedLimits_triggered(); }
+    });
+    items.append({
+        .id = u"action:resume-session"_s,
+        .title = tr("Resume All Torrents"),
+        .subtitle = tr("Resume the BitTorrent session"),
+        .category = actionCat,
+        .shortcut = keyText(m_ui->actionResumeSession),
+        .keywords = u"start resume all session"_s,
+        .execute = [this] { m_transferListWidget->resumeSession(); }
+    });
+    items.append({
+        .id = u"action:pause-session"_s,
+        .title = tr("Pause All Torrents"),
+        .subtitle = tr("Pause the BitTorrent session"),
+        .category = actionCat,
+        .shortcut = keyText(m_ui->actionPauseSession),
+        .keywords = u"stop pause all session"_s,
+        .execute = [this] { m_transferListWidget->pauseSession(); }
+    });
+    items.append({
+        .id = u"action:create-torrent"_s,
+        .title = tr("Create New Torrent"),
+        .subtitle = tr("Package a file or folder into a .torrent file"),
+        .category = actionCat,
+        .shortcut = keyText(m_ui->actionCreateTorrent),
+        .keywords = u"creator make build torrent"_s,
+        .execute = [this] { on_actionCreateTorrent_triggered(); }
+    });
+    items.append({
+        .id = u"action:statistics"_s,
+        .title = tr("Show Transfer Statistics"),
+        .subtitle = tr("Inspect all-time ratio, cache hits, and peer metrics"),
+        .category = actionCat,
+        .shortcut = keyText(m_ui->actionStatistics),
+        .keywords = u"stats ratio telemetry"_s,
+        .execute = [this] { on_actionStatistics_triggered(); }
+    });
+    items.append({
+        .id = u"action:preferences"_s,
+        .title = tr("Open Preferences"),
+        .subtitle = tr("Configure downloads, connection, WebUI, and advanced settings"),
+        .category = actionCat,
+        .shortcut = keyText(m_ui->actionOptions),
+        .keywords = u"settings options config preferences"_s,
+        .execute = [this] { on_actionOptions_triggered(); }
+    });
+    items.append({
+        .id = u"action:about"_s,
+        .title = tr("About qVanta"),
+        .subtitle = tr("Version details, libraries, and upstream attribution"),
+        .category = actionCat,
+        .shortcut = {},
+        .keywords = u"about version license qvanta"_s,
+        .execute = [this] { on_actionAbout_triggered(); }
+    });
+
+    // Live appearance & theme controls
+    if (auto *engine = QVantaThemeEngine::instance())
+    {
+        items.append({
+            .id = u"theme:auto-system"_s,
+            .title = tr("Theme: Auto System Light / Dark"),
+            .subtitle = tr("Follow operating system appearance automatically"),
+            .category = themeCat,
+            .shortcut = {},
+            .keywords = u"auto system os dark light switch"_s,
+            .swatchColor = engine->activePreset().canvas,
+            .secondarySwatchColor = engine->activePreset().accent,
+            .execute = []
+            {
+                if (auto *eng = QVantaThemeEngine::instance())
+                    eng->setThemeMode(QVantaTheme::ThemeMode::AutoSystem);
+            }
+        });
+
+        for (const QVantaTheme::Preset &preset : QVantaTheme::builtInPresets())
+        {
+            const QString presetId = preset.id;
+            items.append({
+                .id = u"theme:"_s + presetId,
+                .title = tr("Theme: %1").arg(preset.name),
+                .subtitle = preset.description,
+                .category = themeCat,
+                .shortcut = {},
+                .keywords = (preset.isDark ? u"dark preset theme "_s : u"light preset theme "_s) + presetId,
+                .swatchColor = preset.canvas,
+                .secondarySwatchColor = preset.accent,
+                .execute = [presetId]
+                {
+                    if (auto *eng = QVantaThemeEngine::instance())
+                        eng->selectPreset(presetId);
+                }
+            });
+        }
+
+        const std::pair<QString, QVantaTheme::ProgressBarStyle> progressStyles[] = {
+            {tr("Thin Line"), QVantaTheme::ProgressBarStyle::ThinLine},
+            {tr("Filled Pill"), QVantaTheme::ProgressBarStyle::FilledPill},
+            {tr("Classic"), QVantaTheme::ProgressBarStyle::Classic}
+        };
+        for (const auto &[label, style] : progressStyles)
+        {
+            items.append({
+                .id = u"progress:"_s + QVantaTheme::progressBarStyleToString(style),
+                .title = tr("Progress Bar: %1").arg(label),
+                .subtitle = tr("Switch transfer list progress bar painter instantaneously"),
+                .category = appearCat,
+                .shortcut = {},
+                .keywords = u"progress bar style painter"_s,
+                .execute = [style]
+                {
+                    if (auto *eng = QVantaThemeEngine::instance())
+                        eng->setProgressBarStyleSetting(style);
+                }
+            });
+        }
+
+        const std::pair<QString, QVantaTheme::LayoutDensity> densities[] = {
+            {tr("Compact"), QVantaTheme::LayoutDensity::Compact},
+            {tr("Comfortable"), QVantaTheme::LayoutDensity::Comfortable},
+            {tr("Spacious"), QVantaTheme::LayoutDensity::Spacious}
+        };
+        for (const auto &[label, density] : densities)
+        {
+            items.append({
+                .id = u"density:"_s + QVantaTheme::layoutDensityToString(density),
+                .title = tr("Layout Density: %1").arg(label),
+                .subtitle = tr("Adjust row height, sidebar spacing, and floating card margins"),
+                .category = appearCat,
+                .shortcut = {},
+                .keywords = u"density spacing compact comfortable spacious rows"_s,
+                .execute = [density]
+                {
+                    if (auto *eng = QVantaThemeEngine::instance())
+                        eng->setLayoutDensity(density);
+                }
+            });
+        }
+
+        if (engine->customAccentEnabled())
+        {
+            items.append({
+                .id = u"accent:reset"_s,
+                .title = tr("Reset Accent Color to Theme Default"),
+                .subtitle = tr("Clear custom accent override (%1)").arg(engine->customAccentColor().name(QColor::HexRgb).toUpper()),
+                .category = appearCat,
+                .shortcut = {},
+                .keywords = u"accent color reset clear default"_s,
+                .swatchColor = engine->customAccentColor(),
+                .execute = []
+                {
+                    if (auto *eng = QVantaThemeEngine::instance())
+                        eng->clearCustomAccent();
+                }
+            });
+        }
+    }
+
+    // Active torrents jump list (captures safe TorrentID value instead of raw pointer)
+    const QList<BitTorrent::Torrent *> torrents = BitTorrent::Session::instance()->torrents();
+    for (const BitTorrent::Torrent *torrent : torrents)
+    {
+        if (!torrent)
+            continue;
+        const BitTorrent::TorrentID torrentId = torrent->id();
+        const QString pct = QString::number(torrent->progress() * 100.0, 'f', 1) + u'%';
+        const QString sizeStr = Utils::Misc::friendlyUnit(torrent->totalSize());
+        items.append({
+            .id = u"torrent:"_s + torrentId.toString(),
+            .title = torrent->name(),
+            .subtitle = tr("%1 · %2 · Jump to transfer").arg(pct, sizeStr),
+            .category = torrentCat,
+            .shortcut = {},
+            .keywords = torrent->category(),
+            .execute = [this, torrentId]
+            {
+                displayTransferTab();
+                if (const BitTorrent::Torrent *liveTorrent = BitTorrent::Session::instance()->getTorrent(torrentId))
+                {
+                    if (m_columnFilterEdit && !m_columnFilterEdit->text().isEmpty())
+                        m_columnFilterEdit->clear();
+                    m_transferListWidget->selectTorrent(liveTorrent);
+                }
+            }
+        });
+    }
+
+    palette->setItems(std::move(items));
+    palette->openCentered(this);
+}
+
 void MainWindow::applyUIThemeIcons()
 {
     const auto *themeManager = UIThemeManager::instance();
@@ -1657,6 +1921,7 @@ void MainWindow::applyUIThemeIcons()
     m_ui->actionLock->setIcon(themeManager->getIcon(u"object-locked"_s));
     m_ui->actionOptions->setIcon(themeManager->getIcon(u"configure"_s, u"preferences-system"_s));
     m_ui->actionThemeGallery->setIcon(themeManager->getIcon(u"preferences-desktop"_s));
+    m_ui->actionCommandPalette->setIcon(themeManager->getIcon(u"edit-find"_s));
     m_ui->actionStart->setIcon(themeManager->getIcon(u"torrent-start"_s, u"media-playback-start"_s));
     m_ui->actionStop->setIcon(themeManager->getIcon(u"torrent-stop"_s, u"media-playback-pause"_s));
     m_ui->actionPauseSession->setIcon(themeManager->getIcon(u"pause-session"_s, u"media-playback-pause"_s));
@@ -1690,6 +1955,9 @@ void MainWindow::applyUIThemeIcons()
                 m_tabs->setTabIcon(idx, themeManager->getIcon(u"help-contents"_s));
         }
     }
+
+    if (m_commandPaletteBtn)
+        m_commandPaletteBtn->setIcon(themeManager->getIcon(u"edit-find"_s));
 
     if (m_themeSwitcherBtn)
     {
@@ -1739,6 +2007,19 @@ void MainWindow::applyUIThemeIcons()
 
 void MainWindow::setupQuickThemeSwitcher()
 {
+    m_commandPaletteBtn = new QToolButton(this);
+    m_commandPaletteBtn->setObjectName(u"qvantaCommandPaletteBtn"_s);
+    m_commandPaletteBtn->setAutoRaise(true);
+    m_commandPaletteBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+#ifdef Q_OS_MACOS
+    m_commandPaletteBtn->setText(u"⌘K"_s);
+    m_commandPaletteBtn->setToolTip(tr("Quick Command Palette (⌘K)"));
+#else
+    m_commandPaletteBtn->setText(u"Ctrl+K"_s);
+    m_commandPaletteBtn->setToolTip(tr("Quick Command Palette (Ctrl+K)"));
+#endif
+    connect(m_commandPaletteBtn, &QToolButton::clicked, this, &MainWindow::on_actionCommandPalette_triggered);
+
     m_themeSwitcherBtn = new QToolButton(this);
     m_themeSwitcherBtn->setObjectName(u"qvantaThemeSwitcherBtn"_s);
     m_themeSwitcherBtn->setAutoRaise(true);
@@ -1751,8 +2032,12 @@ void MainWindow::setupQuickThemeSwitcher()
     m_themeSwitcherBtn->setMenu(m_themeSwitcherMenu);
 
     if (const auto *themeManager = UIThemeManager::instance())
+    {
+        m_commandPaletteBtn->setIcon(themeManager->getIcon(u"edit-find"_s));
         m_themeSwitcherBtn->setIcon(themeManager->getIcon(u"preferences-desktop"_s));
+    }
 
+    m_ui->toolBar->insertWidget(m_ui->actionLock, m_commandPaletteBtn);
     m_ui->toolBar->insertWidget(m_ui->actionLock, m_themeSwitcherBtn);
 }
 

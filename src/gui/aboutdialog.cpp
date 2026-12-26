@@ -58,7 +58,12 @@ AboutDialog::AboutDialog(QWidget *parent)
     // Title
     m_ui->labelName->setText(QStringLiteral("<b><h2>qVanta " QBT_VERSION " (%1-bit)</h2></b>").arg(QT_POINTER_SIZE * 8));
 
-    m_ui->logo->setPixmap(UIThemeManager::instance()->getScaledPixmap(u"qbittorrent-tray"_s, 32));
+    const auto refreshLogo = [this]
+    {
+        m_ui->logo->setPixmap(UIThemeManager::instance()->getScaledPixmap(u"qbittorrent"_s, 40));
+    };
+    refreshLogo();
+    connect(UIThemeManager::instance(), &UIThemeManager::themeChanged, this, refreshLogo);
 
     // About
     const QString aboutText =

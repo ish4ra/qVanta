@@ -30,6 +30,9 @@
 
 #include <QtVersionChecks>
 #include <QApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonParseError>
 #include <QPalette>
 #include <QStyleHints>
 
@@ -483,6 +486,96 @@ void QVantaThemeEngine::restoreSnapshot(const ThemeSnapshot &snapshot)
 
     resolveActivePreset();
     notifyThemeChanged();
+}
+
+QByteArray QVantaThemeEngine::exportThemeProfileJson(const ThemeSnapshot &snapshot)
+{
+    QJsonObject root;
+    root.insert(u"app"_s, u"qVanta"_s);
+    root.insert(u"formatVersion"_s, 1);
+
+    const QVantaTheme::ThemeMode exportedMode = (snapshot.mode == QVantaTheme::ThemeMode::External)
+        ? QVantaTheme::ThemeMode::AutoSystem
+        : snapshot.mode;
+    root.insert(u"mode"_s, QVantaTheme::themeModeToString(exportedMode));
+    root.insert(u"fixedPresetId"_s, snapshot.fixedPresetId);
+    root.insert(u"autoDarkPresetId"_s, snapshot.autoDarkPresetId);
+    root.insert(u"autoLightPresetId"_s, snapshot.autoLightPresetId);
+    root.insert(u"progressBarStyle"_s, QVantaTheme::progressBarStyleToString(snapshot.progressBarStyle));
+    root.insert(u"layoutDensity"_s, QVantaTheme::layoutDensityToString(snapshot.layoutDensity));
+    root.insert(u"windowsBackdrop"_s, QVantaTheme::windowsBackdropToString(snapshot.windowsBackdrop));
+    root.insert(u"customAccentEnabled"_s, snapshot.customAccentEnabled);
+    root.insert(u"customAccentColor"_s, (snapshot.customAccentEnabled && snapshot.customAccentColor.isValid())
+        ? snapshot.customAccentColor.name(QColor::HexRgb)
+        : QString {});
+    root.insert(u"macSidebarVibrancy"_s, snapshot.macSidebarVibrancy);
+
+    return QJsonDocument(root).toJson(QJsonDocument::Indented);
+}
+
+std::optional<QVantaThemeEngine::ThemeSnapshot> QVantaThemeEngine::parseThemeProfileJson(
+    const QByteArray &jsonBytes, QString *errorMessage)
+{
+    const auto fail = [&](const QString &msg) -> std::optional<ThemeSnapshot>
+    {
+        if (errorMessage)
+            *errorMessage = msg;
+        return std::nullopt;
+    };
+
+    QJsonParseError parseError;
+    const QJsonDocument doc = QJsonDocument::fromJson(jsonBytes, &parseError);
+    if (parseError.error != QJsonParseError::NoError)
+        return fail(tr("Invalid JSON: %1").arg(parseError.errorString()));
+    if (!doc.isObject())
+        return fail(tr("Theme profile root must be a JSON object."));
+
+    const QJsonObject root = doc.object();
+    const int formatVersion = root.value(u"formatVersion"_s).toInt(-1);
+    if (formatVersion != 1)
+        return fail(tr("Unsupported qVanta theme profile formatVersion: %1").arg(formatVersion));
+
+    const QString modeStr = root.value(u"mode"_s).toString();
+    if ((modeStr != u"auto") && (modeStr != u"preset") && (modeStr != u"native"))
+        return fail(tr("Unsupported theme mode '%1' in theme profile.").arg(modeStr));
+
+    const QString fixedId = root.value(u"fixedPresetId"_s).toString();
+    const QString autoDarkId = root.value(u"autoDarkPresetId"_s).toString();
+    const QString autoLightId = root.value(u"autoLightPresetId"_s).toString();
+
+    if (!QVantaTheme::findPresetById(fixedId))
+        return fail(tr("Unknown preset ID '%1' in fixedPresetId.").arg(fixedId));
+    if (!QVantaTheme::findPresetById(autoDarkId))
+        return fail(tr("Unknown preset ID '%1' in autoDarkPresetId.").arg(autoDarkId));
+    if (!QVantaTheme::findPresetById(autoLightId))
+        return fail(tr("Unknown preset ID '%1' in autoLightPresetId.").arg(autoLightId));
+
+    const bool customAccentEnabled = root.value(u"customAccentEnabled"_s).toBool(false);
+    QColor customAccentColor;
+    if (customAccentEnabled)
+    {
+        const QString hexStr = root.value(u"customAccentColor"_s).toString().trimmed();
+        if (!QColor::isValidColorName(hexStr))
+            return fail(tr("Invalid customAccentColor '%1'.").arg(hexStr));
+        customAccentColor = QColor(hexStr);
+        if (!customAccentColor.isValid())
+            return fail(tr("Invalid customAccentColor '%1'.").arg(hexStr));
+    }
+
+    ThemeSnapshot snapshot;
+    snapshot.mode = QVantaTheme::themeModeFromString(modeStr);
+    snapshot.fixedPresetId = fixedId;
+    snapshot.autoDarkPresetId = autoDarkId;
+    snapshot.autoLightPresetId = autoLightId;
+    snapshot.progressBarStyle = QVantaTheme::progressBarStyleFromString(root.value(u"progressBarStyle"_s).toString());
+    snapshot.layoutDensity = QVantaTheme::layoutDensityFromString(root.value(u"layoutDensity"_s).toString());
+    snapshot.windowsBackdrop = QVantaTheme::windowsBackdropFromString(root.value(u"windowsBackdrop"_s).toString());
+    snapshot.customAccentEnabled = customAccentEnabled;
+    snapshot.customAccentColor = customAccentColor;
+    snapshot.macSidebarVibrancy = root.value(u"macSidebarVibrancy"_s).toBool(true);
+    snapshot.useExternalTheme = false;
+    snapshot.externalThemePath = {};
+    return snapshot;
 }
 
 void QVantaThemeEngine::resolveActivePreset()
@@ -1126,24 +1219,54 @@ QStatusBar {
     background-color: %7;
     color: %5;
     border-top: 1px solid %8;
-    padding: 1px 6px;
+    padding: 3px 8px;
 }
 
 QStatusBar::item {
     border: none;
 }
 
+QStatusBar QLabel[qvantaStatusPill="true"] {
+    background-color: %1;
+    color: %5;
+    border: 1px solid %8;
+    border-radius: 6px;
+    padding: 2px 8px;
+}
+
 QStatusBar QPushButton {
     background-color: transparent;
-    border: none;
-    padding: 2px 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 2px 7px;
     color: %4;
-    min-height: 16px;
+    min-height: 18px;
+}
+
+QStatusBar QPushButton[qvantaStatusIconPill="true"],
+QStatusBar QPushButton[qvantaAltSpeedPill="true"],
+QStatusBar QPushButton[qvantaSpeedPill="true"] {
+    background-color: %1;
+    border: 1px solid %8;
+    border-radius: 6px;
+    padding: 2px 8px;
+    color: %4;
+}
+
+QStatusBar QPushButton[qvantaSpeedPill="true"] {
+    text-align: left;
+    font-weight: 500;
 }
 
 QStatusBar QPushButton:hover {
     background-color: %9;
-    border-radius: 4px;
+    border-color: %2;
+}
+
+QStatusBar QPushButton[qvantaAltSpeedPill="true"][qvantaActive="true"] {
+    background-color: %14;
+    border-color: %15;
+    color: %4;
 }
 
 QStatusBar QLabel {
@@ -1213,7 +1336,7 @@ QScrollBar::add-page, QScrollBar::sub-page {
          hex(preset.textPrimary), hex(preset.textSecondary), hex(preset.cardElevated),
          hex(preset.canvas), hex(preset.borderSubtle), hex(preset.hover),
          hex(preset.progressTrack), hex(preset.progressFill),
-         hex(scrollbarThumb), hex(scrollbarHover));
+         hex(scrollbarThumb), hex(scrollbarHover), hex(preset.active), hex(checkedBorder));
 
     return qss;
 }
