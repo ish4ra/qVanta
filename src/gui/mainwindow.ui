@@ -118,6 +118,7 @@
     <addaction name="actionSpeedInTitleBar"/>
     <addaction name="separator"/>
     <addaction name="actionThemeGallery"/>
+    <addaction name="actionCommandPalette"/>
     <addaction name="separator"/>
     <addaction name="actionSearchWidget"/>
     <addaction name="actionRSSReader"/>
@@ -523,6 +524,14 @@
    </property>
    <property name="toolTip">
     <string>Browse and switch qVanta themes live</string>
+   </property>
+  </action>
+  <action name="actionCommandPalette">
+   <property name="text">
+    <string>&amp;Command Palette...</string>
+   </property>
+   <property name="toolTip">
+    <string>Search commands, live themes, appearance, and torrents</string>
    </property>
   </action>
  </widget>

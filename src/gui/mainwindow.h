@@ -173,6 +173,7 @@ private slots:
     void on_actionCreateTorrent_triggered();
     void on_actionOptions_triggered();
     void on_actionThemeGallery_triggered();
+    void on_actionCommandPalette_triggered();
     void on_actionSetGlobalSpeedLimits_triggered();
     void on_actionDocumentation_triggered() const;
     void on_actionOpen_triggered();
@@ -264,6 +265,7 @@ private:
     LineEdit *m_columnFilterEdit = nullptr;
     QAction *m_columnFilterAction = nullptr;
     QComboBox *m_columnFilterComboBox = nullptr;
+    QToolButton *m_commandPaletteBtn = nullptr;
     QToolButton *m_themeSwitcherBtn = nullptr;
     QMenu *m_themeSwitcherMenu = nullptr;
     // Widgets

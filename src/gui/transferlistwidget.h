@@ -39,6 +39,8 @@
 #include "transferlistmodel.h"
 
 class Path;
+class QResizeEvent;
+class QVantaEmptyStateOverlay;
 class TransferListSortModel;
 
 namespace BitTorrent
@@ -61,6 +63,7 @@ public:
     TransferListWidget(IGUIApplication *app, QWidget *parent);
     ~TransferListWidget() override;
     TransferListModel *getSourceModel() const;
+    bool selectTorrent(const BitTorrent::Torrent *torrent);
 
 public slots:
     void setSelectionCategory(const QString &category);
@@ -103,11 +106,16 @@ public slots:
     void applyTagFilter(const std::optional<Tag> &tag);
     void applyTrackerFilter(const std::optional<QString> &trackerHost);
     void applyAnnounceStatusFilter(const std::optional<BitTorrent::TorrentAnnounceStatus> &announceStatus);
+    void clearAllFilters();
     void previewFile(const Path &filePath);
     void renameSelectedTorrent();
 
 signals:
     void currentTorrentChanged(BitTorrent::Torrent *torrent);
+    void addMagnetRequested();
+    void addTorrentFileRequested();
+    void openThemeGalleryRequested();
+    void clearFiltersRequested();
 
 private slots:
     void torrentDoubleClicked();
@@ -125,7 +133,9 @@ private:
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dragMoveEvent(QDragMoveEvent *event) override;
     void dropEvent(QDropEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
+    void updateEmptyStateOverlay();
     void openPreviewSelectDialog(const BitTorrent::Torrent *torrent);
     QModelIndex mapToSource(const QModelIndex &index) const;
     QModelIndexList mapToSource(const QModelIndexList &indexes) const;
@@ -144,4 +154,5 @@ private:
 
     TransferListModel *m_listModel = nullptr;
     TransferListSortModel *m_sortFilterModel = nullptr;
+    QVantaEmptyStateOverlay *m_emptyStateOverlay = nullptr;
 };

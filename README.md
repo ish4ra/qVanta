@@ -114,8 +114,8 @@ Switch between **15 built-in themes** instantaneously without restarting the cli
 | :--- | :--- | :--- |
 | **Torrent & Peer Engine** | `libtorrent` 2.x/1.2.x, auto-ban leechers, tracker auto-update, Lua plugins | Retains **100% of Enhanced Edition capabilities** and clean upstream sync |
 | **Dark Mode & Theming** | External `.qbtheme` picker requiring full app restart | **Built-in `QVantaThemeEngine`** with instant zero-restart switching, 15 curated presets, Quick Toolbar Switcher, custom accents, Auto Light/Dark pairs, and `.qbtheme` fallback |
-| **Transfer List & Layout** | Traditional flat splitters and stock progress bars | **Floating rounded card layout**, **Compact / Comfortable / Spacious** density controls, custom `ProgressBarPainter` (*Thin-Line* / *Filled-Pill* / *Classic*), and theme-synced piece bars |
-| **Speed Graph & WebUI** | Basic polyline graph and classic WebUI styling | **Anti-aliased monotone Bezier speed graph** with translucent area fills & hover inspector; **matching Horizon Dark/Light WebUI** with rounded controls & pill progress bars |
+| **Transfer List & Layout** | Traditional flat splitters and stock progress bars | **Floating rounded card layout**, **Compact / Comfortable / Spacious** density controls, interactive **Horizon Empty State**, custom `ProgressBarPainter` (*Thin-Line* / *Filled-Pill* / *Classic*), and **anti-aliased rounded-pill piece bars** |
+| **Power-User & Telemetry** | Basic polyline graph, flat status bar, and classic WebUI styling | **`Ctrl+K` / `⌘K` Quick Command Palette** (fuzzy search themes, actions & torrents), **floating capsule StatusBar**, **anti-aliased monotone Bezier speed graph** with hover inspector, **JSON theme profile export/import**, and **matching Horizon Dark/Light WebUI** |
 | **Iconography** | Static bundled icon set | **Dynamic HiDPI SVG recoloring** (`QVantaIconEngine`) tuned to each theme's surface contrast |
 | **Native OS Polish & Releases** | Legacy Qt window chrome | macOS unified transparent titlebar/toolbar, `NSVisualEffectView` sidebar vibrancy, live Dark Mode Dock icon + Apple Silicon `.dmg` & Homebrew Cask; Windows 11 immersive dark titlebar & Mica/Acrylic DWM backdrop; automated cross-platform Releases |
 
@@ -132,6 +132,7 @@ Switch between **15 built-in themes** instantaneously without restarting the cli
 - **Milestone 2 *(Completed)*:** Native modern macOS unified transparent titlebar/toolbar, `NSVisualEffectView` sidebar vibrancy, live Dark Mode Dock icon switching, and Apple Silicon `.dmg` packaging.
 - **Milestone 3 *(Completed)*:** Windows 11 dark titlebar/backdrop integration, quick toolbar theme switcher, custom accent overrides, and layout density controls.
 - **Milestone 4 *(Completed)*:** Upgraded anti-aliased Bezier speed graph with hover inspector, matching modern Horizon dark/light WebUI theme, Homebrew Cask tap, and automated cross-platform GitHub Releases (`.github/workflows/release_qvanta.yaml`).
+- **Milestone 5 *(Completed)*:** `Ctrl+K` / `⌘K` Quick Command Palette (fuzzy search across themes, actions & active torrents), interactive Horizon Empty-State overlay, anti-aliased rounded-pill desktop `PiecesBar`, floating capsule `StatusBar`, Theme Profile JSON export/import, and complete `qVanta` UI branding polish.
 
 ## Building from Source
 

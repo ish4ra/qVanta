@@ -36,12 +36,14 @@
 #include <QComboBox>
 #include <QContextMenuEvent>
 #include <QDir>
+#include <QFile>
 #include <QFileDialog>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -818,6 +820,16 @@ void QVantaThemeGalleryDialog::setupUi()
     m_footerStatusLabel = new QLabel(this);
     footerLayout->addWidget(m_footerStatusLabel, 1);
 
+    m_btnExportProfile = new QPushButton(tr("Export JSON..."), this);
+    m_btnExportProfile->setToolTip(tr("Save your current qVanta theme preset, custom accent, and density profile as JSON"));
+    connect(m_btnExportProfile, &QPushButton::clicked, this, &QVantaThemeGalleryDialog::exportThemeProfile);
+    footerLayout->addWidget(m_btnExportProfile);
+
+    m_btnImportProfile = new QPushButton(tr("Import JSON..."), this);
+    m_btnImportProfile->setToolTip(tr("Load and apply a shared qVanta theme profile JSON live"));
+    connect(m_btnImportProfile, &QPushButton::clicked, this, &QVantaThemeGalleryDialog::importThemeProfile);
+    footerLayout->addWidget(m_btnImportProfile);
+
     m_btnRevert = new QPushButton(tr("Revert"), this);
     connect(m_btnRevert, &QPushButton::clicked, this, [this]
     {
@@ -1055,4 +1067,77 @@ void QVantaThemeGalleryDialog::chooseExternalThemeFile()
 
     if (auto *engine = QVantaThemeEngine::instance())
         engine->selectExternalTheme(Path(selected));
+}
+
+void QVantaThemeGalleryDialog::exportThemeProfile()
+{
+    const auto *engine = QVantaThemeEngine::instance();
+    if (!engine)
+        return;
+
+    const QString defaultFile = QDir::homePath() + u"/qvanta-theme-profile.json"_s;
+    const QString targetPath = QFileDialog::getSaveFileName(
+        this,
+        tr("Export qVanta Theme Profile"),
+        defaultFile,
+        tr("qVanta Theme Profile (*.json)"));
+
+    if (targetPath.isEmpty())
+        return;
+
+    QFile file(targetPath);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+    {
+        QMessageBox::warning(this, tr("Export Failed"),
+            tr("Could not write theme profile to \"%1\": %2").arg(targetPath, file.errorString()));
+        return;
+    }
+
+    const QByteArray payload = QVantaThemeEngine::exportThemeProfileJson(engine->captureSnapshot());
+    if (file.write(payload) != payload.size())
+    {
+        QMessageBox::warning(this, tr("Export Failed"),
+            tr("Failed to write complete theme profile to \"%1\".").arg(targetPath));
+        return;
+    }
+
+    m_footerStatusLabel->setText(tr("Theme profile exported to %1").arg(Path(targetPath).filename()));
+}
+
+void QVantaThemeGalleryDialog::importThemeProfile()
+{
+    auto *engine = QVantaThemeEngine::instance();
+    if (!engine)
+        return;
+
+    const QString sourcePath = QFileDialog::getOpenFileName(
+        this,
+        tr("Import qVanta Theme Profile"),
+        QDir::homePath(),
+        tr("qVanta Theme Profile (*.json)"));
+
+    if (sourcePath.isEmpty())
+        return;
+
+    QFile file(sourcePath);
+    if (!file.open(QIODevice::ReadOnly))
+    {
+        QMessageBox::warning(this, tr("Import Failed"),
+            tr("Could not read theme profile \"%1\": %2").arg(sourcePath, file.errorString()));
+        return;
+    }
+
+    // Cap profile read at 256 KiB to protect against accidentally opening huge files
+    const QByteArray raw = file.read(256 * 1024);
+    QString parseError;
+    const std::optional<QVantaThemeEngine::ThemeSnapshot> parsed =
+        QVantaThemeEngine::parseThemeProfileJson(raw, &parseError);
+    if (!parsed)
+    {
+        QMessageBox::warning(this, tr("Invalid Theme Profile"), parseError);
+        return;
+    }
+
+    engine->restoreSnapshot(*parsed);
+    m_footerStatusLabel->setText(tr("Imported theme profile from %1").arg(Path(sourcePath).filename()));
 }

@@ -29,6 +29,7 @@
 #include <cmath>
 
 #include <QApplication>
+#include <QBitArray>
 #include <QColor>
 #include <QDir>
 #include <QFile>
@@ -38,6 +39,7 @@
 #include <QObject>
 #include <QPainter>
 #include <QPalette>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QScopeGuard>
 #include <QSet>
@@ -52,7 +54,11 @@
 #include "base/profile.h"
 #include "base/settingsstorage.h"
 #include "gui/progressbarpainter.h"
+#include "gui/properties/downloadedpiecesbar.h"
+#include "gui/properties/pieceavailabilitybar.h"
 #include "gui/properties/speedplotview.h"
+#include "gui/theme/qvantacommandpalette.h"
+#include "gui/theme/qvantaemptystateoverlay.h"
 #include "gui/theme/qvantaiconengine.h"
 #include "gui/theme/qvantathemeengine.h"
 #include "gui/theme/qvantathemegallerydialog.h"
@@ -624,6 +630,319 @@ private slots:
         QVERIFY(lightImg.pixelColor(4, 4) != darkImg.pixelColor(4, 4));
         if (!dumpDir.isEmpty())
             lightImg.save(dumpDir + u"/speedgraph_vanta-slate-light.png"_s);
+    }
+
+    void testThemeProfileJsonRoundTrip() const
+    {
+        QVantaThemeEngine::ThemeSnapshot snap;
+        snap.mode = QVantaTheme::ThemeMode::FixedPreset;
+        snap.fixedPresetId = u"tokyo-night"_s;
+        snap.autoDarkPresetId = u"obsidian-pine-dark"_s;
+        snap.autoLightPresetId = u"warm-parchment-light"_s;
+        snap.progressBarStyle = QVantaTheme::ProgressBarStyle::FilledPill;
+        snap.layoutDensity = QVantaTheme::LayoutDensity::Compact;
+        snap.windowsBackdrop = QVantaTheme::WindowsBackdrop::Acrylic;
+        snap.customAccentEnabled = true;
+        snap.customAccentColor = QColor(u"#8B5CF6"_s);
+        snap.macSidebarVibrancy = false;
+
+        const QByteArray json = QVantaThemeEngine::exportThemeProfileJson(snap);
+        QVERIFY(!json.isEmpty());
+
+        QString err;
+        const auto parsed = QVantaThemeEngine::parseThemeProfileJson(json, &err);
+        QVERIFY2(parsed.has_value(), qPrintable(err));
+        QCOMPARE(parsed->mode, QVantaTheme::ThemeMode::FixedPreset);
+        QCOMPARE(parsed->fixedPresetId, u"tokyo-night"_s);
+        QCOMPARE(parsed->autoDarkPresetId, u"obsidian-pine-dark"_s);
+        QCOMPARE(parsed->autoLightPresetId, u"warm-parchment-light"_s);
+        QCOMPARE(parsed->progressBarStyle, QVantaTheme::ProgressBarStyle::FilledPill);
+        QCOMPARE(parsed->layoutDensity, QVantaTheme::LayoutDensity::Compact);
+        QCOMPARE(parsed->windowsBackdrop, QVantaTheme::WindowsBackdrop::Acrylic);
+        QCOMPARE(parsed->customAccentEnabled, true);
+        QCOMPARE(parsed->customAccentColor, QColor(u"#8B5CF6"_s));
+        QCOMPARE(parsed->macSidebarVibrancy, false);
+        QCOMPARE(parsed->useExternalTheme, false);
+
+        // SystemNative mode round-trips via "native"
+        snap.mode = QVantaTheme::ThemeMode::SystemNative;
+        snap.customAccentEnabled = false;
+        const auto nativeParsed = QVantaThemeEngine::parseThemeProfileJson(QVantaThemeEngine::exportThemeProfileJson(snap), &err);
+        QVERIFY2(nativeParsed.has_value(), qPrintable(err));
+        QCOMPARE(nativeParsed->mode, QVantaTheme::ThemeMode::SystemNative);
+
+        // External paths are never exported into shareable JSON profiles
+        snap.mode = QVantaTheme::ThemeMode::External;
+        snap.externalThemePath = Path(u"/tmp/untrusted.qbtheme"_s);
+        const QByteArray safeJson = QVantaThemeEngine::exportThemeProfileJson(snap);
+        QVERIFY(!safeJson.contains("untrusted.qbtheme"));
+        const auto safeParsed = QVantaThemeEngine::parseThemeProfileJson(safeJson, &err);
+        QVERIFY2(safeParsed.has_value(), qPrintable(err));
+        QCOMPARE(safeParsed->mode, QVantaTheme::ThemeMode::AutoSystem);
+        QVERIFY(safeParsed->externalThemePath.isEmpty());
+
+        // Reject malformed JSON, unsupported version, unknown preset, and bad hex accent
+        QVERIFY(!QVantaThemeEngine::parseThemeProfileJson("{not-json", &err).has_value());
+        QVERIFY(!err.isEmpty());
+        QVERIFY(!QVantaThemeEngine::parseThemeProfileJson(
+            R"({"formatVersion":99,"mode":"auto","fixedPresetId":"vanta-slate-dark","autoDarkPresetId":"vanta-slate-dark","autoLightPresetId":"vanta-slate-light"})", &err).has_value());
+        QVERIFY(!QVantaThemeEngine::parseThemeProfileJson(
+            R"({"formatVersion":1,"mode":"preset","fixedPresetId":"nonexistent-theme","autoDarkPresetId":"vanta-slate-dark","autoLightPresetId":"vanta-slate-light"})", &err).has_value());
+        QVERIFY(!QVantaThemeEngine::parseThemeProfileJson(
+            R"({"formatVersion":1,"mode":"auto","fixedPresetId":"vanta-slate-dark","autoDarkPresetId":"vanta-slate-dark","autoLightPresetId":"vanta-slate-light","customAccentEnabled":true,"customAccentColor":"not-a-color"})", &err).has_value());
+    }
+
+    void testCommandPaletteFuzzySearchAndExecution() const
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        Logger::initInstance();
+        Profile::initInstance(Path(tempDir.path()), {}, false);
+        SettingsStorage::initInstance();
+        Preferences::initInstance();
+        UIThemeManager::initInstance();
+
+        [[maybe_unused]] const auto teardown = qScopeGuard([]
+        {
+            UIThemeManager::freeInstance();
+            Preferences::freeInstance();
+            SettingsStorage::freeInstance();
+            Profile::freeInstance();
+            Logger::freeInstance();
+        });
+
+        auto *engine = QVantaThemeEngine::instance();
+        QVERIFY(engine != nullptr);
+
+        // Fuzzy ranking invariants
+        const QVantaCommandItem prefixItem {
+            .id = u"t1"_s,
+            .title = u"Theme: Obsidian Pine Dark"_s,
+            .subtitle = u"Deep pine dark preset"_s,
+            .category = u"Theme"_s
+        };
+        const QVantaCommandItem subseqItem {
+            .id = u"t2"_s,
+            .title = u"Open BitTorrent Preferences"_s,
+            .subtitle = u"Configure options"_s,
+            .category = u"Action"_s
+        };
+        const int prefixScore = QVantaCommandPalette::fuzzyScore(u"obsidian"_s, prefixItem);
+        const int subseqScore = QVantaCommandPalette::fuzzyScore(u"obp"_s, subseqItem);
+        QVERIFY(prefixScore > 0);
+        QVERIFY(subseqScore > 0);
+        QVERIFY(prefixScore > subseqScore);
+        QCOMPARE(QVantaCommandPalette::fuzzyScore(u"zzzz-no-match"_s, prefixItem), -1);
+
+        QString executedId;
+        QVantaCommandPalette palette;
+        QList<QVantaCommandItem> items;
+        items.append({
+            .id = u"action:add-magnet"_s,
+            .title = u"Add Magnet / Torrent Link"_s,
+            .subtitle = u"Download from magnet URI or HTTP(S) torrent link"_s,
+            .category = u"Action"_s,
+            .shortcut = u"Ctrl+Shift+O"_s,
+            .keywords = u"magnet link url"_s,
+            .execute = [&] { executedId = u"action:add-magnet"_s; }
+        });
+        items.append({
+            .id = u"theme:vanta-slate-dark"_s,
+            .title = u"Theme: Vanta Slate Dark"_s,
+            .subtitle = u"Neutral charcoal floating cards with teal accents"_s,
+            .category = u"Theme"_s,
+            .keywords = u"dark slate"_s,
+            .swatchColor = QColor(u"#121212"_s),
+            .secondarySwatchColor = QColor(u"#52C3AF"_s),
+            .execute = [&] { executedId = u"theme:vanta-slate-dark"_s; }
+        });
+        items.append({
+            .id = u"theme:obsidian-pine-dark"_s,
+            .title = u"Theme: Obsidian Pine Dark"_s,
+            .subtitle = u"Deep pine surfaces with filled-pill progress bars"_s,
+            .category = u"Theme"_s,
+            .keywords = u"dark pine"_s,
+            .swatchColor = QColor(u"#101715"_s),
+            .secondarySwatchColor = QColor(u"#4D92CD"_s),
+            .execute = [&] { executedId = u"theme:obsidian-pine-dark"_s; }
+        });
+        items.append({
+            .id = u"torrent:ubuntu-iso"_s,
+            .title = u"ubuntu-24.04.2-desktop-amd64.iso"_s,
+            .subtitle = u"74.2% · 5.80 GiB · Jump to transfer"_s,
+            .category = u"Torrent"_s,
+            .keywords = u"linux iso"_s,
+            .execute = [&] { executedId = u"torrent:ubuntu-iso"_s; }
+        });
+        palette.setItems(items);
+
+        QCOMPARE(palette.visibleItemCount(), 4);
+
+        const QString dumpDir = qEnvironmentVariable("QVANTA_VISUAL_DUMP_DIR");
+        engine->selectPreset(u"vanta-slate-dark"_s);
+        palette.show();
+        QCoreApplication::processEvents();
+        const QImage darkPaletteImg = palette.grab().toImage();
+        QVERIFY(!darkPaletteImg.isNull());
+        if (!dumpDir.isEmpty())
+        {
+            QDir().mkpath(dumpDir);
+            darkPaletteImg.save(dumpDir + u"/command_palette_dark.png"_s);
+        }
+
+        engine->selectPreset(u"vanta-slate-light"_s);
+        QCoreApplication::processEvents();
+        const QImage lightPaletteImg = palette.grab().toImage();
+        QVERIFY(!lightPaletteImg.isNull());
+        if (!dumpDir.isEmpty())
+            lightPaletteImg.save(dumpDir + u"/command_palette_light.png"_s);
+
+        // Multi-token filter + execute selected item
+        palette.setSearchText(u"obsidian pine"_s);
+        QCOMPARE(palette.visibleItemCount(), 1);
+        QCOMPARE(palette.selectedItemId(), u"theme:obsidian-pine-dark"_s);
+        QVERIFY(palette.triggerSelected());
+        QCOMPARE(executedId, u"theme:obsidian-pine-dark"_s);
+    }
+
+    void testEmptyStateOverlayModesAndActions() const
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        Logger::initInstance();
+        Profile::initInstance(Path(tempDir.path()), {}, false);
+        SettingsStorage::initInstance();
+        Preferences::initInstance();
+        UIThemeManager::initInstance();
+
+        [[maybe_unused]] const auto teardown = qScopeGuard([]
+        {
+            UIThemeManager::freeInstance();
+            Preferences::freeInstance();
+            SettingsStorage::freeInstance();
+            Profile::freeInstance();
+            Logger::freeInstance();
+        });
+
+        auto *engine = QVantaThemeEngine::instance();
+        QVERIFY(engine != nullptr);
+
+        QVantaEmptyStateOverlay overlay;
+        overlay.resize(760, 420);
+        QCOMPARE(overlay.mode(), QVantaEmptyStateOverlay::Mode::EmptySession);
+        QVERIFY(!overlay.acceptDrops());
+
+        const QString dumpDir = qEnvironmentVariable("QVANTA_VISUAL_DUMP_DIR");
+
+        engine->selectPreset(u"vanta-slate-dark"_s);
+        overlay.show();
+        QCoreApplication::processEvents();
+        const QImage darkEmptyImg = overlay.grab().toImage();
+        QVERIFY(!darkEmptyImg.isNull());
+        if (!dumpDir.isEmpty())
+        {
+            QDir().mkpath(dumpDir);
+            darkEmptyImg.save(dumpDir + u"/empty_state_dark.png"_s);
+        }
+
+        engine->selectPreset(u"vanta-slate-light"_s);
+        overlay.setMode(QVantaEmptyStateOverlay::Mode::NoMatches);
+        QCOMPARE(overlay.mode(), QVantaEmptyStateOverlay::Mode::NoMatches);
+        QCoreApplication::processEvents();
+        const QImage lightNoMatchImg = overlay.grab().toImage();
+        QVERIFY(!lightNoMatchImg.isNull());
+        QVERIFY(lightNoMatchImg != darkEmptyImg);
+        if (!dumpDir.isEmpty())
+            lightNoMatchImg.save(dumpDir + u"/empty_state_nomatches_light.png"_s);
+
+        // Clicking Clear Search & Filters emits clearFiltersRequested
+        QSignalSpy clearSpy(&overlay, &QVantaEmptyStateOverlay::clearFiltersRequested);
+        const QList<QPushButton *> buttons = overlay.findChildren<QPushButton *>();
+        QPushButton *visibleClearBtn = nullptr;
+        for (QPushButton *btn : buttons)
+        {
+            if (btn->isVisible())
+                visibleClearBtn = btn;
+        }
+        QVERIFY(visibleClearBtn != nullptr);
+        visibleClearBtn->click();
+        QCOMPARE(clearSpy.count(), 1);
+    }
+
+    void testPiecesBarRoundedRenderingAndThemeSync() const
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        Logger::initInstance();
+        Profile::initInstance(Path(tempDir.path()), {}, false);
+        SettingsStorage::initInstance();
+        Preferences::initInstance();
+        UIThemeManager::initInstance();
+
+        [[maybe_unused]] const auto teardown = qScopeGuard([]
+        {
+            UIThemeManager::freeInstance();
+            Preferences::freeInstance();
+            SettingsStorage::freeInstance();
+            Profile::freeInstance();
+            Logger::freeInstance();
+        });
+
+        auto *engine = QVantaThemeEngine::instance();
+        QVERIFY(engine != nullptr);
+
+        QBitArray donePieces(120, false);
+        QBitArray activePieces(120, false);
+        for (int i = 0; i < 48; ++i)
+            donePieces.setBit(i, true);
+        for (int i = 62; i < 94; ++i)
+            donePieces.setBit(i, true);
+        for (int i = 48; i < 55; ++i)
+            activePieces.setBit(i, true);
+        for (int i = 96; i < 102; ++i)
+            activePieces.setBit(i, true);
+
+        DownloadedPiecesBar dlBar(nullptr);
+        dlBar.resize(620, 22);
+        dlBar.setProgress(donePieces, activePieces);
+
+        QList<int> avail(120, 2);
+        for (int i = 0; i < 40; ++i)
+            avail[i] = 6;
+        for (int i = 80; i < 100; ++i)
+            avail[i] = 0;
+
+        PieceAvailabilityBar availBar(nullptr);
+        availBar.resize(620, 22);
+        availBar.setAvailability(avail);
+
+        const QString dumpDir = qEnvironmentVariable("QVANTA_VISUAL_DUMP_DIR");
+
+        engine->selectPreset(u"vanta-slate-dark"_s);
+        dlBar.show();
+        availBar.show();
+        QCoreApplication::processEvents();
+        const QImage darkDlImg = dlBar.grab().toImage();
+        const QImage darkAvailImg = availBar.grab().toImage();
+        QVERIFY(!darkDlImg.isNull());
+        QVERIFY(!darkAvailImg.isNull());
+        if (!dumpDir.isEmpty())
+        {
+            QDir().mkpath(dumpDir);
+            darkDlImg.save(dumpDir + u"/piecesbar_downloaded_dark.png"_s);
+            darkAvailImg.save(dumpDir + u"/piecesbar_availability_dark.png"_s);
+        }
+
+        engine->selectPreset(u"warm-parchment-light"_s);
+        QCoreApplication::processEvents();
+        const QImage lightDlImg = dlBar.grab().toImage();
+        QVERIFY(!lightDlImg.isNull());
+        QVERIFY(lightDlImg != darkDlImg);
+        if (!dumpDir.isEmpty())
+            lightDlImg.save(dumpDir + u"/piecesbar_downloaded_light.png"_s);
     }
 };
 

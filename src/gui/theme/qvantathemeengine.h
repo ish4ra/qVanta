@@ -28,6 +28,9 @@
 
 #pragma once
 
+#include <optional>
+
+#include <QByteArray>
 #include <QColor>
 #include <QIcon>
 #include <QObject>
@@ -113,6 +116,9 @@ public:
 
     ThemeSnapshot captureSnapshot() const;
     void restoreSnapshot(const ThemeSnapshot &snapshot);
+
+    static QByteArray exportThemeProfileJson(const ThemeSnapshot &snapshot);
+    static std::optional<ThemeSnapshot> parseThemeProfileJson(const QByteArray &jsonBytes, QString *errorMessage = nullptr);
 
     // Pure builders exposed for rendering and unit testing
     static QPalette buildPalette(const QVantaTheme::Preset &preset);

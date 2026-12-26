@@ -33,6 +33,7 @@
 #include <QApplication>
 #include <QDebug>
 #include <QHelpEvent>
+#include <QLinearGradient>
 #include <QPainter>
 #include <QPainterPath>
 #include <QToolTip>
@@ -183,7 +184,24 @@ void PiecesBar::mouseMoveEvent(QMouseEvent *e)
 void PiecesBar::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
-    QRect imageRect(borderWidth, borderWidth, width() - 2 * borderWidth, height() - 2 * borderWidth);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+
+    const QRectF outerRect = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+    const QRect imageRect(borderWidth, borderWidth, width() - (2 * borderWidth), height() - (2 * borderWidth));
+    if ((imageRect.width() <= 0) || (imageRect.height() <= 0))
+        return;
+
+    const qreal outerRadius = std::min<qreal>(6.0, outerRect.height() / 2.0);
+    const qreal innerRadius = std::max<qreal>(0.0, outerRadius - 0.8);
+
+    QPainterPath clipPath;
+    clipPath.addRoundedRect(QRectF(imageRect), innerRadius, innerRadius);
+
+    painter.save();
+    painter.setClipPath(clipPath);
+    painter.setPen(Qt::NoPen);
+
     if (m_image.isNull())
     {
         painter.setBrush(backgroundColor());
@@ -197,18 +215,26 @@ void PiecesBar::paintEvent(QPaintEvent *)
                 m_image = image;
         }
         painter.drawImage(imageRect, m_image);
+
+        // Subtle vertical depth glaze so the piece bar harmonizes with Filled-Pill progress bars
+        QLinearGradient sheen(imageRect.topLeft(), imageRect.bottomLeft());
+        sheen.setColorAt(0.0, QColor(255, 255, 255, 22));
+        sheen.setColorAt(0.45, QColor(255, 255, 255, 0));
+        sheen.setColorAt(1.0, QColor(0, 0, 0, 26));
+        painter.fillRect(imageRect, sheen);
     }
 
     if (!m_highlightedRegion.isNull())
     {
-        QRect targetHighlightRect {m_highlightedRegion.adjusted(borderWidth, borderWidth, borderWidth, height() - 2 * borderWidth)};
+        const QRect targetHighlightRect {m_highlightedRegion.adjusted(borderWidth, borderWidth, borderWidth, height() - (2 * borderWidth))};
         painter.fillRect(targetHighlightRect, highlightedPieceColor());
     }
 
-    QPainterPath border;
-    border.addRect(0, 0, width(), height());
-    painter.setPen(borderColor());
-    painter.drawPath(border);
+    painter.restore();
+
+    painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(borderColor(), 1.0));
+    painter.drawRoundedRect(outerRect, outerRadius, outerRadius);
 }
 
 void PiecesBar::redraw()
@@ -240,8 +266,10 @@ QColor PiecesBar::pieceColor() const
 
 QColor PiecesBar::highlightedPieceColor() const
 {
-    QColor col = palette().color(QPalette::Highlight).darker();
-    col.setAlphaF(0.35);
+    QColor col = UIThemeManager::instance()->getColor(u"QVanta.Accent"_s);
+    if (!col.isValid())
+        col = palette().color(QPalette::Highlight);
+    col.setAlphaF(0.32);
     return col;
 }
 

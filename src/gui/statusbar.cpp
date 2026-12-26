@@ -28,7 +28,6 @@
 
 #include "statusbar.h"
 
-#include <QFrame>
 #include <QLabel>
 #include <QPushButton>
 #include <QStyle>
@@ -43,24 +42,23 @@
 
 namespace
 {
-    QWidget *createSeparator(QWidget *parent)
+    QWidget *createSpacer(QWidget *parent)
     {
-        auto *separator = new QFrame(parent);
-        separator->setFrameStyle(QFrame::VLine);
-#ifndef Q_OS_MACOS
-        separator->setFrameShadow(QFrame::Raised);
-#endif
-        return separator;
+        auto *spacer = new QWidget(parent);
+        spacer->setFixedWidth(4);
+        spacer->setAttribute(Qt::WA_TransparentForMouseEvents);
+        return spacer;
     }
 
-    QPushButton *createSpeedButton(const QIcon &icon, QWidget *parent)
+    QPushButton *createSpeedButton(const QIcon &icon, const QString &objectName, QWidget *parent)
     {
         auto *button = new QPushButton(icon, {}, parent);
+        button->setObjectName(objectName);
+        button->setProperty("qvantaSpeedPill", true);
         button->setCursor(Qt::PointingHandCursor);
         button->setFlat(true);
         button->setFocusPolicy(Qt::NoFocus);
-        button->setMinimumWidth(200);
-        button->setStyleSheet(u"text-align: left;"_s);
+        button->setMinimumWidth(196);
         return button;
     }
 }
@@ -68,18 +66,11 @@ namespace
 StatusBar::StatusBar(QWidget *parent)
     : QStatusBar(parent)
 {
-    QString styleSheet = u"QWidget { margin: 0; }"_s;
-#ifndef Q_OS_MACOS
-    // Redefining global stylesheet breaks certain elements on mac like tabs.
-    // Qt checks whether the stylesheet class inherits("QMacStyle") and this becomes false.
-    styleSheet += u"QStatusBar::item { border-width: 0; }";
-#endif
-    setStyleSheet(styleSheet);
-
     const auto *session = BitTorrent::Session::instance();
     connect(session, &BitTorrent::Session::speedLimitModeChanged, this, &StatusBar::updateAltSpeedsBtn);
 
     m_connecStatusLblIcon = new QPushButton(UIThemeManager::instance()->getIcon(u"firewalled"_s), {}, this);
+    m_connecStatusLblIcon->setProperty("qvantaStatusIconPill", true);
     m_connecStatusLblIcon->setCursor(Qt::PointingHandCursor);
     m_connecStatusLblIcon->setFlat(true);
     m_connecStatusLblIcon->setFocusPolicy(Qt::NoFocus);
@@ -87,28 +78,32 @@ StatusBar::StatusBar(QWidget *parent)
         , tr("No direct connections. This may indicate network configuration problems.")));
     connect(m_connecStatusLblIcon, &QAbstractButton::clicked, this, &StatusBar::connectionButtonClicked);
 
-    m_dlSpeedLbl = createSpeedButton(UIThemeManager::instance()->getIcon(u"downloading"_s, u"downloading_small"_s), this);
+    m_dlSpeedLbl = createSpeedButton(UIThemeManager::instance()->getIcon(u"downloading"_s, u"downloading_small"_s), u"qvantaDlSpeedPill"_s, this);
     connect(m_dlSpeedLbl, &QAbstractButton::clicked, this, &StatusBar::capSpeed);
 
-    m_upSpeedLbl = createSpeedButton(UIThemeManager::instance()->getIcon(u"upload"_s, u"seeding"_s), this);
+    m_upSpeedLbl = createSpeedButton(UIThemeManager::instance()->getIcon(u"upload"_s, u"seeding"_s), u"qvantaUpSpeedPill"_s, this);
     connect(m_upSpeedLbl, &QAbstractButton::clicked, this, &StatusBar::capSpeed);
 
-    m_freeDiskSpaceLbl = new QLabel(tr("Free space: N/A"));
+    m_freeDiskSpaceLbl = new QLabel(tr("Free space: N/A"), this);
+    m_freeDiskSpaceLbl->setProperty("qvantaStatusPill", true);
     m_freeDiskSpaceLbl->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
-    m_freeDiskSpaceSeparator = createSeparator(this);
+    m_freeDiskSpaceSeparator = createSpacer(this);
 
-    m_lastExternalIPsLbl = new QLabel(tr("External IP: N/A"));
+    m_lastExternalIPsLbl = new QLabel(tr("External IP: N/A"), this);
+    m_lastExternalIPsLbl->setProperty("qvantaStatusPill", true);
     m_lastExternalIPsLbl->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
-    m_lastExternalIPsSeparator = createSeparator(this);
+    m_lastExternalIPsSeparator = createSpacer(this);
 
     const bool isDHTVisible = session->isDHTEnabled();
     m_DHTLbl = new QLabel(tr("DHT: %1 nodes").arg(0), this);
+    m_DHTLbl->setProperty("qvantaStatusPill", true);
     m_DHTLbl->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
     m_DHTLbl->setVisible(isDHTVisible);
-    m_DHTSeparator = createSeparator(this);
+    m_DHTSeparator = createSpacer(this);
     m_DHTSeparator->setVisible(isDHTVisible);
 
     m_altSpeedsBtn = new QPushButton(this);
+    m_altSpeedsBtn->setProperty("qvantaAltSpeedPill", true);
     m_altSpeedsBtn->setCursor(Qt::PointingHandCursor);
     m_altSpeedsBtn->setFlat(true);
     m_altSpeedsBtn->setFocusPolicy(Qt::NoFocus);
@@ -132,11 +127,11 @@ StatusBar::StatusBar(QWidget *parent)
     addPermanentWidget(m_DHTLbl);
     addPermanentWidget(m_DHTSeparator);
     addPermanentWidget(m_connecStatusLblIcon);
-    addPermanentWidget(createSeparator(this));
+    addPermanentWidget(createSpacer(this));
     addPermanentWidget(m_altSpeedsBtn);
-    addPermanentWidget(createSeparator(this));
+    addPermanentWidget(createSpacer(this));
     addPermanentWidget(m_dlSpeedLbl);
-    addPermanentWidget(createSeparator(this));
+    addPermanentWidget(createSpacer(this));
     addPermanentWidget(m_upSpeedLbl);
 
     updateExternalAddressesVisibility();
@@ -153,6 +148,7 @@ StatusBar::StatusBar(QWidget *parent)
     {
         m_dlSpeedLbl->setIcon(UIThemeManager::instance()->getIcon(u"downloading"_s, u"downloading_small"_s));
         m_upSpeedLbl->setIcon(UIThemeManager::instance()->getIcon(u"upload"_s, u"seeding"_s));
+        updateConnectionStatus();
         updateAltSpeedsBtn(BitTorrent::Session::instance()->isAltGlobalSpeedLimitEnabled());
     });
 }
@@ -160,7 +156,7 @@ StatusBar::StatusBar(QWidget *parent)
 void StatusBar::showRestartRequired()
 {
     // Restart required notification
-    const QString restartText = tr("qBittorrent needs to be restarted!");
+    const QString restartText = tr("qVanta needs to be restarted!");
 
     const QPixmap pixmap = style()->standardIcon(QStyle::SP_MessageBoxWarning).pixmap(Utils::Gui::smallIconSize());
     auto *restartIconLbl = new QLabel(this);
@@ -180,7 +176,7 @@ void StatusBar::updateConnectionStatus()
     if (!BitTorrent::Session::instance()->isListening())
     {
         m_connecStatusLblIcon->setIcon(UIThemeManager::instance()->getIcon(u"disconnected"_s));
-        const QString tooltip = u"<b>%1</b><br>%2"_s.arg(tr("Connection Status:"), tr("Offline. This usually means that qBittorrent failed to listen on the selected port for incoming connections."));
+        const QString tooltip = u"<b>%1</b><br>%2"_s.arg(tr("Connection Status:"), tr("Offline. This usually means that qVanta failed to listen on the selected port for incoming connections."));
         m_connecStatusLblIcon->setToolTip(tooltip);
     }
     else
@@ -292,6 +288,12 @@ void StatusBar::updateAltSpeedsBtn(const bool alternative)
         m_altSpeedsBtn->setIcon(UIThemeManager::instance()->getIcon(u"slow_off"_s));
         m_altSpeedsBtn->setToolTip(tr("Click to switch to alternative speed limits"));
         m_altSpeedsBtn->setDown(false);
+    }
+    m_altSpeedsBtn->setProperty("qvantaActive", alternative);
+    if (QStyle *btnStyle = m_altSpeedsBtn->style())
+    {
+        btnStyle->unpolish(m_altSpeedsBtn);
+        btnStyle->polish(m_altSpeedsBtn);
     }
     refresh();
 }
