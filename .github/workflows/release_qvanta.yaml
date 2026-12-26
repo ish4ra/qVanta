@@ -1,0 +1,657 @@
+name: Release - qVanta
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Release tag (e.g. v5.3.1.10-qvanta.1). Required when publish_release is true."
+        required: false
+        default: ""
+        type: string
+      publish_release:
+        description: "Create and publish a GitHub Release with all built platform artifacts"
+        required: false
+        default: false
+        type: boolean
+      prerelease:
+        description: "Mark GitHub Release as a pre-release"
+        required: false
+        default: true
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: release-qvanta-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  resolve-metadata:
+    name: Resolve release metadata
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+    outputs:
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+      version_label: ${{ steps.meta.outputs.version_label }}
+      should_publish: ${{ steps.meta.outputs.should_publish }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+    steps:
+      - name: Compute release metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          SHORT_SHA: ${{ github.sha }}
+          INPUT_TAG: ${{ inputs.tag_name }}
+          INPUT_PUBLISH: ${{ inputs.publish_release }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ]; then
+            release_tag="$REF_NAME"
+            should_publish="true"
+          else
+            release_tag="$INPUT_TAG"
+            if [ -z "$release_tag" ]; then
+              release_tag="snapshot-${SHORT_SHA:0:8}"
+            fi
+            if [ "$INPUT_PUBLISH" = "true" ]; then
+              if [ -z "$INPUT_TAG" ]; then
+                echo "Error: tag_name input is required when publish_release is true." >&2
+                exit 1
+              fi
+              should_publish="true"
+            else
+              should_publish="false"
+            fi
+          fi
+
+          version_label="${release_tag#v}"
+          is_prerelease="false"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_PRERELEASE" = "true" ]; then
+            is_prerelease="true"
+          elif echo "$release_tag" | grep -Eiq '-(alpha|beta|rc|pre|dev)'; then
+            is_prerelease="true"
+          fi
+
+          echo "release_tag=${release_tag}" >> "$GITHUB_OUTPUT"
+          echo "version_label=${version_label}" >> "$GITHUB_OUTPUT"
+          echo "should_publish=${should_publish}" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=${is_prerelease}" >> "$GITHUB_OUTPUT"
+
+  macos-arm64:
+    name: Build macOS Apple Silicon (arm64)
+    needs: resolve-metadata
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    env:
+      QT_VERSION: "6.10.3"
+      LIBTORRENT_VERSION: "2.0.15"
+      BOOST_MAJOR: "1"
+      BOOST_MINOR: "91"
+      BOOST_PATCH: "0"
+      boost_path: "${{ github.workspace }}/../boost"
+      libtorrent_path: "${{ github.workspace }}/../libtorrent"
+      VERSION_LABEL: ${{ needs.resolve-metadata.outputs.version_label }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Homebrew dependencies
+        uses: nick-fields/retry@v3
+        env:
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        with:
+          timeout_seconds: 90
+          retry_wait_seconds: 20
+          max_attempts: 4
+          command: |
+            brew update > /dev/null
+            brew install openssl@3 zlib ccache
+            echo "CMAKE_PREFIX_PATH=/opt/homebrew/opt/openssl@3" >> "$GITHUB_ENV"
+
+      - name: Setup ccache
+        uses: Chocobo1/setup-ccache-action@v1
+        with:
+          store_cache: true
+          update_packager_index: false
+          ccache_options: |
+            max_size=1G
+
+      - name: Install Boost headers
+        run: |
+          boost_ver="${BOOST_MAJOR}.${BOOST_MINOR}.${BOOST_PATCH}"
+          boost_tag="${BOOST_MAJOR}_${BOOST_MINOR}_${BOOST_PATCH}"
+          boost_url="https://archives.boost.io/release/${boost_ver}/source/boost_${boost_tag}.tar.gz"
+          boost_url2="https://sourceforge.net/projects/boost/files/boost/${boost_ver}/boost_${boost_tag}.tar.gz"
+          set +e
+          curl -fL -o "${{ runner.temp }}/boost.tar.gz" "$boost_url"
+          tar -xf "${{ runner.temp }}/boost.tar.gz" -C "${{ github.workspace }}/.."
+          exit_code="$?"
+          if [ "$exit_code" -ne "0" ]; then
+            curl -fL -o "${{ runner.temp }}/boost.tar.gz" "$boost_url2"
+            tar -xf "${{ runner.temp }}/boost.tar.gz" -C "${{ github.workspace }}/.."
+            exit_code="$?"
+          fi
+          set -e
+          if [ "$exit_code" -ne "0" ]; then
+            echo "Failed to download Boost ${boost_ver}" >&2
+            exit 1
+          fi
+          mv "${{ github.workspace }}/.."/boost_* "${{ env.boost_path }}"
+          cd "${{ env.boost_path }}"
+          ./bootstrap.sh
+          ./b2 stage --stagedir=./ --with-headers
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          archives: qtbase qtdeclarative qtsvg qttools
+          modules: qtimageformats
+          cache: true
+
+      - name: Build and install libtorrent (arm64)
+        run: |
+          git clone \
+            --branch "v${LIBTORRENT_VERSION}" \
+            --depth 1 \
+            --recurse-submodules \
+            https://github.com/arvidn/libtorrent.git \
+            "${{ env.libtorrent_path }}"
+          cd "${{ env.libtorrent_path }}"
+          cmake \
+            -B build \
+            -G "Ninja" \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_CXX_STANDARD=20 \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+            -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" \
+            -Ddeprecated-functions=OFF
+          cmake --build build
+          sudo cmake --install build
+
+      - name: Configure, build, and test qVanta (arm64)
+        run: |
+          CXXFLAGS="${CXXFLAGS:-} -DQT_FORCE_ASSERTS -Werror -Wno-error=deprecated-declarations -Wno-error=deprecated-literal-operator" \
+          cmake \
+            -B build \
+            -G "Ninja" \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+            -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" \
+            -DGUI=ON \
+            -DTESTING=ON
+          cmake --build build --target qbt_update_translations
+          cmake --build build
+          cmake --build build --target check
+          build/qbittorrent.app/Contents/MacOS/qbittorrent -v
+
+      - name: Package Apple Silicon DMG
+        run: |
+          chmod +x dist/mac/package_dmg.sh
+          mkdir -p release-out
+          dist/mac/package_dmg.sh \
+            --app build/qbittorrent.app \
+            --output "release-out/qVanta-${VERSION_LABEL}-macos-arm64.dmg" \
+            --version "${VERSION_LABEL}" \
+            --arch arm64
+
+      - name: Upload macOS release artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-macos-arm64
+          path: |
+            release-out/*.dmg
+            release-out/*.dmg.sha256
+          retention-days: 30
+
+  windows-x64:
+    name: Build Windows (x64)
+    needs: resolve-metadata
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: write
+    env:
+      QT_VERSION: "6.10.3"
+      LIBTORRENT_VERSION: "2.0.15"
+      BOOST_MAJOR: "1"
+      BOOST_MINOR: "91"
+      BOOST_PATCH: "0"
+      boost_path: "${{ github.workspace }}/../boost"
+      libtorrent_path: "${{ github.workspace }}/../libtorrent"
+      vcpkg_path: "c:/vcpkg"
+      VERSION_LABEL: ${{ needs.resolve-metadata.outputs.version_label }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup devcmd
+        uses: TheMrMilchmann/setup-msvc-dev@v4
+        with:
+          arch: x64
+
+      - name: Install build tools
+        run: |
+          if ((Get-Command "ninja.exe" -ErrorAction SilentlyContinue) -eq $null)
+          {
+            choco install ninja
+          }
+          ninja --version
+
+      - name: Set variables for vcpkg
+        uses: actions/github-script@v9
+        with:
+          script: |
+            core.exportVariable('ACTIONS_CACHE_URL', (process.env.ACTIONS_CACHE_URL || ''));
+            core.exportVariable('ACTIONS_RUNTIME_TOKEN', (process.env.ACTIONS_RUNTIME_TOKEN || ''));
+
+      - name: Install dependencies with vcpkg
+        run: |
+          New-Item `
+            -Force `
+            -ItemType File `
+            -Path "${{ env.vcpkg_path }}/triplets_overlay/x64-windows-static-md-release.cmake"
+          Add-Content `
+            -Path "${{ env.vcpkg_path }}/triplets_overlay/x64-windows-static-md-release.cmake" `
+            -Value @("set(VCPKG_TARGET_ARCHITECTURE x64)",
+              "set(VCPKG_LIBRARY_LINKAGE static)",
+              "set(VCPKG_CRT_LINKAGE dynamic)",
+              "set(VCPKG_BUILD_TYPE release)")
+          $packages = `
+            "boost-build:x64-windows-static-md-release",
+            "openssl:x64-windows-static-md-release",
+            "zlib:x64-windows-static-md-release"
+          ${{ env.vcpkg_path }}/vcpkg.exe upgrade `
+            --no-dry-run `
+            --overlay-triplets="${{ env.vcpkg_path }}/triplets_overlay"
+          ${{ env.vcpkg_path }}/vcpkg.exe install `
+            --binarysource="clear;x-gha,readwrite" `
+            --clean-after-build `
+            --overlay-triplets="${{ env.vcpkg_path }}/triplets_overlay" `
+            $packages
+
+      - name: Install Boost headers
+        run: |
+          $boost_url="https://archives.boost.io/release/${env:BOOST_MAJOR}.${env:BOOST_MINOR}.${env:BOOST_PATCH}/source/boost_${env:BOOST_MAJOR}_${env:BOOST_MINOR}_${env:BOOST_PATCH}.tar.gz"
+          $boost_url2="https://sourceforge.net/projects/boost/files/boost/${env:BOOST_MAJOR}.${env:BOOST_MINOR}.${env:BOOST_PATCH}/boost_${env:BOOST_MAJOR}_${env:BOOST_MINOR}_${env:BOOST_PATCH}.tar.gz"
+          curl -L -o "${{ runner.temp }}/boost.tar.gz" "$boost_url"
+          tar -xf "${{ runner.temp }}/boost.tar.gz" -C "${{ github.workspace }}/.."
+          if ($LastExitCode -ne 0)
+          {
+            curl -L -o "${{ runner.temp }}/boost.tar.gz" "$boost_url2"
+            tar -xf "${{ runner.temp }}/boost.tar.gz" -C "${{ github.workspace }}/.."
+          }
+          move "${{ github.workspace }}/../boost_*" "${{ env.boost_path }}"
+          cd "${{ env.boost_path }}"
+          ${{ env.vcpkg_path }}/installed/x64-windows-static-md-release/tools/boost-build/b2.exe `
+            stage `
+            toolset=msvc `
+            --stagedir=.\ `
+            --with-headers
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: win64_msvc2022_64
+          archives: qtbase qtsvg qttools
+          modules: qtimageformats
+          cache: true
+
+      - name: Build and install libtorrent (x64)
+        run: |
+          git clone `
+            --branch "v${env:LIBTORRENT_VERSION}" `
+            --depth 1 `
+            --recurse-submodules `
+            https://github.com/arvidn/libtorrent.git `
+            ${{ env.libtorrent_path }}
+          cd ${{ env.libtorrent_path }}
+          $env:CFLAGS+=" /guard:cf"
+          $env:CXXFLAGS+=" /guard:cf"
+          $env:LDFLAGS+=" /GUARD:CF"
+          cmake `
+            -B build `
+            -G "Ninja" `
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo `
+            -DCMAKE_CXX_STANDARD=20 `
+            -DCMAKE_INSTALL_PREFIX="${{ env.libtorrent_path }}/install" `
+            -DCMAKE_TOOLCHAIN_FILE="${{ env.vcpkg_path }}/scripts/buildsystems/vcpkg.cmake" `
+            -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" `
+            -DBUILD_SHARED_LIBS=OFF `
+            -Ddeprecated-functions=OFF `
+            -Dstatic_runtime=OFF `
+            -DVCPKG_TARGET_TRIPLET=x64-windows-static-md-release
+          cmake --build build
+          cmake --install build
+
+      - name: Configure, build, and test qVanta (x64)
+        run: |
+          $env:CXXFLAGS+="/DQT_FORCE_ASSERTS /WX"
+          cmake `
+            -B build `
+            -G "Ninja" `
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo `
+            -DCMAKE_TOOLCHAIN_FILE="${{ env.vcpkg_path }}/scripts/buildsystems/vcpkg.cmake" `
+            -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" `
+            -DLibtorrentRasterbar_DIR="${{ env.libtorrent_path }}/install/lib/cmake/LibtorrentRasterbar" `
+            -DMSVC_RUNTIME_DYNAMIC=ON `
+            -DTESTING=ON `
+            -DVCPKG_TARGET_TRIPLET=x64-windows-static-md-release
+          cmake --build build --target qbt_update_translations
+          cmake --build build
+          cmake --build build --target check
+
+      - name: Stage Windows runtime bundle
+        run: |
+          New-Item -ItemType Directory -Force -Path "stage/qVanta" | Out-Null
+          New-Item -ItemType Directory -Force -Path "stage/qVanta/plugins/iconengines" | Out-Null
+          New-Item -ItemType Directory -Force -Path "stage/qVanta/plugins/imageformats" | Out-Null
+          New-Item -ItemType Directory -Force -Path "stage/qVanta/plugins/platforms" | Out-Null
+          New-Item -ItemType Directory -Force -Path "stage/qVanta/plugins/sqldrivers" | Out-Null
+          New-Item -ItemType Directory -Force -Path "stage/qVanta/plugins/styles" | Out-Null
+          New-Item -ItemType Directory -Force -Path "stage/qVanta/plugins/tls" | Out-Null
+          New-Item -ItemType Directory -Force -Path "release-out" | Out-Null
+
+          copy build/qbittorrent.exe stage/qVanta
+          copy dist/windows/qt.conf stage/qVanta
+
+          copy "${{ env.Qt_ROOT_DIR }}/bin/Qt6Core.dll" stage/qVanta
+          copy "${{ env.Qt_ROOT_DIR }}/bin/Qt6Gui.dll" stage/qVanta
+          copy "${{ env.Qt_ROOT_DIR }}/bin/Qt6Network.dll" stage/qVanta
+          copy "${{ env.Qt_ROOT_DIR }}/bin/Qt6Sql.dll" stage/qVanta
+          copy "${{ env.Qt_ROOT_DIR }}/bin/Qt6Svg.dll" stage/qVanta
+          copy "${{ env.Qt_ROOT_DIR }}/bin/Qt6Widgets.dll" stage/qVanta
+          copy "${{ env.Qt_ROOT_DIR }}/bin/Qt6Xml.dll" stage/qVanta
+
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/iconengines/qsvgicon.dll" stage/qVanta/plugins/iconengines
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/imageformats/qgif.dll" stage/qVanta/plugins/imageformats
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/imageformats/qicns.dll" stage/qVanta/plugins/imageformats
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/imageformats/qico.dll" stage/qVanta/plugins/imageformats
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/imageformats/qjpeg.dll" stage/qVanta/plugins/imageformats
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/imageformats/qsvg.dll" stage/qVanta/plugins/imageformats
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/imageformats/qtga.dll" stage/qVanta/plugins/imageformats
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/imageformats/qtiff.dll" stage/qVanta/plugins/imageformats
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/imageformats/qwbmp.dll" stage/qVanta/plugins/imageformats
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/imageformats/qwebp.dll" stage/qVanta/plugins/imageformats
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/platforms/qwindows.dll" stage/qVanta/plugins/platforms
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/sqldrivers/qsqlite.dll" stage/qVanta/plugins/sqldrivers
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/styles/qmodernwindowsstyle.dll" stage/qVanta/plugins/styles
+          copy "${{ env.Qt_ROOT_DIR }}/plugins/tls/qschannelbackend.dll" stage/qVanta/plugins/tls
+
+          $zipName = "qVanta-${env:VERSION_LABEL}-windows-x64-portable.zip"
+          Compress-Archive -Path "stage/qVanta" -DestinationPath "release-out/$zipName" -CompressionLevel Optimal
+          $zipHash = (Get-FileHash "release-out/$zipName" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$zipHash  $zipName" | Out-File -Encoding ascii -NoNewline "release-out/$zipName.sha256"
+
+      - name: Install NSIS
+        uses: repolevedavaj/install-nsis@65a75ea79c3d1ddde868e98b7f9447e2e623401c # v1.3.0
+        with:
+          nsis-version: "3.12"
+
+      - name: Create Windows installer
+        run: |
+          7z x -o"dist/windows/" "dist/windows/NSISPlugins.zip"
+          makensis `
+            /DQBT_CPU_ARCH="x64" `
+            /DQBT_DIST_DIR="../../stage/qVanta" `
+            /WX `
+            dist/windows/qbittorrent.nsi
+          $exeName = "qVanta-${env:VERSION_LABEL}-windows-x64-setup.exe"
+          Move-Item -Path "dist/windows/qbittorrent_*_setup.exe" -Destination "release-out/$exeName"
+          $exeHash = (Get-FileHash "release-out/$exeName" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$exeHash  $exeName" | Out-File -Encoding ascii -NoNewline "release-out/$exeName.sha256"
+
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-windows-x64
+          path: |
+            release-out/*.exe
+            release-out/*.exe.sha256
+            release-out/*.zip
+            release-out/*.zip.sha256
+          retention-days: 30
+
+  linux-x86_64:
+    name: Build Linux AppImage (x86_64)
+    needs: resolve-metadata
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      QT_VERSION: "6.6.3"
+      LIBTORRENT_VERSION: "2.0.15"
+      BOOST_MAJOR: "1"
+      BOOST_MINOR: "77"
+      BOOST_PATCH: "0"
+      harden_flags: "-D_FORTIFY_SOURCE=3 -D_GLIBCXX_ASSERTIONS"
+      boost_path: "${{ github.workspace }}/../boost"
+      libtorrent_path: "${{ github.workspace }}/../libtorrent"
+      VERSION_LABEL: ${{ needs.resolve-metadata.outputs.version_label }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build \
+            libssl-dev zlib1g-dev
+
+      - name: Setup ccache
+        uses: Chocobo1/setup-ccache-action@v1
+        with:
+          store_cache: true
+          update_packager_index: false
+          ccache_options: |
+            max_size=1G
+
+      - name: Install Boost headers
+        run: |
+          boost_ver="${BOOST_MAJOR}.${BOOST_MINOR}.${BOOST_PATCH}"
+          boost_tag="${BOOST_MAJOR}_${BOOST_MINOR}_${BOOST_PATCH}"
+          boost_url="https://archives.boost.io/release/${boost_ver}/source/boost_${boost_tag}.tar.gz"
+          boost_url2="https://sourceforge.net/projects/boost/files/boost/${boost_ver}/boost_${boost_tag}.tar.gz"
+          set +e
+          curl -fL -o "${{ runner.temp }}/boost.tar.gz" "$boost_url"
+          tar -xf "${{ runner.temp }}/boost.tar.gz" -C "${{ github.workspace }}/.."
+          exit_code="$?"
+          if [ "$exit_code" -ne "0" ]; then
+            curl -fL -o "${{ runner.temp }}/boost.tar.gz" "$boost_url2"
+            tar -xf "${{ runner.temp }}/boost.tar.gz" -C "${{ github.workspace }}/.."
+            exit_code="$?"
+          fi
+          set -e
+          if [ "$exit_code" -ne "0" ]; then
+            echo "Failed to download Boost ${boost_ver}" >&2
+            exit 1
+          fi
+          mv "${{ github.workspace }}/.."/boost_* "${{ env.boost_path }}"
+          cd "${{ env.boost_path }}"
+          ./bootstrap.sh
+          ./b2 stage --stagedir=./ --with-headers
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          archives: icu qtbase qtdeclarative qtsvg qttools
+          modules: qtimageformats
+          cache: true
+
+      - name: Build and install libtorrent (x86_64)
+        run: |
+          git clone \
+            --branch "v${LIBTORRENT_VERSION}" \
+            --depth 1 \
+            --recurse-submodules \
+            https://github.com/arvidn/libtorrent.git \
+            "${{ env.libtorrent_path }}"
+          cd "${{ env.libtorrent_path }}"
+          CFLAGS="${CFLAGS:-} ${{ env.harden_flags }}" \
+          CXXFLAGS="${CXXFLAGS:-} ${{ env.harden_flags }}" \
+          cmake \
+            -B build \
+            -G "Ninja" \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_CXX_STANDARD=20 \
+            -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" \
+            -Ddeprecated-functions=OFF
+          cmake --build build
+          sudo cmake --install build
+
+      - name: Configure, build, and test qVanta (x86_64)
+        run: |
+          CFLAGS="${CFLAGS:-} ${{ env.harden_flags }}" \
+          CXXFLAGS="${CXXFLAGS:-} ${{ env.harden_flags }} -DQT_FORCE_ASSERTS -Werror" \
+          LDFLAGS="${LDFLAGS:-} -gz" \
+          cmake \
+            -B build \
+            -G "Ninja" \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" \
+            -DCMAKE_INSTALL_PREFIX="/usr" \
+            -DGUI=ON \
+            -DTESTING=ON
+          cmake --build build --target qbt_update_translations
+          cmake --build build
+          cmake --build build --target check
+          QT_QPA_PLATFORM=offscreen build/qbittorrent -v
+          DESTDIR="appdir" cmake --install build
+
+      - name: Package Linux AppImage
+        run: |
+          curl \
+            -fL \
+            -Z \
+            -O https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage \
+            -O https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage \
+            -O https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/continuous/linuxdeploy-plugin-appimage-x86_64.AppImage
+          chmod +x \
+            linuxdeploy-x86_64.AppImage \
+            linuxdeploy-plugin-qt-x86_64.AppImage \
+            linuxdeploy-plugin-appimage-x86_64.AppImage
+
+          rm -f \
+            "$QT_PLUGIN_PATH/sqldrivers/libqsqlmimer.so" \
+            "$QT_PLUGIN_PATH/sqldrivers/libqsqlmysql.so"
+
+          ./linuxdeploy-x86_64.AppImage --appdir appdir --plugin qt
+          mkdir -p appdir/apprun-hooks release-out
+          rm -f appdir/apprun-hooks/*
+          cp .github/workflows/helper/appimage/export_vars.sh appdir/apprun-hooks/export_vars.sh
+
+          appimage_name="qVanta-${VERSION_LABEL}-linux-x86_64.AppImage"
+          NO_APPSTREAM=1 \
+            OUTPUT="release-out/${appimage_name}" \
+            ./linuxdeploy-x86_64.AppImage --appdir appdir --output appimage
+
+          (cd release-out && sha256sum "${appimage_name}" > "${appimage_name}.sha256")
+
+      - name: Upload Linux release artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-linux-x86_64
+          path: |
+            release-out/*.AppImage
+            release-out/*.AppImage.sha256
+          retention-days: 30
+
+  publish-release:
+    name: Publish GitHub Release
+    needs:
+      - resolve-metadata
+      - macos-arm64
+      - windows-x64
+      - linux-x86_64
+    if: needs.resolve-metadata.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ needs.resolve-metadata.outputs.release_tag }}
+      VERSION_LABEL: ${{ needs.resolve-metadata.outputs.version_label }}
+      IS_PRERELEASE: ${{ needs.resolve-metadata.outputs.is_prerelease }}
+      TARGET_COMMIT: ${{ github.sha }}
+    steps:
+      - name: Download platform artifacts
+        uses: actions/download-artifact@v5
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate combined checksums and release notes
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum *.dmg *.exe *.zip *.AppImage > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+          cat > "${{ runner.temp }}/release_notes.md" <<EOF
+          ## qVanta ${RELEASE_TAG}
+
+          Modern cross-platform Qt 6 BitTorrent client based on qBittorrent Enhanced Edition with the **Horizon** visual identity and native desktop integration.
+
+          ### Highlights
+          - **QVantaThemeEngine & Theme Gallery:** 15 built-in Dark & Light presets (Vanta Slate, Obsidian Pine, Warm Parchment, Vanta OLED, Vanta Noir, macOS Tahoe, Catppuccin, Nord, Tokyo Night, Dracula, Gruvbox), live OS Dark/Light Auto-Pair switching, custom accent swatches & color picker, layout density controls (Compact / Comfortable / Spacious), and Thin-Line / Filled-Pill / Classic progress bars.
+          - **macOS Apple Silicon Native Experience:** Unified transparent titlebar & toolbar, \`NSVisualEffectView\` sidebar vibrancy, live Dark Mode Dock icon switching (Horizon Light / Dark), and ad-hoc signed \`arm64\` \`.dmg\` bundle.
+          - **Windows 11 DWM Integration:** Immersive dark titlebar, rounded window corners, live Mica / Mica Alt / Acrylic / Solid Canvas backdrop switching, and Quick Toolbar Theme Switcher.
+          - **Upgraded Telemetry & Modern WebUI:** Anti-aliased monotone cubic Bezier speed graph with gradient area fills and interactive hover inspector, plus a matching Horizon Dark/Light WebUI theme.
+
+          ### Downloads & Install Notes
+          - **macOS (Apple Silicon \`arm64\`):** Download \`qVanta-${VERSION_LABEL}-macos-arm64.dmg\`, drag **qVanta.app** to \`/Applications\`. Because this build is ad-hoc signed without Apple notarization, if macOS Gatekeeper warns on first launch, run:
+            \`\`\`bash
+            xattr -dr com.apple.quarantine /Applications/qVanta.app
+            \`\`\`
+          - **Windows (\`x64\`):** Run \`qVanta-${VERSION_LABEL}-windows-x64-setup.exe\` for the standard installer, or extract \`qVanta-${VERSION_LABEL}-windows-x64-portable.zip\` for portable use.
+          - **Linux (\`x86_64\`):** Make \`qVanta-${VERSION_LABEL}-linux-x86_64.AppImage\` executable (\`chmod +x\`) and launch directly.
+
+          ### SHA-256 Checksums
+          \`\`\`text
+          $(cat SHA256SUMS.txt)
+          \`\`\`
+          EOF
+
+      - name: Create or update GitHub Release
+        run: |
+          set -euo pipefail
+          extra_flags=()
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            extra_flags+=(--prerelease)
+          fi
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber
+            gh release edit "$RELEASE_TAG" \
+              --title "qVanta ${RELEASE_TAG}" \
+              --notes-file "${{ runner.temp }}/release_notes.md" \
+              "${extra_flags[@]}"
+          else
+            gh release create "$RELEASE_TAG" release-assets/* \
+              --target "$TARGET_COMMIT" \
+              --title "qVanta ${RELEASE_TAG}" \
+              --notes-file "${{ runner.temp }}/release_notes.md" \
+              "${extra_flags[@]}"
+          fi

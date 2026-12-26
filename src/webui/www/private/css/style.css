@@ -1,31 +1,38 @@
-/* Adaptive color palette */
+/* Adaptive qVanta Horizon color palette */
 
-/* Default rules */
+/* Default rules (Vanta Slate Light) */
 :root {
-    --color-accent-blue: hsl(210deg 65% 55%);
-    --color-text-blue: hsl(210deg 100% 55%);
-    --color-text-orange: hsl(26deg 100% 45%);
-    --color-text-red: hsl(0deg 100% 65%);
-    --color-text-green: hsl(110deg 94% 27%);
+    --font-family-sans:
+        system-ui, -apple-system, "Segoe UI", "Inter", "Roboto", sans-serif;
+    --color-accent-blue: hsl(174deg 58% 29%);
+    --color-text-blue: hsl(174deg 60% 23%);
+    --color-text-orange: hsl(28deg 88% 40%);
+    --color-text-red: hsl(0deg 72% 51%);
+    --color-text-green: hsl(152deg 64% 32%);
     --color-text-white: hsl(0deg 0% 100%);
-    --color-text-disabled: hsl(0deg 0% 60%);
-    --color-text-default: hsl(0deg 0% 33%);
-    --color-background-primary: hsl(0deg 0% 100%);
-    --color-background-blue: hsl(210deg 65% 55%);
+    --color-text-muted: hsl(220deg 4% 40%);
+    --color-text-disabled: hsl(220deg 4% 56%);
+    --color-text-default: hsl(220deg 5% 12%);
+    --color-background-primary: hsl(40deg 33% 98%);
+    --color-background-blue: hsl(174deg 58% 29%);
     --color-background-popup: hsl(0deg 0% 100%);
-    --color-background-default: hsl(0deg 0% 94%);
-    --color-background-hover: hsl(26deg 80% 60%);
-    --color-border-blue: hsl(210deg 42% 48%);
-    --color-border-default: hsl(0deg 0% 85%);
+    --color-background-default: hsl(48deg 11% 91%);
+    --color-background-hover: hsl(174deg 50% 35%);
+    --color-row-alt: hsl(45deg 18% 95%);
+    --color-border-blue: hsl(174deg 58% 29%);
+    --color-border-subtle: hsl(47deg 12% 88%);
+    --color-border-default: hsl(47deg 12% 82%);
+    --color-shadow-menu: 0 10px 24px hsl(0deg 0% 0% / 12%);
+    --color-shadow-window: 0 16px 40px hsl(0deg 0% 0% / 16%);
     --color-icon-hover: brightness(0) invert(100%) sepia(100%) saturate(0%)
         hue-rotate(108deg) brightness(104%) contrast(104%);
 
     & #torrentTrackersTableDiv tr {
         --color-tracker-disabled: hsl(240deg 4% 46%);
-        --color-tracker-not-contacted: hsl(32deg 95% 44%);
-        --color-tracker-working: hsl(142deg 76% 36%);
-        --color-tracker-updating: hsl(210deg 100% 55%);
-        --color-tracker-not-working: hsl(0deg 100% 65%);
+        --color-tracker-not-contacted: hsl(32deg 95% 42%);
+        --color-tracker-working: hsl(152deg 64% 32%);
+        --color-tracker-updating: hsl(174deg 58% 29%);
+        --color-tracker-not-working: hsl(0deg 72% 51%);
     }
 
     &:not(.dark) {
@@ -33,23 +40,33 @@
     }
 
     &.dark {
-        --color-accent-blue: hsl(210deg 42% 48%);
-        --color-text-blue: hsl(210deg 88.1% 73.5%);
-        --color-text-orange: hsl(26deg 65% 70%);
-        --color-text-default: hsl(0deg 0% 90%);
+        /* Vanta Slate Dark */
+        --color-accent-blue: hsl(169deg 49% 54%);
+        --color-text-blue: hsl(169deg 49% 58%);
+        --color-text-orange: hsl(38deg 92% 62%);
+        --color-text-red: hsl(0deg 91% 71%);
+        --color-text-green: hsl(152deg 62% 58%);
+        --color-text-muted: hsl(240deg 5% 65%);
+        --color-text-disabled: hsl(240deg 4% 46%);
+        --color-text-default: hsl(0deg 0% 93%);
         --color-background-primary: hsl(0deg 0% 7%);
-        --color-background-blue: hsl(210deg 42% 48%);
-        --color-background-popup: hsl(0deg 0% 20%);
-        --color-background-default: hsl(0deg 0% 25%);
-        --color-background-hover: hsl(26deg 50% 55%);
-        --color-border-default: hsl(0deg 0% 33%);
+        --color-background-blue: hsl(174deg 58% 30%);
+        --color-background-popup: hsl(0deg 0% 12%);
+        --color-background-default: hsl(0deg 0% 10%);
+        --color-background-hover: hsl(174deg 38% 24%);
+        --color-row-alt: hsl(0deg 0% 9%);
+        --color-border-blue: hsl(169deg 49% 54%);
+        --color-border-subtle: hsl(0deg 0% 14%);
+        --color-border-default: hsl(0deg 0% 19%);
+        --color-shadow-menu: 0 12px 28px hsl(0deg 0% 0% / 55%);
+        --color-shadow-window: 0 18px 46px hsl(0deg 0% 0% / 65%);
 
         & #torrentTrackersTableDiv tr {
-            --color-tracker-disabled: hsl(240deg 6% 83%);
-            --color-tracker-not-contacted: hsl(39deg 100% 72%);
-            --color-tracker-working: hsl(142deg 69% 58%);
-            --color-tracker-updating: hsl(210deg 88.1% 73.5%);
-            --color-tracker-not-working: hsl(0deg 100% 71%);
+            --color-tracker-disabled: hsl(240deg 6% 70%);
+            --color-tracker-not-contacted: hsl(39deg 96% 68%);
+            --color-tracker-working: hsl(152deg 62% 58%);
+            --color-tracker-updating: hsl(169deg 49% 58%);
+            --color-tracker-not-working: hsl(0deg 91% 71%);
         }
 
         color-scheme: dark;
@@ -116,14 +133,27 @@ input[type="button"],
 button,
 textarea,
 select {
+    background-color: var(--color-background-popup);
     border: 1px solid var(--color-border-default);
-    border-radius: 3px;
+    border-radius: 6px;
     color: var(--color-text-default);
-    padding: 3px;
+    padding: 4px 8px;
+    transition:
+        background-color 0.14s ease,
+        border-color 0.14s ease;
+}
+
+input[type="search"]:focus,
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="password"]:focus,
+textarea:focus,
+select:focus {
+    border-color: var(--color-accent-blue);
 }
 
 select {
-    padding: 4px;
+    padding: 4px 8px;
 }
 
 input[type="checkbox"],
@@ -139,13 +169,26 @@ input[type="range"] {
 input[type="button"],
 input[type="submit"],
 button {
+    background-color: var(--color-background-default);
+    border: 1px solid var(--color-border-default);
+    border-radius: 6px;
+    color: var(--color-text-default);
     cursor: pointer;
-    padding-left: 10px;
-    padding-right: 10px;
+    font-weight: 500;
+    padding: 4px 12px;
+}
+
+input[type="button"]:hover:not(:disabled),
+input[type="submit"]:hover:not(:disabled),
+button:hover:not(:disabled) {
+    background-color: var(--color-background-hover);
+    border-color: var(--color-background-hover);
+    color: var(--color-text-white);
 }
 
 button:disabled {
     cursor: initial;
+    opacity: 0.55;
 }
 
 :focus {
@@ -157,8 +200,8 @@ button:disabled {
 body {
     background-color: var(--color-background-primary);
     color: var(--color-text-default);
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 12px;
+    font-family: var(--font-family-sans);
+    font-size: 13px;
     line-height: 1.5;
     text-align: left;
 }
@@ -166,7 +209,8 @@ body {
 :root.compact body {
     --icon-size: 13px;
 
-    line-height: 1.2;
+    font-size: 12px;
+    line-height: 1.25;
 }
 
 /* targets dialog windows loaded via iframes */
@@ -330,14 +374,16 @@ a.propButton img {
 /* context menu specific */
 
 .contextMenu {
-    background-color: var(--color-background-default);
+    background-color: var(--color-background-popup);
     border: 1px solid var(--color-border-default);
+    border-radius: 8px;
+    box-shadow: var(--color-shadow-menu);
     display: none;
     opacity: 0;
-    padding: 0;
+    padding: 4px;
     transition:
-        opacity 0.2s ease-in-out,
-        visibility 0.2s ease-in-out;
+        opacity 0.16s ease-in-out,
+        visibility 0.16s ease-in-out;
     visibility: hidden;
 }
 
@@ -348,10 +394,14 @@ a.propButton img {
 
 .contextMenu .separator {
     border-top: 1px solid var(--color-border-default);
+    margin-top: 3px;
+    padding-top: 3px;
 }
 
 .contextMenu .separatorBottom {
     border-bottom: 1px solid var(--color-border-default);
+    margin-bottom: 3px;
+    padding-bottom: 3px;
 }
 
 .contextMenu li {
@@ -371,10 +421,11 @@ a.propButton img {
 
 .contextMenu li a {
     align-items: center;
+    border-radius: 5px;
     color: var(--color-text-default);
     display: flex;
-    gap: 2px;
-    padding: 5px 20px 5px 5px;
+    gap: 4px;
+    padding: 5px 22px 5px 8px;
     position: relative;
     text-decoration: none;
     white-space: nowrap;
@@ -390,11 +441,13 @@ a.propButton img {
 }
 
 .contextMenu li ul {
-    background: var(--color-background-default);
+    background: var(--color-background-popup);
     border: 1px solid var(--color-border-default);
+    border-radius: 8px;
+    box-shadow: var(--color-shadow-menu);
     left: -999em;
-    margin: -29px 0 0 100%;
-    padding: 0;
+    margin: -33px 0 0 100%;
+    padding: 4px;
     position: absolute;
     width: max-content;
     z-index: 8000;
@@ -411,7 +464,7 @@ a.propButton img {
     display: inline-block;
     padding: 2px;
     position: absolute;
-    right: 6px;
+    right: 8px;
     top: 50%;
     transform: rotate(-45deg) translateY(-50%);
 }
@@ -434,12 +487,13 @@ a.propButton img {
 
 #contextCategoryList img {
     border: 1px solid transparent;
+    border-radius: 4px;
     box-sizing: content-box;
     padding: 1px;
 }
 
 #contextCategoryList img.highlightedCategoryIcon {
-    background-color: hsl(213deg 94% 86%);
+    background-color: hsl(174deg 48% 82%);
 }
 
 /* Sliders */
@@ -495,15 +549,15 @@ a.propButton img {
 }
 
 #torrentsFilterInput {
-    background-color: var(--color-background-default);
+    background-color: var(--color-background-popup);
     background-image: url("../images/edit-find.svg");
-    background-position: 2px;
+    background-position: 6px center;
     background-repeat: no-repeat;
-    background-size: 1.5em;
+    background-size: 1.25em;
     border: 1px solid var(--color-border-default);
-    border-radius: 3px;
-    min-width: 170px;
-    padding: 2px 2px 2px 25px;
+    border-radius: 6px;
+    min-width: 185px;
+    padding: 4px 8px 4px 28px;
 }
 
 #torrentsFilterRegexBox {
@@ -511,17 +565,21 @@ a.propButton img {
 }
 
 #torrentsFilterRegexBox + label {
+    background-color: var(--color-background-popup);
     background-image: url("../images/regex.svg");
     background-position: center;
     background-repeat: no-repeat;
-    background-size: 1.5em;
+    background-size: 1.4em;
     border: 1px solid var(--color-border-default);
-    border-radius: 4px;
+    border-radius: 6px;
     cursor: pointer;
     display: inline-block;
-    height: 26px;
+    height: 27px;
     margin-bottom: -9px;
-    width: 26px;
+    transition:
+        background-color 0.14s ease,
+        border-color 0.14s ease;
+    width: 27px;
 }
 
 #torrentsFilterRegexBox:checked + label {
@@ -529,17 +587,17 @@ a.propButton img {
     background-image: url("../images/regex.svg");
     background-position: center;
     background-repeat: no-repeat;
-    background-size: 1.5em;
+    background-size: 1.4em;
     border: 1px solid var(--color-accent-blue);
-    border-radius: 4px;
+    border-radius: 6px;
     display: inline-block;
-    height: 26px;
+    height: 27px;
     margin-bottom: -9px;
-    width: 26px;
+    width: 27px;
 }
 
 #torrentsFilterSelect {
-    padding: 2px 4px;
+    padding: 4px 8px;
 }
 
 #torrentFilesFilterToolbar {
@@ -549,25 +607,27 @@ a.propButton img {
 
 #torrentFilesFilterInput {
     background-image: url("../images/edit-find.svg");
-    background-position: 1px;
+    background-position: 5px center;
     background-repeat: no-repeat;
-    background-size: 1.5em;
+    background-size: 1.25em;
     margin-top: -1px;
-    padding-bottom: 1px;
+    padding-bottom: 2px;
     padding-left: 2em;
-    padding-top: 1px;
+    padding-top: 2px;
     width: 190px;
 }
 
 fieldset.settings {
     border: 1px solid var(--color-border-default);
-    padding: 4px 4px 6px 6px;
+    border-radius: 8px;
+    padding: 8px 10px 10px;
 }
 
 fieldset.settings legend {
-    font-weight: bold;
+    color: var(--color-text-default);
+    font-weight: 600;
     margin-left: 8px;
-    padding: 4px;
+    padding: 2px 6px;
 }
 
 fieldset.settings label {
@@ -584,12 +644,15 @@ div.formRow {
 }
 
 .filterTitle {
+    color: var(--color-text-muted);
     cursor: pointer;
     display: flex;
-    font-weight: bold;
+    font-size: 11px;
+    font-weight: 600;
     gap: 4px;
+    letter-spacing: 0.04em;
     overflow: hidden;
-    padding: 4px 0 4px 6px;
+    padding: 7px 6px 4px 8px;
     text-overflow: ellipsis;
     text-transform: uppercase;
     user-select: none;
@@ -613,7 +676,7 @@ div.formRow {
 
 ul.filterList {
     margin: 0;
-    padding-left: 0;
+    padding: 0 4px 4px;
 }
 
 ul.filterList span.link:hover :is(img, button),
@@ -623,11 +686,16 @@ ul.filterList .selectedFilter > .link :is(img, button) {
 
 ul.filterList span.link {
     align-items: center;
+    border-radius: 6px;
     cursor: pointer;
     display: flex;
-    gap: 5px;
+    gap: 6px;
+    margin: 1px 0;
     overflow: hidden;
-    padding: 4px 6px;
+    padding: 5px 8px;
+    transition:
+        background-color 0.14s ease,
+        color 0.14s ease;
     white-space: nowrap;
 }
 
@@ -650,6 +718,7 @@ span.link :is(img, button) {
 .selectedFilter > span.link {
     background-color: var(--color-background-blue);
     color: var(--color-text-white);
+    font-weight: 600;
 }
 
 .subcategories,

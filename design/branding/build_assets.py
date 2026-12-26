@@ -13,7 +13,8 @@ import json
 import os
 import shutil
 import struct
-import subprocess
+import subprocess  # nosec B404
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -51,11 +52,7 @@ SQUIRCLE_MACOS = (
 
 def horizon_mark_group(gid: str, mode: str, scale: float = 1.0) -> str:
     """Return Horizon mark SVG elements centered at (128, 128) in 0..256 coordinates."""
-    if mode == "light":
-        dome = f"url(#hzDome_{gid})"
-        beam = f"url(#hzBeam_{gid})"
-        apex = f"url(#hzApex_{gid})"
-    elif mode == "dark":
+    if mode in {"light", "dark"}:
         dome = f"url(#hzDome_{gid})"
         beam = f"url(#hzBeam_{gid})"
         apex = f"url(#hzApex_{gid})"
@@ -193,9 +190,12 @@ def svg_horizon_bare_mark(variant: str = "light") -> str:
 
 
 def render_svg_to_png(svg_path: Path, png_path: Path, size: int) -> None:
+    rsvg_bin = shutil.which("rsvg-convert")
+    if not rsvg_bin:
+        raise FileNotFoundError("rsvg-convert not found on PATH")
     png_path.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        ["rsvg-convert", "-w", str(size), "-h", str(size), "-o", str(png_path), str(svg_path)],
+    subprocess.run(  # nosec B603
+        [rsvg_bin, "-w", str(size), "-h", str(size), "-o", str(png_path), str(svg_path)],
         check=True,
     )
 
@@ -243,23 +243,24 @@ def chrome_screenshot(html: str, out_png: Path, width: int, height: int, scale: 
     chrome_bin = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
     if not chrome_bin:
         return
-    tmp_html = Path(f"/tmp/{out_png.stem}.html")
-    tmp_html.write_text(html)
     out_png.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        [
-            chrome_bin,
-            "--headless=new",
-            "--no-sandbox",
-            "--disable-gpu",
-            "--hide-scrollbars",
-            f"--screenshot={out_png}",
-            f"--window-size={width},{height}",
-            f"--force-device-scale-factor={scale}",
-            f"file://{tmp_html}",
-        ],
-        check=True,
-    )
+    with tempfile.TemporaryDirectory(prefix="qvanta-brand-") as tmp_dir:
+        tmp_html = Path(tmp_dir) / f"{out_png.stem}.html"
+        tmp_html.write_text(html)
+        subprocess.run(  # nosec B603
+            [
+                chrome_bin,
+                "--headless=new",
+                "--no-sandbox",
+                "--disable-gpu",
+                "--hide-scrollbars",
+                f"--screenshot={out_png}",
+                f"--window-size={width},{height}",
+                f"--force-device-scale-factor={scale}",
+                f"file://{tmp_html}",
+            ],
+            check=True,
+        )
 
 
 def build_readme_banners(light_svg: str, dark_svg: str) -> None:

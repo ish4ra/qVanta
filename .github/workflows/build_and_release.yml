@@ -1,18 +1,14 @@
-name: Build and Release
+name: Build and Release (Legacy Upstream)
 
 on:
-  push:
-    branches:
-      - "*"
-  pull_request:
-    branches:
-      - "*"
-  release:
-    types:
-      - released
+  workflow_dispatch:
+
+permissions: {}
 
 jobs:
   appimage:
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -26,6 +22,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/cache@v6
         with:
           path: |
@@ -52,6 +50,8 @@ jobs:
 
   # cross compile for some other platforms, like arm, mips, etc.
   cross-compile:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     container: "ghcr.io/abcfy2/musl-cross-toolchain-ubuntu:${{ matrix.cross_host }}"
     strategy:
@@ -73,6 +73,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/cache@v6
         with:
           path: |
