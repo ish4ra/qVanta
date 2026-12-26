@@ -72,6 +72,7 @@ brew uninstall --cask --zap qvanta   # remove app and local preferences
 1. Download **[`qVanta-0.1.0-beta.1-macos-arm64.dmg`](https://github.com/ish4ra/qVanta/releases/download/v0.1.0-beta.1/qVanta-0.1.0-beta.1-macos-arm64.dmg)** (macOS 13 Ventura / 14 Sonoma / 15 Sequoia+).
 2. Open the `.dmg` and drag **qVanta.app** into `/Applications`.
 3. Because qVanta is distributed free with ad-hoc signing (without a paid Apple Developer ID notarization certificate), clear the Gatekeeper quarantine attribute once before first launch:
+
    ```sh
    xattr -cr /Applications/qVanta.app
    ```

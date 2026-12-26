@@ -11,3 +11,6 @@ disable = [
 
 [MD046]
 style = "fenced"
+
+[per-file-ignores]
+"README.md" = ["MD033", "MD041"]
