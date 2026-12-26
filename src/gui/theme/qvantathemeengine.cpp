@@ -91,6 +91,10 @@ QVantaThemeEngine::QVantaThemeEngine()
     , m_autoDarkPresetSetting {u"Appearance/QVanta/AutoDarkPresetId"_s}
     , m_autoLightPresetSetting {u"Appearance/QVanta/AutoLightPresetId"_s}
     , m_progressBarStyleSetting {u"Appearance/QVanta/ProgressBarStyle"_s}
+    , m_layoutDensitySetting {u"Appearance/QVanta/LayoutDensity"_s}
+    , m_windowsBackdropSetting {u"Appearance/QVanta/WindowsBackdrop"_s}
+    , m_customAccentEnabledSetting {u"Appearance/QVanta/CustomAccentEnabled"_s}
+    , m_customAccentColorSetting {u"Appearance/QVanta/CustomAccentColor"_s}
     , m_macSidebarVibrancySetting {u"Appearance/QVanta/MacSidebarVibrancy"_s}
     , m_initialPaletteIsDark {qApp ? (qApp->palette().color(QPalette::Active, QPalette::Window).lightness() < 128) : true}
 {
@@ -236,6 +240,84 @@ QVantaTheme::ProgressBarStyle QVantaThemeEngine::effectiveProgressBarStyle() con
     return activePreset().defaultProgressStyle;
 }
 
+QVantaTheme::LayoutDensity QVantaThemeEngine::layoutDensity() const
+{
+    return QVantaTheme::layoutDensityFromString(
+        m_layoutDensitySetting.get(), QVantaTheme::LayoutDensity::Comfortable);
+}
+
+void QVantaThemeEngine::setLayoutDensity(const QVantaTheme::LayoutDensity density)
+{
+    const QString serialized = QVantaTheme::layoutDensityToString(density);
+    if (m_layoutDensitySetting.get() == serialized)
+        return;
+
+    m_layoutDensitySetting = serialized;
+    notifyThemeChanged();
+}
+
+QVantaTheme::WindowsBackdrop QVantaThemeEngine::windowsBackdrop() const
+{
+    return QVantaTheme::windowsBackdropFromString(
+        m_windowsBackdropSetting.get(), QVantaTheme::WindowsBackdrop::Mica);
+}
+
+void QVantaThemeEngine::setWindowsBackdrop(const QVantaTheme::WindowsBackdrop backdrop)
+{
+    const QString serialized = QVantaTheme::windowsBackdropToString(backdrop);
+    if (m_windowsBackdropSetting.get() == serialized)
+        return;
+
+    m_windowsBackdropSetting = serialized;
+    notifyThemeChanged();
+}
+
+bool QVantaThemeEngine::customAccentEnabled() const
+{
+    if (!m_customAccentEnabledSetting.get(false))
+        return false;
+
+    const QColor color = customAccentColor();
+    return color.isValid();
+}
+
+QColor QVantaThemeEngine::customAccentColor() const
+{
+    const QString stored = m_customAccentColorSetting.get();
+    if (stored.isEmpty())
+        return {};
+
+    const QColor color(stored);
+    return color.isValid() ? color : QColor {};
+}
+
+void QVantaThemeEngine::setCustomAccentColor(const QColor &color)
+{
+    if (!color.isValid())
+        return;
+
+    const QString hexValue = color.name(QColor::HexRgb);
+    const bool alreadySame = m_customAccentEnabledSetting.get(false)
+        && (m_customAccentColorSetting.get().compare(hexValue, Qt::CaseInsensitive) == 0);
+    if (alreadySame)
+        return;
+
+    m_customAccentColorSetting = hexValue;
+    m_customAccentEnabledSetting = true;
+    resolveActivePreset();
+    notifyThemeChanged();
+}
+
+void QVantaThemeEngine::clearCustomAccent()
+{
+    if (!m_customAccentEnabledSetting.get(false))
+        return;
+
+    m_customAccentEnabledSetting = false;
+    resolveActivePreset();
+    notifyThemeChanged();
+}
+
 bool QVantaThemeEngine::macSidebarVibrancyEnabled() const
 {
     return m_macSidebarVibrancySetting.get(true);
@@ -335,6 +417,9 @@ bool QVantaThemeEngine::isSystemDark() const
 
 const QVantaTheme::Preset &QVantaThemeEngine::activePreset() const
 {
+    if (m_hasEffectivePreset)
+        return m_effectivePreset;
+
     if (m_activePreset)
         return *m_activePreset;
 
@@ -365,6 +450,10 @@ QVantaThemeEngine::ThemeSnapshot QVantaThemeEngine::captureSnapshot() const
         .autoDarkPresetId = autoDarkPresetId(),
         .autoLightPresetId = autoLightPresetId(),
         .progressBarStyle = progressBarStyleSetting(),
+        .layoutDensity = layoutDensity(),
+        .windowsBackdrop = windowsBackdrop(),
+        .customAccentEnabled = customAccentEnabled(),
+        .customAccentColor = customAccentColor(),
         .macSidebarVibrancy = macSidebarVibrancyEnabled(),
         .useExternalTheme = (pref != nullptr) ? pref->useCustomUITheme() : false,
         .externalThemePath = (pref != nullptr) ? pref->customUIThemePath() : Path {}
@@ -377,6 +466,12 @@ void QVantaThemeEngine::restoreSnapshot(const ThemeSnapshot &snapshot)
     m_autoDarkPresetSetting = snapshot.autoDarkPresetId;
     m_autoLightPresetSetting = snapshot.autoLightPresetId;
     m_progressBarStyleSetting = QVantaTheme::progressBarStyleToString(snapshot.progressBarStyle);
+    m_layoutDensitySetting = QVantaTheme::layoutDensityToString(snapshot.layoutDensity);
+    m_windowsBackdropSetting = QVantaTheme::windowsBackdropToString(snapshot.windowsBackdrop);
+    m_customAccentEnabledSetting = snapshot.customAccentEnabled;
+    m_customAccentColorSetting = snapshot.customAccentColor.isValid()
+        ? snapshot.customAccentColor.name(QColor::HexRgb)
+        : QString {};
     m_macSidebarVibrancySetting = snapshot.macSidebarVibrancy;
     m_themeModeSetting = QVantaTheme::themeModeToString(snapshot.mode);
 
@@ -400,6 +495,16 @@ void QVantaThemeEngine::resolveActivePreset()
 
     const QVantaTheme::Preset *preset = QVantaTheme::findPresetById(targetId);
     m_activePreset = preset ? preset : &QVantaTheme::defaultPresetForAppearance(isSystemDark());
+
+    if (customAccentEnabled())
+    {
+        m_effectivePreset = QVantaTheme::applyCustomAccent(*m_activePreset, customAccentColor());
+        m_hasEffectivePreset = true;
+    }
+    else
+    {
+        m_hasEffectivePreset = false;
+    }
 }
 
 void QVantaThemeEngine::notifyThemeChanged()
@@ -556,8 +661,9 @@ QPalette QVantaThemeEngine::buildPalette(const QVantaTheme::Preset &preset)
     return palette;
 }
 
-QString QVantaThemeEngine::buildStyleSheet(const QVantaTheme::Preset &preset)
+QString QVantaThemeEngine::buildStyleSheet(const QVantaTheme::Preset &preset, const QVantaTheme::LayoutDensity density)
 {
+    const QVantaTheme::LayoutDensityMetrics metrics = QVantaTheme::densityMetrics(density);
     const QColor alternateRow = mixColor(preset.card, preset.cardElevated, 0.42);
     const QColor pressedBg = mixColor(preset.active, preset.accent, 0.14);
     const QColor checkedBorder = mixColor(preset.border, preset.accent, 0.45);
@@ -566,7 +672,7 @@ QString QVantaThemeEngine::buildStyleSheet(const QVantaTheme::Preset &preset)
     const QColor disabledSurface = mixColor(preset.card, preset.canvas, 0.40);
 
     QString qss;
-    qss.reserve(12288);
+    qss.reserve(12800);
 
     // Base surfaces and typography
     qss += uR"(
@@ -603,11 +709,11 @@ QSplitter::handle {
 }
 
 QSplitter::handle:horizontal {
-    width: 6px;
+    width: %8px;
 }
 
 QSplitter::handle:vertical {
-    height: 6px;
+    height: %8px;
 }
 
 QSplitter::handle:hover {
@@ -615,7 +721,8 @@ QSplitter::handle:hover {
     border-radius: 3px;
 }
 )"_s.arg(hex(preset.canvas), hex(preset.textPrimary), hex(preset.textMuted), rgbaCss(preset.accent, 0.25),
-         hex(preset.card), hex(preset.border), QString::number(preset.cardRadius));
+         hex(preset.card), hex(preset.border), QString::number(preset.cardRadius),
+         QString::number(metrics.splitterHandleWidth));
 
     // Menu bar and menus
     qss += uR"(
@@ -678,7 +785,7 @@ QToolBar {
     border: none;
     border-bottom: 1px solid %2;
     spacing: 3px;
-    padding: 4px 8px;
+    padding: %10px %11px;
 }
 
 QMainWindow[qvantaMacUnifiedTitlebar="true"] QToolBar,
@@ -687,7 +794,7 @@ QToolBar[qvantaMacUnifiedTitlebar="true"] {
     border: none;
     border-bottom: 1px solid %2;
     spacing: 3px;
-    padding: 2px 10px 6px 10px;
+    padding: 2px %11px 6px %11px;
 }
 
 QToolBar::separator {
@@ -701,7 +808,12 @@ QToolButton {
     color: %3;
     border: 1px solid transparent;
     border-radius: %4px;
-    padding: 5px 7px;
+    padding: %12px %13px;
+}
+
+QToolButton#qvantaThemeSwitcherBtn::menu-indicator {
+    image: none;
+    width: 0px;
 }
 
 QToolButton:hover {
@@ -719,7 +831,9 @@ QToolButton:disabled {
 }
 )"_s.arg(hex(preset.canvas), hex(preset.borderSubtle), hex(preset.textPrimary),
          QString::number(preset.controlRadius), hex(preset.hover), hex(preset.active),
-         hex(preset.activeText), hex(preset.border), hex(preset.textMuted));
+         hex(preset.activeText), hex(preset.border), hex(preset.textMuted))
+        .arg(QString::number(metrics.toolbarPaddingV), QString::number(metrics.toolbarPaddingH),
+             QString::number(metrics.toolButtonPaddingV), QString::number(metrics.toolButtonPaddingH));
 
     // Floating cards: Transfer list, Sidebar filter card, Properties card
     const qreal vibrancyCardAlpha = (preset.category == QVantaTheme::PresetCategory::Platform)
@@ -762,7 +876,7 @@ TransferListFiltersWidget QCheckBox {
 TransferListFiltersWidget QListWidget::item,
 TransferListFiltersWidget QTreeView::item {
     color: %5;
-    padding: 4px 8px;
+    padding: %12px %13px;
     margin: 1px 6px;
     border-radius: %6px;
 }
@@ -780,8 +894,9 @@ TransferListFiltersWidget QTreeView::item:selected {
 }
 )"_s.arg(hex(preset.card), hex(preset.border), QString::number(preset.cardRadius),
          hex(preset.textSecondary), hex(preset.textPrimary), QString::number(preset.pillRadius),
-         hex(preset.hover), hex(preset.active), hex(preset.activeText),
-         rgbaCss(preset.card, vibrancyCardAlpha), rgbaCss(preset.border, vibrancyBorderAlpha));
+         hex(preset.hover), hex(preset.active), hex(preset.activeText))
+        .arg(rgbaCss(preset.card, vibrancyCardAlpha), rgbaCss(preset.border, vibrancyBorderAlpha),
+             QString::number(metrics.sidebarItemPaddingV), QString::number(metrics.sidebarItemPaddingH));
 
     // Item views, tables, trees, lists, and headers
     qss += uR"(
@@ -799,7 +914,7 @@ QTreeView, QTableView, QListView {
 }
 
 QTreeView::item, QTableView::item, QListView::item {
-    padding: 3px 6px;
+    padding: %11px %12px;
     border: none;
 }
 
@@ -829,7 +944,7 @@ QHeaderView::section {
     border: none;
     border-bottom: 1px solid %6;
     border-right: 1px solid %6;
-    padding: 6px 8px;
+    padding: %13px %14px;
     font-weight: 600;
 }
 
@@ -843,7 +958,10 @@ QHeaderView::section:last {
 }
 )"_s.arg(hex(preset.card), hex(alternateRow), hex(preset.textPrimary), hex(preset.border),
          QString::number(preset.cardRadius), hex(preset.borderSubtle), hex(preset.active),
-         hex(preset.activeText), hex(preset.hover), hex(preset.textSecondary));
+         hex(preset.activeText), hex(preset.hover))
+        .arg(hex(preset.textSecondary), QString::number(metrics.treeItemPaddingV),
+             QString::number(metrics.treeItemPaddingH), QString::number(metrics.headerPaddingV),
+             QString::number(metrics.headerPaddingH));
 
     // Tabs and properties tab bar buttons
     qss += uR"(

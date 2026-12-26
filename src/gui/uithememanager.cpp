@@ -48,6 +48,7 @@
 
 #ifdef Q_OS_WIN
 #include "base/utils/reg.h"
+#include "winappearance.h"
 #endif
 
 #ifdef Q_OS_MACOS
@@ -101,6 +102,7 @@ UIThemeManager::UIThemeManager()
     QVantaThemeEngine::initInstance();
 
 #ifdef Q_OS_WIN
+    m_winAppearanceObserver = std::make_unique<WinUtils::WindowAppearanceObserver>();
     updateSystemColorMode();
 #endif
 
@@ -123,6 +125,9 @@ UIThemeManager::UIThemeManager()
 
 UIThemeManager::~UIThemeManager()
 {
+#ifdef Q_OS_WIN
+    m_winAppearanceObserver.reset();
+#endif
 #ifdef Q_OS_MACOS
     m_macAppearanceObserver.reset();
 #endif
@@ -260,7 +265,7 @@ void UIThemeManager::applyCurrentTheme()
 #endif
 
         qApp->setPalette(QVantaThemeEngine::buildPalette(preset));
-        qApp->setStyleSheet(QVantaThemeEngine::buildStyleSheet(preset));
+        qApp->setStyleSheet(QVantaThemeEngine::buildStyleSheet(preset, engine->layoutDensity()));
     }
     else if (mode == QVantaTheme::ThemeMode::External)
     {
@@ -315,6 +320,28 @@ void UIThemeManager::applyCurrentTheme()
     }
 
     const QWidgetList topLevelWidgets = QApplication::topLevelWidgets();
+#ifdef Q_OS_WIN
+    if (m_winAppearanceObserver)
+    {
+        const bool builtIn = engine && engine->isBuiltInThemeActive();
+        WinUtils::WindowChromeSpec winSpec;
+        winSpec.useBuiltInTheme = builtIn;
+        if (builtIn)
+        {
+            const QVantaTheme::Preset &preset = engine->activePreset();
+            winSpec.isDark = preset.isDark;
+            winSpec.captionColor = preset.canvas;
+            winSpec.textColor = preset.textPrimary;
+            winSpec.borderColor = preset.border;
+            winSpec.backdrop = engine->windowsBackdrop();
+        }
+        else
+        {
+            winSpec.isDark = (effectiveColorMode() == ColorMode::Dark);
+        }
+        m_winAppearanceObserver->setChromeSpec(winSpec);
+    }
+#endif
 #ifdef Q_OS_MACOS
     const MacUtils::WindowAppearance macWindowAppearance = (engine && engine->isBuiltInThemeActive())
         ? (engine->activePreset().isDark ? MacUtils::WindowAppearance::Dark : MacUtils::WindowAppearance::Light)

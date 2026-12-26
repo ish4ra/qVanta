@@ -368,10 +368,46 @@ private slots:
         QCOMPARE(engine->progressBarStyleSetting(), QVantaTheme::ProgressBarStyle::FollowTheme);
         QCOMPARE(engine->macSidebarVibrancyEnabled(), true);
 
+        // Test Milestone 3: Custom accent override, layout density, and Windows backdrop + Revert snapshot
+        const QVantaThemeEngine::ThemeSnapshot m3Snapshot = engine->captureSnapshot();
+        QCOMPARE(engine->customAccentEnabled(), false);
+        QCOMPARE(engine->layoutDensity(), QVantaTheme::LayoutDensity::Comfortable);
+        QCOMPARE(engine->windowsBackdrop(), QVantaTheme::WindowsBackdrop::Mica);
+
+        const QColor violetAccent(u"#8B5CF6"_s);
+        engine->setCustomAccentColor(violetAccent);
+        QCOMPARE(engine->customAccentEnabled(), true);
+        QCOMPARE(engine->customAccentColor(), violetAccent);
+        QCOMPARE(engine->activePreset().accent, violetAccent);
+        QCOMPARE(engine->activePreset().progressFill, violetAccent);
+        QCOMPARE(engine->activePreset().piecesColor, violetAccent);
+        QCOMPARE(themeManager->getColor(u"PiecesBar.Piece"_s), violetAccent);
+        QCOMPARE(qApp->palette().color(QPalette::Active, QPalette::Link), violetAccent);
+
+        // Layout density live switching updates generated QSS padding & splitter handle width
+        engine->setLayoutDensity(QVantaTheme::LayoutDensity::Compact);
+        QCOMPARE(engine->layoutDensity(), QVantaTheme::LayoutDensity::Compact);
+        QVERIFY(qApp->styleSheet().contains(u"width: 4px;"_s));
+        QVERIFY(qApp->styleSheet().contains(u"padding: 1px 5px;"_s));
+
+        engine->setLayoutDensity(QVantaTheme::LayoutDensity::Spacious);
+        QCOMPARE(engine->layoutDensity(), QVantaTheme::LayoutDensity::Spacious);
+        QVERIFY(qApp->styleSheet().contains(u"width: 8px;"_s));
+        QVERIFY(qApp->styleSheet().contains(u"padding: 5px 8px;"_s));
+
+        engine->setWindowsBackdrop(QVantaTheme::WindowsBackdrop::Acrylic);
+        QCOMPARE(engine->windowsBackdrop(), QVantaTheme::WindowsBackdrop::Acrylic);
+
+        engine->restoreSnapshot(m3Snapshot);
+        QCOMPARE(engine->customAccentEnabled(), false);
+        QCOMPARE(engine->layoutDensity(), QVantaTheme::LayoutDensity::Comfortable);
+        QCOMPARE(engine->windowsBackdrop(), QVantaTheme::WindowsBackdrop::Mica);
+        QCOMPARE(themeManager->getColor(u"PiecesBar.Piece"_s), QColor(u"#4D92CD"_s));
+
         // Live Theme Gallery dialog render check (and optional PNG dump for visual inspection)
         const QString dumpDir = qEnvironmentVariable("QVANTA_VISUAL_DUMP_DIR");
         QVantaThemeGalleryDialog gallery;
-        gallery.resize(860, 680);
+        gallery.resize(900, 700);
         gallery.show();
         QCoreApplication::processEvents();
         QVERIFY(!gallery.grab().isNull());
@@ -431,6 +467,41 @@ private slots:
         }
     }
 
+    void testCustomAccentAndDensityHelpers() const
+    {
+        QVERIFY(!QVantaTheme::curatedAccentSwatches().isEmpty());
+
+        const QVantaTheme::Preset *slateDark = QVantaTheme::findPresetById(u"vanta-slate-dark"_s);
+        QVERIFY(slateDark != nullptr);
+
+        // Bright accent -> dark contrasting accentText
+        const QVantaTheme::Preset brightOverride = QVantaTheme::applyCustomAccent(*slateDark, QColor(u"#FACC15"_s));
+        QCOMPARE(brightOverride.accent, QColor(u"#FACC15"_s));
+        QCOMPARE(brightOverride.accentText, QColor(u"#111413"_s));
+        QCOMPARE(brightOverride.piecesColor, QColor(u"#FACC15"_s));
+
+        // Deep accent -> white contrasting accentText
+        const QVantaTheme::Preset deepOverride = QVantaTheme::applyCustomAccent(*slateDark, QColor(u"#1D4ED8"_s));
+        QCOMPARE(deepOverride.accentText, QColor(u"#FFFFFF"_s));
+
+        // Density ordering invariant
+        const auto compact = QVantaTheme::densityMetrics(QVantaTheme::LayoutDensity::Compact);
+        const auto comfortable = QVantaTheme::densityMetrics(QVantaTheme::LayoutDensity::Comfortable);
+        const auto spacious = QVantaTheme::densityMetrics(QVantaTheme::LayoutDensity::Spacious);
+        QVERIFY(compact.transferRowMinHeight < comfortable.transferRowMinHeight);
+        QVERIFY(comfortable.transferRowMinHeight < spacious.transferRowMinHeight);
+
+        const QRegularExpression unreplacedPlaceholder(u"%\\d+"_s);
+        for (const QVantaTheme::LayoutDensity density : {
+            QVantaTheme::LayoutDensity::Compact,
+            QVantaTheme::LayoutDensity::Comfortable,
+            QVantaTheme::LayoutDensity::Spacious})
+        {
+            const QString qss = QVantaThemeEngine::buildStyleSheet(*slateDark, density);
+            QVERIFY(!unreplacedPlaceholder.match(qss).hasMatch());
+        }
+    }
+
     void testSerializationRoundTrip() const
     {
         for (const QVantaTheme::ThemeMode mode : {
@@ -449,6 +520,23 @@ private slots:
             QVantaTheme::ProgressBarStyle::Classic})
         {
             QCOMPARE(QVantaTheme::progressBarStyleFromString(QVantaTheme::progressBarStyleToString(style)), style);
+        }
+
+        for (const QVantaTheme::LayoutDensity density : {
+            QVantaTheme::LayoutDensity::Compact,
+            QVantaTheme::LayoutDensity::Comfortable,
+            QVantaTheme::LayoutDensity::Spacious})
+        {
+            QCOMPARE(QVantaTheme::layoutDensityFromString(QVantaTheme::layoutDensityToString(density)), density);
+        }
+
+        for (const QVantaTheme::WindowsBackdrop backdrop : {
+            QVantaTheme::WindowsBackdrop::Mica,
+            QVantaTheme::WindowsBackdrop::MicaAlt,
+            QVantaTheme::WindowsBackdrop::Acrylic,
+            QVantaTheme::WindowsBackdrop::SolidCanvas})
+        {
+            QCOMPARE(QVantaTheme::windowsBackdropFromString(QVantaTheme::windowsBackdropToString(backdrop)), backdrop);
         }
     }
 };

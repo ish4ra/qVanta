@@ -59,6 +59,13 @@ namespace MacUtils
 }
 #endif
 
+#ifdef Q_OS_WIN
+namespace WinUtils
+{
+    class WindowAppearanceObserver;
+}
+#endif
+
 class UIThemeManager final : public QObject
 {
     Q_OBJECT
@@ -128,6 +135,7 @@ private:
 
 #ifdef Q_OS_WIN
     ColorMode m_systemColorMode = ColorMode::Light;
+    std::unique_ptr<WinUtils::WindowAppearanceObserver> m_winAppearanceObserver;
 #endif
 #ifdef Q_OS_MACOS
     std::unique_ptr<MacUtils::SystemAppearanceObserver> m_macAppearanceObserver;
