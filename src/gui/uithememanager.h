@@ -52,6 +52,13 @@
 #include "colorscheme.h"
 #endif
 
+#ifdef Q_OS_MACOS
+namespace MacUtils
+{
+    class SystemAppearanceObserver;
+}
+#endif
+
 class UIThemeManager final : public QObject
 {
     Q_OBJECT
@@ -121,5 +128,8 @@ private:
 
 #ifdef Q_OS_WIN
     ColorMode m_systemColorMode = ColorMode::Light;
+#endif
+#ifdef Q_OS_MACOS
+    std::unique_ptr<MacUtils::SystemAppearanceObserver> m_macAppearanceObserver;
 #endif
 };

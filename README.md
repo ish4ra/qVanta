@@ -12,7 +12,7 @@
 **qVanta** is a modern, dark-first BitTorrent desktop client forked from [qBittorrent Enhanced Edition](https://github.com/c0re100/qBittorrent-Enhanced-Edition) (`v5.3.1.10`) and upstream [qBittorrent](https://github.com/qbittorrent/qBittorrent). It combines the proven `libtorrent` + Enhanced Edition protocol engine with a redesigned floating-card interface, zero-restart live theming, and native modern macOS polish.
 
 > [!NOTE]
-> **Active Development:** qVanta is built on `qBittorrent Enhanced Edition v5.3.1.10` (`v5_3_x`, Qt 6, `libtorrent` 2.x/1.2.x, Lua plugins). The zero-restart `QVantaThemeEngine`, 15 built-in presets, custom progress bar renderers, visual Theme Gallery, and finalized **Horizon** Light/Dark icons are live on `main`, while native macOS vibrancy, unified titlebar/toolbar, and automated multi-platform release builds are next on the roadmap.
+> **Active Development:** qVanta is built on `qBittorrent Enhanced Edition v5.3.1.10` (`v5_3_x`, Qt 6, `libtorrent` 2.x/1.2.x, Lua plugins). The zero-restart `QVantaThemeEngine`, 15 built-in presets, custom progress bar renderers, visual Theme Gallery, finalized **Horizon** Light/Dark icons, and native modern macOS polish (unified transparent titlebar/toolbar, `NSVisualEffectView` sidebar vibrancy, live Dark Mode Dock icon switching, and Apple Silicon `.dmg` packaging) are implemented, with Windows 11 titlebar/backdrop and quick theme controls next on the roadmap.
 
 ## Built-in Live Theme Engine
 
@@ -25,7 +25,7 @@ Switch between **15 built-in themes** instantaneously without restarting the cli
 - **Signature Reference Pairs (4):** **Vanta Slate Dark & Light** (*minimal Thin-Line progress indicators, neutral charcoal & warm alabaster floating cards, teal piece maps*) and **Obsidian Pine Dark & Warm Parchment Light** (*soft-tinted Filled-Pill progress bars, deep pine & warm stone surfaces*).
 - **Vanta & Native Presets (4):** **Vanta OLED** (`#000000` true black), **Vanta Noir** (stealth monochrome `#0C0D10`), and **macOS Tahoe Dark & Light**.
 - **Community Classics (7):** **Catppuccin Mocha & Latte**, **Nord**, **Tokyo Night**, **Dracula**, and **Gruvbox Dark & Light**.
-- **Independent UI Controls:** Choose progress bar style (*Thin-Line*, *Filled-Pill*, or *Classic*), toggle Auto System Light/Dark pairing, recolor crisp HiDPI SVG icons dynamically via `QVantaIconEngine`, and preview everything live inside the built-in **Theme Gallery**.
+- **Independent UI Controls:** Choose progress bar style (*Thin-Line*, *Filled-Pill*, or *Classic*), toggle Auto System Light/Dark pairing, recolor crisp HiDPI SVG icons dynamically via `QVantaIconEngine`, toggle native macOS sidebar vibrancy, and preview everything live inside the built-in **Theme Gallery**.
 
 ## Why qVanta Over Stock Enhanced Edition
 
@@ -35,11 +35,11 @@ Switch between **15 built-in themes** instantaneously without restarting the cli
 | **Dark Mode & Theming** | External `.qbtheme` picker requiring full app restart | **Built-in `QVantaThemeEngine`** with instant zero-restart switching, 15 curated presets, Auto Light/Dark pairs, and `.qbtheme` fallback |
 | **Transfer List & Layout** | Traditional flat splitters and stock progress bars | **Floating rounded card layout**, custom `ProgressBarPainter` (*Thin-Line* / *Filled-Pill* / *Classic*), and theme-synced piece bars |
 | **Iconography** | Static bundled icon set | **Dynamic HiDPI SVG recoloring** (`QVantaIconEngine`) tuned to each theme's surface contrast |
-| **macOS Experience** | Legacy Qt window chrome | Modern macOS focus: native Light & Dark app icons (`AppIcon.icon` + `.icns`), monochrome menu bar templates, Dock progress badge, and upcoming unified titlebar + sidebar vibrancy |
+| **macOS Experience** | Legacy Qt window chrome | Modern macOS polish: unified transparent titlebar/toolbar, `NSVisualEffectView` sidebar vibrancy, live Dark Mode Dock icon switching (`Horizon Light`/`Dark` + `AppIcon.icon`), monochrome menu bar templates, Dock speed badge, and Apple Silicon `.dmg` packaging |
 
 ## Cross-Platform and macOS Focus
 
-- **macOS (Apple Silicon & Intel):** Designed to feel right at home on modern macOS Sequoia & Tahoe — shipping native Light and Dark app icons, crisp monochrome menu bar templates, Retina HiDPI vector icons, Dock badge support, and upcoming unified transparent titlebar/toolbar + `NSVisualEffectView` sidebar vibrancy.
+- **macOS (Apple Silicon & Intel):** Designed to feel right at home on modern macOS Sequoia & Tahoe — unified transparent titlebar/toolbar (`NSWindowStyleMaskFullSizeContentView`), live `NSVisualEffectView` sidebar vibrancy, automatic live Dark Mode Dock icon switching between **Horizon Light** & **Horizon Dark** (plus `AppIcon.icon` support), crisp monochrome menu bar templates, Retina HiDPI vector icons, Dock speed badge, and signed Apple Silicon (`arm64`) `.dmg` packaging.
 - **Windows:** Native 64-bit Qt 6 client with floating-card theming, multi-resolution RGBA `.ico`, and planned Windows 11 immersive dark titlebar & backdrop support.
 - **Linux:** Clean Qt 6 Fusion/Wayland/X11 styling, full hicolor icon set, and AppImage packaging support.
 
@@ -47,7 +47,7 @@ Switch between **15 built-in themes** instantaneously without restarting the cli
 
 - **Milestone 0 *(Completed)*:** Upstream sync to `qBittorrent Enhanced Edition v5.3.1.10` (`v5_3_x`) and finalized **Horizon** Light & Dark cross-platform icon suite.
 - **Milestone 1 *(Completed)*:** Zero-restart `QVantaThemeEngine`, 15 built-in presets, custom Thin-Line & Filled-Pill `TransferListDelegate` progress painters, `QVantaIconEngine`, Auto System Light/Dark pairing, visual Theme Gallery dialog, and unit test suite.
-- **Milestone 2 *(Planned)*:** Native modern macOS unified transparent titlebar/toolbar, `NSVisualEffectView` sidebar vibrancy, live Dark Mode Dock icon switching, and Apple Silicon `.dmg` packaging.
+- **Milestone 2 *(Completed)*:** Native modern macOS unified transparent titlebar/toolbar, `NSVisualEffectView` sidebar vibrancy, live Dark Mode Dock icon switching, and Apple Silicon `.dmg` packaging.
 - **Milestone 3 *(Planned)*:** Windows 11 dark titlebar/backdrop integration, quick toolbar theme switcher, custom accent overrides, and layout density controls.
 - **Milestone 4 *(Planned)*:** Upgraded anti-aliased speed graph, matching modern dark/light WebUI theme, and automated cross-platform GitHub Releases.
 
@@ -66,6 +66,14 @@ To build and run the internal test suite (including `testqvantathemeengine`):
 cmake -B build -G Ninja -DTESTING=ON
 cmake --build build
 ctest --test-dir build --output-on-failure
+```
+
+To build and package a signed Apple Silicon (`arm64`) `.dmg` on macOS:
+
+```bash
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 -DGUI=ON
+cmake --build build
+dist/mac/package_dmg.sh --app build/qbittorrent.app
 ```
 
 ## Upstream Attribution, Brand Assets, and License

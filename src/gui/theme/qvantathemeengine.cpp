@@ -91,6 +91,7 @@ QVantaThemeEngine::QVantaThemeEngine()
     , m_autoDarkPresetSetting {u"Appearance/QVanta/AutoDarkPresetId"_s}
     , m_autoLightPresetSetting {u"Appearance/QVanta/AutoLightPresetId"_s}
     , m_progressBarStyleSetting {u"Appearance/QVanta/ProgressBarStyle"_s}
+    , m_macSidebarVibrancySetting {u"Appearance/QVanta/MacSidebarVibrancy"_s}
     , m_initialPaletteIsDark {qApp ? (qApp->palette().color(QPalette::Active, QPalette::Window).lightness() < 128) : true}
 {
     // Preserve compatibility for existing users migrating from external .qbtheme files
@@ -235,6 +236,20 @@ QVantaTheme::ProgressBarStyle QVantaThemeEngine::effectiveProgressBarStyle() con
     return activePreset().defaultProgressStyle;
 }
 
+bool QVantaThemeEngine::macSidebarVibrancyEnabled() const
+{
+    return m_macSidebarVibrancySetting.get(true);
+}
+
+void QVantaThemeEngine::setMacSidebarVibrancyEnabled(const bool enabled)
+{
+    if (macSidebarVibrancyEnabled() == enabled)
+        return;
+
+    m_macSidebarVibrancySetting = enabled;
+    notifyThemeChanged();
+}
+
 void QVantaThemeEngine::selectPreset(const QString &presetId)
 {
     if (!QVantaTheme::findPresetById(presetId))
@@ -350,6 +365,7 @@ QVantaThemeEngine::ThemeSnapshot QVantaThemeEngine::captureSnapshot() const
         .autoDarkPresetId = autoDarkPresetId(),
         .autoLightPresetId = autoLightPresetId(),
         .progressBarStyle = progressBarStyleSetting(),
+        .macSidebarVibrancy = macSidebarVibrancyEnabled(),
         .useExternalTheme = (pref != nullptr) ? pref->useCustomUITheme() : false,
         .externalThemePath = (pref != nullptr) ? pref->customUIThemePath() : Path {}
     };
@@ -361,6 +377,7 @@ void QVantaThemeEngine::restoreSnapshot(const ThemeSnapshot &snapshot)
     m_autoDarkPresetSetting = snapshot.autoDarkPresetId;
     m_autoLightPresetSetting = snapshot.autoLightPresetId;
     m_progressBarStyleSetting = QVantaTheme::progressBarStyleToString(snapshot.progressBarStyle);
+    m_macSidebarVibrancySetting = snapshot.macSidebarVibrancy;
     m_themeModeSetting = QVantaTheme::themeModeToString(snapshot.mode);
 
     if (auto *pref = Preferences::instance())
@@ -664,6 +681,15 @@ QToolBar {
     padding: 4px 8px;
 }
 
+QMainWindow[qvantaMacUnifiedTitlebar="true"] QToolBar,
+QToolBar[qvantaMacUnifiedTitlebar="true"] {
+    background-color: transparent;
+    border: none;
+    border-bottom: 1px solid %2;
+    spacing: 3px;
+    padding: 2px 10px 6px 10px;
+}
+
 QToolBar::separator {
     width: 1px;
     background-color: %2;
@@ -696,6 +722,11 @@ QToolButton:disabled {
          hex(preset.activeText), hex(preset.border), hex(preset.textMuted));
 
     // Floating cards: Transfer list, Sidebar filter card, Properties card
+    const qreal vibrancyCardAlpha = (preset.category == QVantaTheme::PresetCategory::Platform)
+        ? (preset.isDark ? 0.16 : 0.24)
+        : (preset.isDark ? 0.30 : 0.42);
+    const qreal vibrancyBorderAlpha = preset.isDark ? 0.65 : 0.72;
+
     qss += uR"(
 TransferListWidget,
 PropertiesWidget,
@@ -705,7 +736,14 @@ TransferListFiltersWidget {
     border-radius: %3px;
 }
 
+TransferListFiltersWidget[qvantaMacVibrancy="true"] {
+    background-color: %10;
+    border: 1px solid %11;
+    border-radius: %3px;
+}
+
 TransferListFiltersWidget QScrollArea,
+TransferListFiltersWidget QScrollArea > QWidget,
 TransferListFiltersWidget QScrollArea > QWidget > QWidget,
 TransferListFiltersWidget QListWidget,
 TransferListFiltersWidget QTreeView {
@@ -742,7 +780,8 @@ TransferListFiltersWidget QTreeView::item:selected {
 }
 )"_s.arg(hex(preset.card), hex(preset.border), QString::number(preset.cardRadius),
          hex(preset.textSecondary), hex(preset.textPrimary), QString::number(preset.pillRadius),
-         hex(preset.hover), hex(preset.active), hex(preset.activeText));
+         hex(preset.hover), hex(preset.active), hex(preset.activeText),
+         rgbaCss(preset.card, vibrancyCardAlpha), rgbaCss(preset.border, vibrancyBorderAlpha));
 
     // Item views, tables, trees, lists, and headers
     qss += uR"(

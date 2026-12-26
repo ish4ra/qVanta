@@ -318,6 +318,8 @@ endif()
 
 if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     target_sources(qbt_gui PRIVATE
+        macosappearance.h
+        macosappearance.mm
         macosdockbadge/badger.h
         macosdockbadge/badger.mm
         macosdockbadge/badgeview.h
@@ -337,6 +339,8 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     )
     target_link_libraries(qbt_gui PRIVATE
         objc
+        "-framework AppKit"
+        "-framework QuartzCore"
         "-framework UserNotifications"
     )
 endif()

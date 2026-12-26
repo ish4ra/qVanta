@@ -176,6 +176,8 @@ private slots:
             QVERIFY(qss.contains(preset.canvas.name(QColor::HexRgb), Qt::CaseInsensitive));
             QVERIFY(qss.contains(preset.card.name(QColor::HexRgb), Qt::CaseInsensitive));
             QVERIFY(qss.contains(preset.active.name(QColor::HexRgb), Qt::CaseInsensitive));
+            QVERIFY(qss.contains(u"qvantaMacUnifiedTitlebar=\"true\""_s));
+            QVERIFY(qss.contains(u"qvantaMacVibrancy=\"true\""_s));
 
             QCOMPARE(QVantaThemeEngine::resolveThemeColor(preset, u"PiecesBar.Piece"_s), preset.piecesColor);
             QCOMPARE(QVantaThemeEngine::resolveThemeColor(preset, u"ProgressBar"_s), preset.progressFill);
@@ -322,7 +324,8 @@ private slots:
         QCOMPARE(engine->activePreset().id, u"obsidian-pine-dark"_s);
         QCOMPARE(qApp->palette().color(QPalette::Active, QPalette::Highlight), QColor(u"#16302D"_s));
 
-        // Capture snapshot & test FixedPreset + progress bar override
+        // Capture snapshot & test FixedPreset + progress bar override + macOS vibrancy toggle
+        QCOMPARE(engine->macSidebarVibrancyEnabled(), true);
         const QVantaThemeEngine::ThemeSnapshot snapshot = engine->captureSnapshot();
         engine->selectPreset(u"catppuccin-mocha"_s);
         QCOMPARE(engine->themeMode(), QVantaTheme::ThemeMode::FixedPreset);
@@ -330,6 +333,11 @@ private slots:
 
         engine->setProgressBarStyleSetting(QVantaTheme::ProgressBarStyle::ThinLine);
         QCOMPARE(engine->effectiveProgressBarStyle(), QVantaTheme::ProgressBarStyle::ThinLine);
+
+        const int spyBeforeVibrancy = changedSpy.count();
+        engine->setMacSidebarVibrancyEnabled(false);
+        QCOMPARE(engine->macSidebarVibrancyEnabled(), false);
+        QVERIFY(changedSpy.count() > spyBeforeVibrancy);
 
         // External folder theme (config.json + stylesheet.qss) live fallback
         const QString extDir = tempDir.filePath(u"ext_theme"_s);
@@ -353,11 +361,12 @@ private slots:
         engine->setThemeMode(QVantaTheme::ThemeMode::SystemNative);
         QVERIFY(qApp->styleSheet().isEmpty());
 
-        // Restore snapshot cleanly returns to Obsidian Pine Dark Auto pair
+        // Restore snapshot cleanly returns to Obsidian Pine Dark Auto pair and vibrancy enabled
         engine->restoreSnapshot(snapshot);
         QCOMPARE(engine->themeMode(), QVantaTheme::ThemeMode::AutoSystem);
         QCOMPARE(engine->activePreset().id, u"obsidian-pine-dark"_s);
         QCOMPARE(engine->progressBarStyleSetting(), QVantaTheme::ProgressBarStyle::FollowTheme);
+        QCOMPARE(engine->macSidebarVibrancyEnabled(), true);
 
         // Live Theme Gallery dialog render check (and optional PNG dump for visual inspection)
         const QString dumpDir = qEnvironmentVariable("QVANTA_VISUAL_DUMP_DIR");

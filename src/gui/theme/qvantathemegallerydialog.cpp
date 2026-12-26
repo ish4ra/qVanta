@@ -626,6 +626,18 @@ void QVantaThemeGalleryDialog::setupUi()
     });
     m_btnQuickPairs->setMenu(pairsMenu);
     autoRow->addWidget(m_btnQuickPairs);
+#ifdef Q_OS_MACOS
+    m_checkMacVibrancy = new QCheckBox(tr("Sidebar vibrancy"), controlsFrame);
+    m_checkMacVibrancy->setToolTip(tr("Enable native macOS translucent sidebar vibrancy (NSVisualEffectView)"));
+    connect(m_checkMacVibrancy, &QCheckBox::toggled, this, [this](const bool checked)
+    {
+        if (m_syncing)
+            return;
+        if (auto *engine = QVantaThemeEngine::instance())
+            engine->setMacSidebarVibrancyEnabled(checked);
+    });
+    autoRow->addWidget(m_checkMacVibrancy);
+#endif
     autoRow->addStretch();
     controlsLayout->addLayout(autoRow);
 
@@ -807,6 +819,13 @@ void QVantaThemeGalleryDialog::syncFromEngine()
 
     m_checkAutoSystem->setChecked(mode == QVantaTheme::ThemeMode::AutoSystem);
     m_btnSystemNative->setChecked(mode == QVantaTheme::ThemeMode::SystemNative);
+#ifdef Q_OS_MACOS
+    if (m_checkMacVibrancy)
+    {
+        m_checkMacVibrancy->setChecked(engine->macSidebarVibrancyEnabled());
+        m_checkMacVibrancy->setEnabled(mode != QVantaTheme::ThemeMode::External);
+    }
+#endif
 
     if (const int idx = m_comboAutoLight->findData(autoLightId); idx >= 0)
         m_comboAutoLight->setCurrentIndex(idx);

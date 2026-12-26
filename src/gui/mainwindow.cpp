@@ -111,9 +111,12 @@
 #endif
 
 #ifdef Q_OS_MACOS
+#include <QStyle>
+#include "macosappearance.h"
 #include "macosdockbadge/badger.h"
 #include "macosstatusitem/statusitem.h"
 #include "macutilities.h"
+#include "theme/qvantathemeengine.h"
 #endif
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 #include "programupdater.h"
@@ -276,8 +279,7 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
     connect(m_splitter, &QSplitter::splitterMoved, this, &MainWindow::saveSplitterSettings);
 
 #ifdef Q_OS_MACOS
-    // Increase top spacing to avoid tab overlapping
-    m_ui->centralWidgetLayout->addSpacing(8);
+    m_ui->centralWidgetLayout->setContentsMargins(8, 4, 8, 4);
 #endif
 
     m_ui->centralWidgetLayout->addWidget(m_tabs);
@@ -368,7 +370,16 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
     createKeyboardShortcuts();
 
 #ifdef Q_OS_MACOS
-    setUnifiedTitleAndToolBarOnMac(true);
+    m_macTitlebarController = std::make_unique<MacUtils::UnifiedTitlebarController>(this, [this](const int topInset)
+    {
+        if (m_macTitlebarInset == topInset)
+            return;
+        m_macTitlebarInset = topInset;
+        setContentsMargins(0, topInset, 0, 0);
+        if (m_macSidebarVibrancy)
+            m_macSidebarVibrancy->syncGeometry();
+    });
+    applyMacOSWindowChrome();
 #endif
 
     // View settings
@@ -531,6 +542,10 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
 
 MainWindow::~MainWindow()
 {
+#ifdef Q_OS_MACOS
+    m_macSidebarVibrancy.reset();
+    m_macTitlebarController.reset();
+#endif
     delete m_ui;
 }
 
@@ -826,9 +841,17 @@ void MainWindow::tabChanged([[maybe_unused]] const int newTab)
         qDebug("Changed tab to transfer list, refreshing the list");
         m_propertiesWidget->loadDynamicData();
         m_columnFilterAction->setVisible(true);
+#ifdef Q_OS_MACOS
+        if (m_macSidebarVibrancy)
+            m_macSidebarVibrancy->syncGeometry();
+#endif
         return;
     }
     m_columnFilterAction->setVisible(false);
+#ifdef Q_OS_MACOS
+    if (m_macSidebarVibrancy)
+        m_macSidebarVibrancy->syncGeometry();
+#endif
 
     if (m_tabs->currentWidget() == m_searchWidget)
     {
@@ -848,6 +871,11 @@ void MainWindow::saveSplitterSettings() const
 {
     if (!m_transferListFiltersWidget)
         return;
+
+#ifdef Q_OS_MACOS
+    if (m_macSidebarVibrancy)
+        m_macSidebarVibrancy->syncGeometry();
+#endif
 
     auto *pref = Preferences::instance();
     pref->setFiltersSidebarWidth(m_splitter->sizes()[0]);
@@ -1391,10 +1419,17 @@ void MainWindow::showFiltersSidebar(const bool show)
         m_splitter->setStretchFactor(0, 0);
         m_splitter->setStretchFactor(1, 1);
         m_splitter->setSizes({Preferences::instance()->getFiltersSidebarWidth()});
+#ifdef Q_OS_MACOS
+        m_macSidebarVibrancy = std::make_unique<MacUtils::SidebarVibrancyController>(m_transferListFiltersWidget);
+        applyMacOSSidebarVibrancy();
+#endif
     }
     else if (!show && m_transferListFiltersWidget)
     {
         saveSplitterSettings();
+#ifdef Q_OS_MACOS
+        m_macSidebarVibrancy.reset();
+#endif
         delete m_transferListFiltersWidget;
         m_transferListFiltersWidget = nullptr;
     }
@@ -1659,8 +1694,75 @@ void MainWindow::applyUIThemeIcons()
         pal.setColor(QPalette::Window, palette().color(QPalette::Mid));
         line->setPalette(pal);
     }
+
+    applyMacOSWindowChrome();
+    applyMacOSSidebarVibrancy();
 #endif
 }
+
+#ifdef Q_OS_MACOS
+void MainWindow::applyMacOSWindowChrome()
+{
+    if (!m_macTitlebarController)
+        return;
+
+    const auto *engine = QVantaThemeEngine::instance();
+    const bool builtIn = engine && engine->isBuiltInThemeActive();
+    const bool isExternal = engine && (engine->themeMode() == QVantaTheme::ThemeMode::External);
+    const bool unifiedTransparent = !isExternal;
+
+    const MacUtils::WindowAppearance appearance = builtIn
+        ? (engine->activePreset().isDark ? MacUtils::WindowAppearance::Dark : MacUtils::WindowAppearance::Light)
+        : MacUtils::WindowAppearance::System;
+    const QColor canvasColor = builtIn ? engine->activePreset().canvas : QColor {};
+
+    if (property("qvantaMacUnifiedTitlebar").toBool() != unifiedTransparent)
+    {
+        setProperty("qvantaMacUnifiedTitlebar", unifiedTransparent);
+        if (m_ui && m_ui->toolBar)
+        {
+            m_ui->toolBar->setProperty("qvantaMacUnifiedTitlebar", unifiedTransparent);
+            if (QStyle *tbStyle = m_ui->toolBar->style())
+            {
+                tbStyle->unpolish(m_ui->toolBar);
+                tbStyle->polish(m_ui->toolBar);
+            }
+            m_ui->toolBar->update();
+        }
+    }
+
+    m_macTitlebarController->applyStyle(appearance, canvasColor, unifiedTransparent);
+}
+
+void MainWindow::applyMacOSSidebarVibrancy()
+{
+    if (!m_transferListFiltersWidget || !m_macSidebarVibrancy)
+        return;
+
+    const auto *engine = QVantaThemeEngine::instance();
+    const bool builtIn = engine && engine->isBuiltInThemeActive();
+    const bool isExternal = engine && (engine->themeMode() == QVantaTheme::ThemeMode::External);
+    const bool vibrancyActive = (!isExternal) && (!engine || engine->macSidebarVibrancyEnabled());
+
+    const MacUtils::WindowAppearance appearance = builtIn
+        ? (engine->activePreset().isDark ? MacUtils::WindowAppearance::Dark : MacUtils::WindowAppearance::Light)
+        : MacUtils::WindowAppearance::System;
+    const int cornerRadius = builtIn ? engine->activePreset().cardRadius : 10;
+
+    if (m_transferListFiltersWidget->property("qvantaMacVibrancy").toBool() != vibrancyActive)
+    {
+        m_transferListFiltersWidget->setProperty("qvantaMacVibrancy", vibrancyActive);
+        if (QStyle *wStyle = m_transferListFiltersWidget->style())
+        {
+            wStyle->unpolish(m_transferListFiltersWidget);
+            wStyle->polish(m_transferListFiltersWidget);
+        }
+        m_transferListFiltersWidget->update();
+    }
+
+    m_macSidebarVibrancy->configure(vibrancyActive, appearance, cornerRadius);
+}
+#endif
 
 void MainWindow::on_actionTopToolBar_triggered()
 {

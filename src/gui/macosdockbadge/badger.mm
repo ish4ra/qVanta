@@ -40,8 +40,12 @@ namespace MacUtils
     Badger::Badger()
         : m_impl(std::make_unique<Impl>())
     {
-        m_impl->view = [[BadgeView alloc] init];
-        NSApp.dockTile.contentView = m_impl->view;
+        if (NSApp)
+        {
+            m_impl->view = [[BadgeView alloc] init];
+            NSApp.dockTile.contentView = m_impl->view;
+            [NSApp.dockTile display];
+        }
     }
 
     Badger::~Badger() = default;
@@ -49,7 +53,7 @@ namespace MacUtils
     void Badger::updateSpeed(const int64_t dlRate, const int64_t ulRate)
     {
         // only update if the badged values change
-        if ([m_impl->view setRatesWithDownload:dlRate upload:ulRate])
+        if (m_impl->view && [m_impl->view setRatesWithDownload:dlRate upload:ulRate])
             [NSApp.dockTile display];
     }
 }
