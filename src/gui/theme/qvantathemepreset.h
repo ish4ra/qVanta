@@ -64,6 +64,47 @@ namespace QVantaTheme
     };
     Q_ENUM_NS(PresetCategory)
 
+    enum class LayoutDensity
+    {
+        Compact,
+        Comfortable,
+        Spacious
+    };
+    Q_ENUM_NS(LayoutDensity)
+
+    enum class WindowsBackdrop
+    {
+        Mica,
+        MicaAlt,
+        Acrylic,
+        SolidCanvas
+    };
+    Q_ENUM_NS(WindowsBackdrop)
+
+    struct LayoutDensityMetrics
+    {
+        int transferRowMinHeight = 28;
+        int treeItemPaddingV = 3;
+        int treeItemPaddingH = 6;
+        int headerPaddingV = 6;
+        int headerPaddingH = 8;
+        int sidebarItemPaddingV = 4;
+        int sidebarItemPaddingH = 8;
+        int toolbarPaddingV = 4;
+        int toolbarPaddingH = 8;
+        int toolButtonPaddingV = 5;
+        int toolButtonPaddingH = 7;
+        int splitterHandleWidth = 6;
+        int centralMarginH = 7;
+        int centralMarginV = 3;
+    };
+
+    struct AccentSwatch
+    {
+        QString name;
+        QColor color;
+    };
+
     struct Preset
     {
         QString id;
@@ -134,9 +175,19 @@ namespace QVantaTheme
     const Preset *findPresetById(const QString &id);
     const Preset &defaultPresetForAppearance(bool isDark);
 
+    const QList<AccentSwatch> &curatedAccentSwatches();
+    Preset applyCustomAccent(const Preset &basePreset, const QColor &accentColor);
+    LayoutDensityMetrics densityMetrics(LayoutDensity density);
+
     QString themeModeToString(ThemeMode mode);
     ThemeMode themeModeFromString(const QString &value, ThemeMode fallback = ThemeMode::AutoSystem);
 
     QString progressBarStyleToString(ProgressBarStyle style);
     ProgressBarStyle progressBarStyleFromString(const QString &value, ProgressBarStyle fallback = ProgressBarStyle::FollowTheme);
+
+    QString layoutDensityToString(LayoutDensity density);
+    LayoutDensity layoutDensityFromString(const QString &value, LayoutDensity fallback = LayoutDensity::Comfortable);
+
+    QString windowsBackdropToString(WindowsBackdrop backdrop);
+    WindowsBackdrop windowsBackdropFromString(const QString &value, WindowsBackdrop fallback = WindowsBackdrop::Mica);
 }

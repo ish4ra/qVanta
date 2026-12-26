@@ -63,7 +63,7 @@ QSize TransferListDelegate::sizeHint(const QStyleOptionViewItem &option, const Q
     QSize size = QStyledItemDelegate::sizeHint(option, index);
     int minHeight = std::max(m_nameColHeight, size.height());
     if (const auto *engine = QVantaThemeEngine::instance(); engine && engine->isBuiltInThemeActive())
-        minHeight = std::max(minHeight, 28);
+        minHeight = std::max(minHeight, QVantaTheme::densityMetrics(engine->layoutDensity()).transferRowMinHeight);
 
     size.setHeight(minHeight);
     return size;

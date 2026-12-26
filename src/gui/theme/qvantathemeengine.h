@@ -51,6 +51,10 @@ public:
         QString autoDarkPresetId;
         QString autoLightPresetId;
         QVantaTheme::ProgressBarStyle progressBarStyle = QVantaTheme::ProgressBarStyle::FollowTheme;
+        QVantaTheme::LayoutDensity layoutDensity = QVantaTheme::LayoutDensity::Comfortable;
+        QVantaTheme::WindowsBackdrop windowsBackdrop = QVantaTheme::WindowsBackdrop::Mica;
+        bool customAccentEnabled = false;
+        QColor customAccentColor;
         bool macSidebarVibrancy = true;
         bool useExternalTheme = false;
         Path externalThemePath;
@@ -78,6 +82,17 @@ public:
     void setProgressBarStyleSetting(QVantaTheme::ProgressBarStyle style);
     QVantaTheme::ProgressBarStyle effectiveProgressBarStyle() const;
 
+    QVantaTheme::LayoutDensity layoutDensity() const;
+    void setLayoutDensity(QVantaTheme::LayoutDensity density);
+
+    QVantaTheme::WindowsBackdrop windowsBackdrop() const;
+    void setWindowsBackdrop(QVantaTheme::WindowsBackdrop backdrop);
+
+    bool customAccentEnabled() const;
+    QColor customAccentColor() const;
+    void setCustomAccentColor(const QColor &color);
+    void clearCustomAccent();
+
     bool macSidebarVibrancyEnabled() const;
     void setMacSidebarVibrancyEnabled(bool enabled);
 
@@ -101,7 +116,8 @@ public:
 
     // Pure builders exposed for rendering and unit testing
     static QPalette buildPalette(const QVantaTheme::Preset &preset);
-    static QString buildStyleSheet(const QVantaTheme::Preset &preset);
+    static QString buildStyleSheet(const QVantaTheme::Preset &preset,
+        QVantaTheme::LayoutDensity density = QVantaTheme::LayoutDensity::Comfortable);
     static QColor resolveThemeColor(const QVantaTheme::Preset &preset, const QString &colorId);
 
 signals:
@@ -120,9 +136,15 @@ private:
     SettingValue<QString> m_autoDarkPresetSetting;
     SettingValue<QString> m_autoLightPresetSetting;
     SettingValue<QString> m_progressBarStyleSetting;
+    SettingValue<QString> m_layoutDensitySetting;
+    SettingValue<QString> m_windowsBackdropSetting;
+    SettingValue<bool> m_customAccentEnabledSetting;
+    SettingValue<QString> m_customAccentColorSetting;
     SettingValue<bool> m_macSidebarVibrancySetting;
 
     const QVantaTheme::Preset *m_activePreset = nullptr;
+    QVantaTheme::Preset m_effectivePreset;
+    bool m_hasEffectivePreset = false;
     bool m_hasExplicitSystemDarkHint = false;
     bool m_systemDarkHint = true;
     bool m_initialPaletteIsDark = true;

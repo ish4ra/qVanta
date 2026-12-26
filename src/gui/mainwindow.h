@@ -45,6 +45,7 @@ class QSplitter;
 class QString;
 class QTabWidget;
 class QTimer;
+class QToolButton;
 
 class AboutDialog;
 class DownloadFromURLDialog;
@@ -210,6 +211,8 @@ private:
     void showFiltersSidebar(bool show);
     void applyTransferListFilter();
     void applyUIThemeIcons();
+    void setupQuickThemeSwitcher();
+    void rebuildQuickThemeSwitcherMenu();
     void refreshWindowTitle();
     void refreshTrayIconTooltip();
 
@@ -261,6 +264,8 @@ private:
     LineEdit *m_columnFilterEdit = nullptr;
     QAction *m_columnFilterAction = nullptr;
     QComboBox *m_columnFilterComboBox = nullptr;
+    QToolButton *m_themeSwitcherBtn = nullptr;
+    QMenu *m_themeSwitcherMenu = nullptr;
     // Widgets
     QAction *m_queueSeparator = nullptr;
     QAction *m_queueSeparatorMenu = nullptr;

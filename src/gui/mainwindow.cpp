@@ -39,6 +39,7 @@
 #include <QActionGroup>
 #include <QClipboard>
 #include <QCloseEvent>
+#include <QColorDialog>
 #include <QComboBox>
 #include <QDebug>
 #include <QDesktopServices>
@@ -49,6 +50,7 @@
 #include <QMessageBox>
 #include <QMetaObject>
 #include <QMimeData>
+#include <QPainter>
 #include <QProcess>
 #include <QPushButton>
 #include <QShortcut>
@@ -56,6 +58,7 @@
 #include <QStatusBar>
 #include <QString>
 #include <QTimer>
+#include <QToolButton>
 
 #ifdef Q_OS_WIN
 #include <QCryptographicHash>
@@ -95,6 +98,7 @@
 #include "speedlimitdialog.h"
 #include "statsdialog.h"
 #include "statusbar.h"
+#include "theme/qvantathemeengine.h"
 #include "theme/qvantathemegallerydialog.h"
 #include "torrentcreatordialog.h"
 #include "trackerlist/trackerlistwidget.h"
@@ -116,7 +120,6 @@
 #include "macosdockbadge/badger.h"
 #include "macosstatusitem/statusitem.h"
 #include "macutilities.h"
-#include "theme/qvantathemeengine.h"
 #endif
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 #include "programupdater.h"
@@ -243,6 +246,8 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
     auto *spacer = new QWidget(this);
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     m_ui->toolBar->insertWidget(m_columnFilterAction, spacer);
+
+    setupQuickThemeSwitcher();
 
     // Transfer List tab
     m_transferListWidget = new TransferListWidget(app, this);
@@ -1686,6 +1691,38 @@ void MainWindow::applyUIThemeIcons()
         }
     }
 
+    if (m_themeSwitcherBtn)
+    {
+        m_themeSwitcherBtn->setIcon(themeManager->getIcon(u"preferences-desktop"_s));
+        if (const auto *engine = QVantaThemeEngine::instance(); engine && engine->isBuiltInThemeActive())
+            m_themeSwitcherBtn->setToolTip(tr("Quick Theme Switcher (%1)").arg(engine->activePreset().name));
+        else
+            m_themeSwitcherBtn->setToolTip(tr("Quick Theme Switcher"));
+    }
+
+    if (m_ui && m_ui->centralWidgetLayout)
+    {
+        if (const auto *engine = QVantaThemeEngine::instance(); engine && engine->isBuiltInThemeActive())
+        {
+            const QVantaTheme::LayoutDensityMetrics metrics = QVantaTheme::densityMetrics(engine->layoutDensity());
+#ifdef Q_OS_MACOS
+            m_ui->centralWidgetLayout->setContentsMargins(metrics.centralMarginH + 1, metrics.centralMarginV + 1,
+                metrics.centralMarginH + 1, metrics.centralMarginV + 1);
+#else
+            m_ui->centralWidgetLayout->setContentsMargins(metrics.centralMarginH, metrics.centralMarginV,
+                metrics.centralMarginH, 0);
+#endif
+        }
+        else
+        {
+#ifdef Q_OS_MACOS
+            m_ui->centralWidgetLayout->setContentsMargins(8, 4, 8, 4);
+#else
+            m_ui->centralWidgetLayout->setContentsMargins(7, 3, 5, 0);
+#endif
+        }
+    }
+
 #ifdef Q_OS_MACOS
     const QList<QWidget *> sepLines = m_ui->toolBar->findChildren<QWidget *>(u"qvantaToolbarSep"_s);
     for (QWidget *line : sepLines)
@@ -1698,6 +1735,212 @@ void MainWindow::applyUIThemeIcons()
     applyMacOSWindowChrome();
     applyMacOSSidebarVibrancy();
 #endif
+}
+
+void MainWindow::setupQuickThemeSwitcher()
+{
+    m_themeSwitcherBtn = new QToolButton(this);
+    m_themeSwitcherBtn->setObjectName(u"qvantaThemeSwitcherBtn"_s);
+    m_themeSwitcherBtn->setAutoRaise(true);
+    m_themeSwitcherBtn->setPopupMode(QToolButton::InstantPopup);
+    m_themeSwitcherBtn->setText(tr("Theme"));
+    m_themeSwitcherBtn->setToolButtonStyle(Qt::ToolButtonIconOnly);
+
+    m_themeSwitcherMenu = new QMenu(m_themeSwitcherBtn);
+    connect(m_themeSwitcherMenu, &QMenu::aboutToShow, this, &MainWindow::rebuildQuickThemeSwitcherMenu);
+    m_themeSwitcherBtn->setMenu(m_themeSwitcherMenu);
+
+    if (const auto *themeManager = UIThemeManager::instance())
+        m_themeSwitcherBtn->setIcon(themeManager->getIcon(u"preferences-desktop"_s));
+
+    m_ui->toolBar->insertWidget(m_ui->actionLock, m_themeSwitcherBtn);
+}
+
+void MainWindow::rebuildQuickThemeSwitcherMenu()
+{
+    if (!m_themeSwitcherMenu)
+        return;
+
+    m_themeSwitcherMenu->clear();
+
+    auto *engine = QVantaThemeEngine::instance();
+    if (!engine)
+        return;
+
+    const auto makeSwatchIcon = [](const QColor &primary, const QColor &secondary = {}) -> QIcon
+    {
+        QPixmap pm(16, 16);
+        pm.fill(Qt::transparent);
+        QPainter painter(&pm);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        if (secondary.isValid())
+        {
+            painter.setPen(QPen(QColor(128, 128, 128, 130), 1.0));
+            painter.setBrush(primary);
+            painter.drawEllipse(QRectF(1.5, 1.5, 13.0, 13.0));
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(secondary);
+            painter.drawEllipse(QRectF(5.5, 5.5, 6.0, 6.0));
+        }
+        else
+        {
+            painter.setPen(QPen(QColor(128, 128, 128, 130), 1.0));
+            painter.setBrush(primary);
+            painter.drawEllipse(QRectF(2.0, 2.0, 12.0, 12.0));
+        }
+        return QIcon(pm);
+    };
+
+    const QVantaTheme::ThemeMode mode = engine->themeMode();
+    const QString activeId = engine->isBuiltInThemeActive() ? engine->activePreset().id : QString();
+
+    QAction *autoAction = m_themeSwitcherMenu->addAction(tr("Auto System Light / Dark"));
+    autoAction->setCheckable(true);
+    autoAction->setChecked(mode == QVantaTheme::ThemeMode::AutoSystem);
+    connect(autoAction, &QAction::triggered, this, []
+    {
+        if (auto *eng = QVantaThemeEngine::instance())
+            eng->setThemeMode(QVantaTheme::ThemeMode::AutoSystem);
+    });
+
+    m_themeSwitcherMenu->addSeparator();
+
+    QMenu *moreThemesMenu = new QMenu(tr("More Themes"), m_themeSwitcherMenu);
+    const QList<QVantaTheme::Preset> &presets = QVantaTheme::builtInPresets();
+    for (const QVantaTheme::Preset &preset : presets)
+    {
+        QMenu *targetMenu = (preset.category == QVantaTheme::PresetCategory::Reference)
+            ? m_themeSwitcherMenu : moreThemesMenu;
+        QAction *presetAction = targetMenu->addAction(makeSwatchIcon(preset.canvas, preset.accent), preset.name);
+        presetAction->setCheckable(true);
+        presetAction->setChecked((mode == QVantaTheme::ThemeMode::FixedPreset) && (activeId == preset.id));
+        const QString presetId = preset.id;
+        connect(presetAction, &QAction::triggered, this, [presetId]
+        {
+            if (auto *eng = QVantaThemeEngine::instance())
+                eng->selectPreset(presetId);
+        });
+    }
+    m_themeSwitcherMenu->addMenu(moreThemesMenu);
+
+    m_themeSwitcherMenu->addSeparator();
+
+    // Accent color quick submenu
+    QMenu *accentMenu = m_themeSwitcherMenu->addMenu(tr("Accent Color"));
+    QAction *defaultAccentAction = accentMenu->addAction(tr("Theme Default"));
+    defaultAccentAction->setCheckable(true);
+    defaultAccentAction->setChecked(!engine->customAccentEnabled());
+    connect(defaultAccentAction, &QAction::triggered, this, []
+    {
+        if (auto *eng = QVantaThemeEngine::instance())
+            eng->clearCustomAccent();
+    });
+    accentMenu->addSeparator();
+
+    const QColor currentCustomAccent = engine->customAccentEnabled() ? engine->customAccentColor() : QColor {};
+    for (const QVantaTheme::AccentSwatch &swatch : QVantaTheme::curatedAccentSwatches())
+    {
+        QAction *swatchAction = accentMenu->addAction(makeSwatchIcon(swatch.color), swatch.name);
+        swatchAction->setCheckable(true);
+        swatchAction->setChecked(currentCustomAccent.isValid() && (currentCustomAccent == swatch.color));
+        const QColor swatchColor = swatch.color;
+        connect(swatchAction, &QAction::triggered, this, [swatchColor]
+        {
+            if (auto *eng = QVantaThemeEngine::instance())
+                eng->setCustomAccentColor(swatchColor);
+        });
+    }
+    accentMenu->addSeparator();
+    QAction *customAccentAction = accentMenu->addAction(tr("Custom Color..."));
+    connect(customAccentAction, &QAction::triggered, this, [this]
+    {
+        auto *eng = QVantaThemeEngine::instance();
+        if (!eng)
+            return;
+        const QColor initial = eng->customAccentEnabled() ? eng->customAccentColor() : eng->activePreset().accent;
+        const QColor chosen = QColorDialog::getColor(initial, this, tr("Choose Accent Color"));
+        if (chosen.isValid())
+            eng->setCustomAccentColor(chosen);
+    });
+
+    // Progress bar style submenu
+    QMenu *progressMenu = m_themeSwitcherMenu->addMenu(tr("Progress Bar"));
+    const QVantaTheme::ProgressBarStyle curProgress = engine->progressBarStyleSetting();
+    const std::pair<QString, QVantaTheme::ProgressBarStyle> progressEntries[] = {
+        {tr("Theme Default"), QVantaTheme::ProgressBarStyle::FollowTheme},
+        {tr("Thin Line"), QVantaTheme::ProgressBarStyle::ThinLine},
+        {tr("Filled Pill"), QVantaTheme::ProgressBarStyle::FilledPill},
+        {tr("Classic"), QVantaTheme::ProgressBarStyle::Classic}
+    };
+    for (const auto &[label, style] : progressEntries)
+    {
+        QAction *act = progressMenu->addAction(label);
+        act->setCheckable(true);
+        act->setChecked(curProgress == style);
+        connect(act, &QAction::triggered, this, [style]
+        {
+            if (auto *eng = QVantaThemeEngine::instance())
+                eng->setProgressBarStyleSetting(style);
+        });
+    }
+
+    // Layout density submenu
+    QMenu *densityMenu = m_themeSwitcherMenu->addMenu(tr("Layout Density"));
+    const QVantaTheme::LayoutDensity curDensity = engine->layoutDensity();
+    const std::pair<QString, QVantaTheme::LayoutDensity> densityEntries[] = {
+        {tr("Compact"), QVantaTheme::LayoutDensity::Compact},
+        {tr("Comfortable"), QVantaTheme::LayoutDensity::Comfortable},
+        {tr("Spacious"), QVantaTheme::LayoutDensity::Spacious}
+    };
+    for (const auto &[label, density] : densityEntries)
+    {
+        QAction *act = densityMenu->addAction(label);
+        act->setCheckable(true);
+        act->setChecked(curDensity == density);
+        connect(act, &QAction::triggered, this, [density]
+        {
+            if (auto *eng = QVantaThemeEngine::instance())
+                eng->setLayoutDensity(density);
+        });
+    }
+
+#ifdef Q_OS_MACOS
+    QAction *vibrancyAction = m_themeSwitcherMenu->addAction(tr("Sidebar Vibrancy"));
+    vibrancyAction->setCheckable(true);
+    vibrancyAction->setChecked(engine->macSidebarVibrancyEnabled());
+    vibrancyAction->setEnabled(mode != QVantaTheme::ThemeMode::External);
+    connect(vibrancyAction, &QAction::toggled, this, [](const bool checked)
+    {
+        if (auto *eng = QVantaThemeEngine::instance())
+            eng->setMacSidebarVibrancyEnabled(checked);
+    });
+#endif
+
+#ifdef Q_OS_WIN
+    QMenu *backdropMenu = m_themeSwitcherMenu->addMenu(tr("Windows 11 Backdrop"));
+    backdropMenu->setEnabled(engine->isBuiltInThemeActive());
+    const QVantaTheme::WindowsBackdrop curBackdrop = engine->windowsBackdrop();
+    const std::pair<QString, QVantaTheme::WindowsBackdrop> backdropEntries[] = {
+        {tr("Mica"), QVantaTheme::WindowsBackdrop::Mica},
+        {tr("Mica Alt"), QVantaTheme::WindowsBackdrop::MicaAlt},
+        {tr("Acrylic"), QVantaTheme::WindowsBackdrop::Acrylic},
+        {tr("Solid Theme Canvas"), QVantaTheme::WindowsBackdrop::SolidCanvas}
+    };
+    for (const auto &[label, backdrop] : backdropEntries)
+    {
+        QAction *act = backdropMenu->addAction(label);
+        act->setCheckable(true);
+        act->setChecked(curBackdrop == backdrop);
+        connect(act, &QAction::triggered, this, [backdrop]
+        {
+            if (auto *eng = QVantaThemeEngine::instance())
+                eng->setWindowsBackdrop(backdrop);
+        });
+    }
+#endif
+
+    m_themeSwitcherMenu->addSeparator();
+    m_themeSwitcherMenu->addAction(m_ui->actionThemeGallery);
 }
 
 #ifdef Q_OS_MACOS

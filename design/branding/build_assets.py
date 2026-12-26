@@ -15,6 +15,7 @@ import shutil
 import struct
 import subprocess
 from pathlib import Path
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BRAND_DIR = REPO_ROOT / "design" / "branding"
@@ -213,7 +214,7 @@ def build_icns(png_by_size: dict[int, Path], out_icns: Path) -> None:
         (b"ic13", 256),
         (b"ic14", 512),
     ]
-    chunks = []
+    chunks: list[bytes] = []
     for ostype, px in chunk_map:
         data = png_by_size[px].read_bytes()
         chunks.append(ostype + struct.pack(">I", 8 + len(data)) + data)
@@ -224,8 +225,8 @@ def build_icns(png_by_size: dict[int, Path], out_icns: Path) -> None:
 
 def build_ico(png_by_size: dict[int, Path], out_ico: Path) -> None:
     sizes = [16, 24, 32, 48, 64, 128, 256]
-    entries = []
-    blobs = []
+    entries: list[bytes] = []
+    blobs: list[bytes] = []
     offset = 6 + 16 * len(sizes)
     for sz in sizes:
         data = png_by_size[sz].read_bytes()
@@ -708,7 +709,8 @@ def main() -> None:
         shutil.copy2(GITHUB_DIR / "readme-banner-dark.png", ART_DIR / "qvanta_readme_banner_dark.png")
         shutil.copy2(GITHUB_DIR / "readme-banner-light.png", ART_DIR / "qvanta_readme_banner_light.png")
 
-    manifest = {
+    manifest_files: dict[str, dict[str, str | int]] = {}
+    manifest: dict[str, Any] = {
         "brand": "qVanta",
         "approved_concept": "06-horizon",
         "archived_concepts": [
@@ -737,18 +739,18 @@ def main() -> None:
                 "apex": ["#94A3B8", "#64748B"],
             },
         },
-        "files": {},
+        "files": manifest_files,
     }
     for p in sorted((REPO_ROOT / "design").rglob("*")):
         if p.is_file() and p.name != "MANIFEST.json":
             rel = str(p.relative_to(REPO_ROOT))
-            manifest["files"][rel] = {
+            manifest_files[rel] = {
                 "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
                 "bytes": p.stat().st_size,
             }
 
     (BRAND_DIR / "MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    print(f"Generated {len(manifest['files'])} Horizon brand & archive assets and synced all platforms.")
+    print(f"Generated {len(manifest_files)} Horizon brand & archive assets and synced all platforms.")
 
 
 if __name__ == "__main__":

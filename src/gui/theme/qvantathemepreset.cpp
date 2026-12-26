@@ -973,4 +973,154 @@ namespace QVantaTheme
             return ProgressBarStyle::Classic;
         return fallback;
     }
+
+    const QList<AccentSwatch> &curatedAccentSwatches()
+    {
+        static const QList<AccentSwatch> swatches = {
+            {QCoreApplication::translate("QVantaTheme", "Horizon Teal"), QColor(u"#2FA396"_s)},
+            {QCoreApplication::translate("QVantaTheme", "Emerald"), QColor(u"#34D399"_s)},
+            {QCoreApplication::translate("QVantaTheme", "Ocean Blue"), QColor(u"#0A84FF"_s)},
+            {QCoreApplication::translate("QVantaTheme", "Cobalt"), QColor(u"#4D92CD"_s)},
+            {QCoreApplication::translate("QVantaTheme", "Violet"), QColor(u"#8B5CF6"_s)},
+            {QCoreApplication::translate("QVantaTheme", "Rose"), QColor(u"#F43F5E"_s)},
+            {QCoreApplication::translate("QVantaTheme", "Amber"), QColor(u"#F59E0B"_s)},
+            {QCoreApplication::translate("QVantaTheme", "Crimson"), QColor(u"#EF4444"_s)}
+        };
+        return swatches;
+    }
+
+    Preset applyCustomAccent(const Preset &basePreset, const QColor &accentColor)
+    {
+        if (!accentColor.isValid())
+            return basePreset;
+
+        const auto blend = [](const QColor &a, const QColor &b, const qreal ratio) -> QColor
+        {
+            const qreal inv = 1.0 - ratio;
+            return QColor::fromRgbF(
+                (a.redF() * inv) + (b.redF() * ratio),
+                (a.greenF() * inv) + (b.greenF() * ratio),
+                (a.blueF() * inv) + (b.blueF() * ratio),
+                1.0);
+        };
+
+        Preset result = basePreset;
+        const QColor cleanAccent = QColor::fromRgb(accentColor.red(), accentColor.green(), accentColor.blue());
+        const qreal luma = (0.2126 * cleanAccent.redF())
+            + (0.7152 * cleanAccent.greenF())
+            + (0.0722 * cleanAccent.blueF());
+
+        result.accent = cleanAccent;
+        result.accentHover = basePreset.isDark
+            ? blend(cleanAccent, QColor(u"#FFFFFF"_s), 0.14)
+            : blend(cleanAccent, QColor(u"#000000"_s), 0.12);
+        result.accentText = (luma > 0.56) ? QColor(u"#111413"_s) : QColor(u"#FFFFFF"_s);
+
+        result.active = blend(basePreset.card, cleanAccent, basePreset.isDark ? 0.24 : 0.18);
+        result.activeText = basePreset.isDark ? QColor(u"#FFFFFF"_s) : QColor(u"#111413"_s);
+        result.progressFill = cleanAccent;
+        result.progressComplete = blend(cleanAccent, basePreset.progressComplete, 0.35);
+        result.piecesColor = cleanAccent;
+        result.iconActive = cleanAccent;
+
+        return result;
+    }
+
+    LayoutDensityMetrics densityMetrics(const LayoutDensity density)
+    {
+        switch (density)
+        {
+        case LayoutDensity::Compact:
+            return LayoutDensityMetrics {
+                .transferRowMinHeight = 23,
+                .treeItemPaddingV = 1,
+                .treeItemPaddingH = 5,
+                .headerPaddingV = 4,
+                .headerPaddingH = 6,
+                .sidebarItemPaddingV = 2,
+                .sidebarItemPaddingH = 6,
+                .toolbarPaddingV = 2,
+                .toolbarPaddingH = 6,
+                .toolButtonPaddingV = 3,
+                .toolButtonPaddingH = 5,
+                .splitterHandleWidth = 4,
+                .centralMarginH = 4,
+                .centralMarginV = 2
+            };
+        case LayoutDensity::Spacious:
+            return LayoutDensityMetrics {
+                .transferRowMinHeight = 34,
+                .treeItemPaddingV = 5,
+                .treeItemPaddingH = 8,
+                .headerPaddingV = 8,
+                .headerPaddingH = 10,
+                .sidebarItemPaddingV = 6,
+                .sidebarItemPaddingH = 10,
+                .toolbarPaddingV = 6,
+                .toolbarPaddingH = 10,
+                .toolButtonPaddingV = 7,
+                .toolButtonPaddingH = 9,
+                .splitterHandleWidth = 8,
+                .centralMarginH = 10,
+                .centralMarginV = 5
+            };
+        case LayoutDensity::Comfortable:
+        default:
+            return LayoutDensityMetrics {};
+        }
+    }
+
+    QString layoutDensityToString(const LayoutDensity density)
+    {
+        switch (density)
+        {
+        case LayoutDensity::Compact:
+            return u"compact"_s;
+        case LayoutDensity::Spacious:
+            return u"spacious"_s;
+        case LayoutDensity::Comfortable:
+        default:
+            return u"comfortable"_s;
+        }
+    }
+
+    LayoutDensity layoutDensityFromString(const QString &value, const LayoutDensity fallback)
+    {
+        if (value.compare(u"compact"_s, Qt::CaseInsensitive) == 0)
+            return LayoutDensity::Compact;
+        if (value.compare(u"comfortable"_s, Qt::CaseInsensitive) == 0)
+            return LayoutDensity::Comfortable;
+        if (value.compare(u"spacious"_s, Qt::CaseInsensitive) == 0)
+            return LayoutDensity::Spacious;
+        return fallback;
+    }
+
+    QString windowsBackdropToString(const WindowsBackdrop backdrop)
+    {
+        switch (backdrop)
+        {
+        case WindowsBackdrop::Mica:
+            return u"mica"_s;
+        case WindowsBackdrop::MicaAlt:
+            return u"mica-alt"_s;
+        case WindowsBackdrop::Acrylic:
+            return u"acrylic"_s;
+        case WindowsBackdrop::SolidCanvas:
+            return u"solid"_s;
+        }
+        return u"mica"_s;
+    }
+
+    WindowsBackdrop windowsBackdropFromString(const QString &value, const WindowsBackdrop fallback)
+    {
+        if (value.compare(u"mica"_s, Qt::CaseInsensitive) == 0)
+            return WindowsBackdrop::Mica;
+        if (value.compare(u"mica-alt"_s, Qt::CaseInsensitive) == 0)
+            return WindowsBackdrop::MicaAlt;
+        if (value.compare(u"acrylic"_s, Qt::CaseInsensitive) == 0)
+            return WindowsBackdrop::Acrylic;
+        if (value.compare(u"solid"_s, Qt::CaseInsensitive) == 0)
+            return WindowsBackdrop::SolidCanvas;
+        return fallback;
+    }
 }

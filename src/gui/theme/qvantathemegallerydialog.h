@@ -116,9 +116,17 @@ private:
 #ifdef Q_OS_MACOS
     QCheckBox *m_checkMacVibrancy = nullptr;
 #endif
+#ifdef Q_OS_WIN
+    QComboBox *m_comboWinBackdrop = nullptr;
+#endif
 
     QButtonGroup *m_progressGroup = nullptr;
+    QButtonGroup *m_densityGroup = nullptr;
     QButtonGroup *m_filterGroup = nullptr;
+
+    QPushButton *m_btnDefaultAccent = nullptr;
+    QPushButton *m_btnCustomAccent = nullptr;
+    QList<QPushButton *> m_accentSwatchButtons;
 
     QPushButton *m_btnExternalTheme = nullptr;
     QPushButton *m_btnSystemNative = nullptr;

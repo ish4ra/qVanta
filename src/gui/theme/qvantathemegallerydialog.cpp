@@ -32,6 +32,7 @@
 
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QColorDialog>
 #include <QComboBox>
 #include <QContextMenuEvent>
 #include <QDir>
@@ -638,6 +639,23 @@ void QVantaThemeGalleryDialog::setupUi()
     });
     autoRow->addWidget(m_checkMacVibrancy);
 #endif
+#ifdef Q_OS_WIN
+    autoRow->addWidget(new QLabel(tr("Backdrop:"), controlsFrame));
+    m_comboWinBackdrop = new QComboBox(controlsFrame);
+    m_comboWinBackdrop->setToolTip(tr("Windows 11 DWM titlebar and frame backdrop material"));
+    m_comboWinBackdrop->addItem(tr("Mica"), QVariant::fromValue(QVantaTheme::WindowsBackdrop::Mica));
+    m_comboWinBackdrop->addItem(tr("Mica Alt"), QVariant::fromValue(QVantaTheme::WindowsBackdrop::MicaAlt));
+    m_comboWinBackdrop->addItem(tr("Acrylic"), QVariant::fromValue(QVantaTheme::WindowsBackdrop::Acrylic));
+    m_comboWinBackdrop->addItem(tr("Solid Canvas"), QVariant::fromValue(QVantaTheme::WindowsBackdrop::SolidCanvas));
+    connect(m_comboWinBackdrop, &QComboBox::currentIndexChanged, this, [this]
+    {
+        if (m_syncing)
+            return;
+        if (auto *engine = QVantaThemeEngine::instance())
+            engine->setWindowsBackdrop(m_comboWinBackdrop->currentData().value<QVantaTheme::WindowsBackdrop>());
+    });
+    autoRow->addWidget(m_comboWinBackdrop);
+#endif
     autoRow->addStretch();
     controlsLayout->addLayout(autoRow);
 
@@ -700,6 +718,85 @@ void QVantaThemeGalleryDialog::setupUi()
     });
 
     controlsLayout->addLayout(secondRow);
+
+    // Row 3: Layout density & custom accent override
+    auto *thirdRow = new QHBoxLayout;
+    thirdRow->setSpacing(6);
+
+    thirdRow->addWidget(new QLabel(tr("Density:"), controlsFrame));
+    m_densityGroup = new QButtonGroup(this);
+    m_densityGroup->setExclusive(true);
+
+    const std::pair<QString, QVantaTheme::LayoutDensity> densityButtons[] = {
+        {tr("Compact"), QVantaTheme::LayoutDensity::Compact},
+        {tr("Comfortable"), QVantaTheme::LayoutDensity::Comfortable},
+        {tr("Spacious"), QVantaTheme::LayoutDensity::Spacious}
+    };
+    for (const auto &[label, density] : densityButtons)
+    {
+        auto *btn = new QPushButton(label, controlsFrame);
+        btn->setCheckable(true);
+        m_densityGroup->addButton(btn, static_cast<int>(density));
+        thirdRow->addWidget(btn);
+    }
+    connect(m_densityGroup, &QButtonGroup::idClicked, this, [this](const int id)
+    {
+        if (m_syncing)
+            return;
+        if (auto *engine = QVantaThemeEngine::instance())
+            engine->setLayoutDensity(static_cast<QVantaTheme::LayoutDensity>(id));
+    });
+
+    thirdRow->addSpacing(12);
+    thirdRow->addWidget(new QLabel(tr("Accent:"), controlsFrame));
+
+    m_btnDefaultAccent = new QPushButton(tr("Theme"), controlsFrame);
+    m_btnDefaultAccent->setCheckable(true);
+    m_btnDefaultAccent->setToolTip(tr("Use the active theme preset's native accent color"));
+    connect(m_btnDefaultAccent, &QPushButton::clicked, this, []
+    {
+        if (auto *engine = QVantaThemeEngine::instance())
+            engine->clearCustomAccent();
+    });
+    thirdRow->addWidget(m_btnDefaultAccent);
+
+    for (const QVantaTheme::AccentSwatch &swatch : QVantaTheme::curatedAccentSwatches())
+    {
+        auto *swatchBtn = new QPushButton(controlsFrame);
+        swatchBtn->setCheckable(true);
+        swatchBtn->setFixedSize(22, 22);
+        swatchBtn->setCursor(Qt::PointingHandCursor);
+        swatchBtn->setToolTip(u"%1 (%2)"_s.arg(swatch.name, swatch.color.name(QColor::HexRgb).toUpper()));
+        swatchBtn->setProperty("qvantaSwatchHex", swatch.color.name(QColor::HexRgb));
+        const QColor swatchColor = swatch.color;
+        connect(swatchBtn, &QPushButton::clicked, this, [swatchColor]
+        {
+            if (auto *engine = QVantaThemeEngine::instance())
+                engine->setCustomAccentColor(swatchColor);
+        });
+        thirdRow->addWidget(swatchBtn);
+        m_accentSwatchButtons.append(swatchBtn);
+    }
+
+    m_btnCustomAccent = new QPushButton(tr("Custom..."), controlsFrame);
+    m_btnCustomAccent->setCheckable(true);
+    m_btnCustomAccent->setToolTip(tr("Pick any custom accent color override"));
+    connect(m_btnCustomAccent, &QPushButton::clicked, this, [this]
+    {
+        auto *engine = QVantaThemeEngine::instance();
+        if (!engine)
+            return;
+        const QColor initial = engine->customAccentEnabled() ? engine->customAccentColor() : engine->activePreset().accent;
+        const QColor chosen = QColorDialog::getColor(initial, this, tr("Choose Custom Accent Color"));
+        if (chosen.isValid())
+            engine->setCustomAccentColor(chosen);
+        else
+            syncFromEngine();
+    });
+    thirdRow->addWidget(m_btnCustomAccent);
+    thirdRow->addStretch();
+
+    controlsLayout->addLayout(thirdRow);
     rootLayout->addWidget(controlsFrame);
 
     // Scrollable card grid
@@ -826,6 +923,14 @@ void QVantaThemeGalleryDialog::syncFromEngine()
         m_checkMacVibrancy->setEnabled(mode != QVantaTheme::ThemeMode::External);
     }
 #endif
+#ifdef Q_OS_WIN
+    if (m_comboWinBackdrop)
+    {
+        if (const int idx = m_comboWinBackdrop->findData(QVariant::fromValue(engine->windowsBackdrop())); idx >= 0)
+            m_comboWinBackdrop->setCurrentIndex(idx);
+        m_comboWinBackdrop->setEnabled(engine->isBuiltInThemeActive());
+    }
+#endif
 
     if (const int idx = m_comboAutoLight->findData(autoLightId); idx >= 0)
         m_comboAutoLight->setCurrentIndex(idx);
@@ -834,6 +939,41 @@ void QVantaThemeGalleryDialog::syncFromEngine()
 
     if (auto *progressBtn = m_progressGroup->button(static_cast<int>(progressSetting)))
         progressBtn->setChecked(true);
+
+    if (m_densityGroup)
+    {
+        if (auto *densityBtn = m_densityGroup->button(static_cast<int>(engine->layoutDensity())))
+            densityBtn->setChecked(true);
+    }
+
+    const bool hasCustomAccent = engine->customAccentEnabled();
+    const QColor customAccent = hasCustomAccent ? engine->customAccentColor() : QColor {};
+    const QString ringColor = engine->activePreset().textPrimary.name(QColor::HexRgb);
+    const QString idleBorder = engine->activePreset().border.name(QColor::HexRgb);
+    bool matchedSwatch = false;
+
+    if (m_btnDefaultAccent)
+        m_btnDefaultAccent->setChecked(!hasCustomAccent);
+
+    for (QPushButton *swatchBtn : m_accentSwatchButtons)
+    {
+        const QString hexStr = swatchBtn->property("qvantaSwatchHex").toString();
+        const bool selected = hasCustomAccent && (customAccent.name(QColor::HexRgb).compare(hexStr, Qt::CaseInsensitive) == 0);
+        if (selected)
+            matchedSwatch = true;
+        swatchBtn->setChecked(selected);
+        swatchBtn->setStyleSheet(u"QPushButton { background-color: %1; border: %2px solid %3; border-radius: 11px; padding: 0px; min-height: 0px; }"_s
+            .arg(hexStr, selected ? u"2"_s : u"1"_s, selected ? ringColor : idleBorder));
+    }
+
+    if (m_btnCustomAccent)
+    {
+        m_btnCustomAccent->setChecked(hasCustomAccent && !matchedSwatch);
+        if (hasCustomAccent && !matchedSwatch)
+            m_btnCustomAccent->setText(customAccent.name(QColor::HexRgb).toUpper());
+        else
+            m_btnCustomAccent->setText(tr("Custom..."));
+    }
 
     for (QVantaThemeCardWidget *card : m_cards)
     {
