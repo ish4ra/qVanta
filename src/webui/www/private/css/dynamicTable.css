@@ -5,16 +5,16 @@
 
 **************************************************************/
 .altRowColors tbody tr:nth-child(odd of :not(.invisible)) {
-    background-color: var(--color-background-default);
+    background-color: var(--color-row-alt);
 }
 
 #transferList .dynamicTable td {
-    padding: 2px;
+    padding: 5px 6px;
 }
 
 :root.compact .dynamicTable td {
-    padding-bottom: 4px;
-    padding-top: 4px;
+    padding-bottom: 3px;
+    padding-top: 3px;
 }
 
 :root.compact #torrentFilesTableDiv .dynamicTable td,
@@ -102,14 +102,18 @@
 
 .dynamicTable {
     border-spacing: 0;
+    font-variant-numeric: tabular-nums;
     padding: 0;
     table-layout: fixed;
     width: 1%;
 }
 
 .dynamicTable th {
-    border-right: 1px solid var(--color-border-default);
-    padding: 4px 2px;
+    border-right: 1px solid var(--color-border-subtle);
+    color: var(--color-text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px;
     white-space: nowrap;
 }
 
@@ -122,7 +126,7 @@
 }
 
 .dynamicTable td {
-    padding: 4px 2px;
+    padding: 5px 6px;
     white-space: nowrap;
 }
 
@@ -135,9 +139,10 @@
 
 .dynamicTable th.sorted {
     background-image: url("../images/go-up.svg");
-    background-position: right 3px center;
+    background-position: right 4px center;
     background-repeat: no-repeat;
     background-size: 12px;
+    color: var(--color-text-default);
 }
 
 .dynamicTable th.sorted.reverse {
@@ -164,7 +169,7 @@ div:has(> div.dynamicTableDiv):not(.invisible) {
 
 /* opaque background on the header table so body rows don't show through when scrolling under it */
 .dynamicTableFixedHeaderDiv table {
-    background-color: var(--color-background-primary);
+    background-color: var(--color-background-default);
 }
 
 #propertiesPanel .dynamicTableFixedHeaderDiv,

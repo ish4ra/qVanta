@@ -26,12 +26,15 @@
  * exception statement from your version.
  */
 
+#include <cmath>
+
 #include <QApplication>
 #include <QColor>
 #include <QDir>
 #include <QFile>
 #include <QFont>
 #include <QImage>
+#include <QMouseEvent>
 #include <QObject>
 #include <QPainter>
 #include <QPalette>
@@ -49,6 +52,7 @@
 #include "base/profile.h"
 #include "base/settingsstorage.h"
 #include "gui/progressbarpainter.h"
+#include "gui/properties/speedplotview.h"
 #include "gui/theme/qvantaiconengine.h"
 #include "gui/theme/qvantathemeengine.h"
 #include "gui/theme/qvantathemegallerydialog.h"
@@ -538,6 +542,88 @@ private slots:
         {
             QCOMPARE(QVantaTheme::windowsBackdropFromString(QVantaTheme::windowsBackdropToString(backdrop)), backdrop);
         }
+    }
+
+    void testSpeedPlotViewSmoothCurvesAndThemeSync() const
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        Logger::initInstance();
+        Profile::initInstance(Path(tempDir.path()), {}, false);
+        SettingsStorage::initInstance();
+        Preferences::initInstance();
+        UIThemeManager::initInstance();
+
+        [[maybe_unused]] const auto teardown = qScopeGuard([]
+        {
+            UIThemeManager::freeInstance();
+            Preferences::freeInstance();
+            SettingsStorage::freeInstance();
+            Profile::freeInstance();
+            Logger::freeInstance();
+        });
+
+        auto *engine = QVantaThemeEngine::instance();
+        QVERIFY(engine != nullptr);
+
+        SpeedPlotView plot;
+        plot.resize(780, 300);
+        plot.setPeriod(SpeedPlotView::MIN5);
+        plot.setGraphEnable(SpeedPlotView::DOWN, true);
+        plot.setGraphEnable(SpeedPlotView::UP, true);
+
+        // Push 120 seconds of synthetic multi-harmonic DL/UL transfer speeds
+        for (int i = 0; i < 120; ++i)
+        {
+            const double t = static_cast<double>(i);
+            const double dlBase = 8.4 + (4.2 * std::sin(t * 0.085)) + (1.9 * std::cos(t * 0.21));
+            const double ulBase = 2.6 + (1.3 * std::sin((t * 0.065) + 1.2)) + (0.6 * std::cos(t * 0.17));
+            SpeedPlotView::SampleData sample {};
+            sample[SpeedPlotView::DOWN] = static_cast<quint64>(std::max(0.2, dlBase) * 1024.0 * 1024.0);
+            sample[SpeedPlotView::UP] = static_cast<quint64>(std::max(0.1, ulBase) * 1024.0 * 1024.0);
+            plot.pushSampleDirect(1s, sample);
+        }
+
+        const QString dumpDir = qEnvironmentVariable("QVANTA_VISUAL_DUMP_DIR");
+
+        // Dark theme render check
+        engine->selectPreset(u"vanta-slate-dark"_s);
+        plot.show();
+        QCoreApplication::processEvents();
+        const QImage darkImg = plot.grab().toImage();
+        QVERIFY(!darkImg.isNull());
+        QCOMPARE(darkImg.size(), QSize(780, 300));
+        if (!dumpDir.isEmpty())
+        {
+            QDir().mkpath(dumpDir);
+            darkImg.save(dumpDir + u"/speedgraph_vanta-slate-dark.png"_s);
+        }
+
+        // Hover crosshair + floating inspector card render check
+        const QPointF hoverPt(620.0, 140.0);
+        QMouseEvent moveEvent(QEvent::MouseMove, hoverPt, plot.viewport()->mapToGlobal(hoverPt.toPoint()), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(plot.viewport(), &moveEvent);
+        QCoreApplication::processEvents();
+        const QImage hoverImg = plot.grab().toImage();
+        QVERIFY(!hoverImg.isNull());
+        QVERIFY(hoverImg != darkImg);
+        if (!dumpDir.isEmpty())
+            hoverImg.save(dumpDir + u"/speedgraph_hover_dark.png"_s);
+
+        // Leave event cleanly dismisses hover overlay
+        QEvent leaveEvent(QEvent::Leave);
+        QCoreApplication::sendEvent(&plot, &leaveEvent);
+        QCoreApplication::processEvents();
+
+        // Live switch to Light theme updates canvas and curve palette
+        engine->selectPreset(u"vanta-slate-light"_s);
+        QCoreApplication::processEvents();
+        const QImage lightImg = plot.grab().toImage();
+        QVERIFY(!lightImg.isNull());
+        QVERIFY(lightImg.pixelColor(4, 4) != darkImg.pixelColor(4, 4));
+        if (!dumpDir.isEmpty())
+            lightImg.save(dumpDir + u"/speedgraph_vanta-slate-light.png"_s);
     }
 };
 

@@ -1,5 +1,6 @@
 /*
  * Bittorrent Client using Qt and libtorrent.
+ * Copyright (C) 2026  Ishara Lakshan <ishara@tuta.io>
  * Copyright (C) 2021 Prince Gupta <guptaprince8832@gmail.com>
  * Copyright (C) 2015 Anton Lashkov <lenton_91@mail.ru>
  *
@@ -21,8 +22,8 @@
  * link this program with the OpenSSL project's "OpenSSL" library (or with
  * modified versions of it that use the same license as the "OpenSSL" library),
  * and distribute the linked executables. You must obey the GNU General Public
- * License in all respects for all of the code used other than "OpenSSL".  If you
- * modify file(s), you may extend this exception to your version of the file(s),
+ * License in all respects for all of the code used other than "OpenSSL".  If
+ * you modify file(s), you may extend this exception to your version of the file(s),
  * but you are not obligated to do so. If you do not wish to do so, delete this
  * exception statement from your version.
  */
@@ -39,7 +40,10 @@
 #include <QElapsedTimer>
 #include <QGraphicsView>
 #include <QMap>
+#include <QPointF>
 
+class QEvent;
+class QMouseEvent;
 class QPen;
 
 using std::chrono::milliseconds;
@@ -86,9 +90,12 @@ public:
     void setPeriod(TimePeriod period);
 
     void pushPoint(const SampleData &point);
+    void pushSampleDirect(milliseconds duration, const SampleData &point);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void leaveEvent(QEvent *event) override;
 
 private:
     struct Sample
@@ -105,6 +112,7 @@ private:
         Averager(milliseconds duration, milliseconds resolution);
 
         bool push(const SampleData &sampleData); // returns true if there is new data to display
+        void pushDirect(milliseconds elapsed, const SampleData &sampleData);
 
         const DataCircularBuffer &data() const;
 
@@ -128,6 +136,7 @@ private:
         bool enable;
     };
 
+    void applyThemeColors();
     quint64 maxYValue() const;
     const DataCircularBuffer &currentData() const;
 
@@ -139,5 +148,7 @@ private:
     Averager *m_currentAverager {&m_averager5Min};
 
     QMap<GraphID, GraphProperties> m_properties;
-    milliseconds m_currentMaxDuration {0};
+    milliseconds m_currentMaxDuration {5min};
+    bool m_isHovered = false;
+    QPointF m_hoverPos;
 };

@@ -1,10 +1,15 @@
-name: Publish to WinGet
+name: Publish to WinGet (Legacy Upstream)
+
 on:
-  release:
-    types: [released]
+  workflow_dispatch:
+
+permissions: {}
+
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Get version
         id: get-version

@@ -75,6 +75,8 @@ window.qBittorrent.PiecesBar ??= (() => {
             this.shadowRoot.host.style.display = "block";
             this.shadowRoot.host.style.height = `${this._styles.height}px`;
             this.shadowRoot.host.style.border = `${this._styles.borderSize}px solid ${this._styles.borderColor}`;
+            this.shadowRoot.host.style.borderRadius = "4px";
+            this.shadowRoot.host.style.overflow = "hidden";
             this.shadowRoot.append(this._canvasEl);
 
             this.#resizeObserver = new ResizeObserver(window.qBittorrent.Misc.createDebounceHandler(100, () => {
@@ -169,8 +171,8 @@ window.qBittorrent.PiecesBar ??= (() => {
 
         constructor(pieces = [], styles = {}) {
             super({
-                downloadingColor: "hsl(110deg 94% 27%)",
-                haveColor: "hsl(210deg 55% 55%)",
+                downloadingColor: "hsl(169deg 56% 45%)",
+                haveColor: "hsl(174deg 58% 36%)",
                 ...styles
             });
             this.#pieces = Array.isArray(pieces) ? pieces : [];
