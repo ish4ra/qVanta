@@ -41,6 +41,15 @@ on:
         required: false
         default: ""
         type: string
+      macos_runner:
+        description: "GitHub-hosted Apple Silicon (arm64) runner pool for macOS builds"
+        required: false
+        default: "macos-15"
+        type: choice
+        options:
+          - macos-15
+          - macos-26
+          - xcode-27
 
 permissions: {}
 
@@ -60,6 +69,7 @@ jobs:
       should_publish: ${{ steps.meta.outputs.should_publish }}
       is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
       reuse_run_id: ${{ steps.meta.outputs.reuse_run_id }}
+      macos_runner: ${{ steps.meta.outputs.macos_runner }}
     steps:
       - name: Compute release metadata
         id: meta
@@ -71,6 +81,7 @@ jobs:
           INPUT_PUBLISH: ${{ inputs.publish_release }}
           INPUT_PRERELEASE: ${{ inputs.prerelease }}
           INPUT_REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+          INPUT_MACOS_RUNNER: ${{ inputs.macos_runner }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "push" ]; then
@@ -102,17 +113,27 @@ jobs:
             is_prerelease="true"
           fi
 
+          case "${INPUT_MACOS_RUNNER:-macos-15}" in
+            macos-15|macos-26|xcode-27)
+              macos_runner="${INPUT_MACOS_RUNNER:-macos-15}"
+              ;;
+            *)
+              macos_runner="macos-15"
+              ;;
+          esac
+
           echo "release_tag=${release_tag}" >> "$GITHUB_OUTPUT"
           echo "version_label=${version_label}" >> "$GITHUB_OUTPUT"
           echo "should_publish=${should_publish}" >> "$GITHUB_OUTPUT"
           echo "is_prerelease=${is_prerelease}" >> "$GITHUB_OUTPUT"
           echo "reuse_run_id=${reuse_run_id}" >> "$GITHUB_OUTPUT"
+          echo "macos_runner=${macos_runner}" >> "$GITHUB_OUTPUT"
 
   macos-arm64:
     name: Build macOS Apple Silicon (arm64)
     needs: resolve-metadata
     if: inputs.skip_macos != true
-    runs-on: macos-15
+    runs-on: ${{ needs.resolve-metadata.outputs.macos_runner }}
     permissions:
       contents: read
     env:
