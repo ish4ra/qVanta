@@ -19,6 +19,7 @@
     <link rel="stylesheet" type="text/css" href="css/Layout.css?v=${CACHEID}">
     <link rel="stylesheet" type="text/css" href="css/Window.css?v=${CACHEID}">
     <link rel="stylesheet" type="text/css" href="css/Tabs.css?v=${CACHEID}">
+    <link rel="stylesheet" type="text/css" href="css/qvanta-webui.css?v=${CACHEID}">
     <noscript>
         <link rel="stylesheet" type="text/css" href="css/noscript.css?v=${CACHEID}">
     </noscript>
@@ -31,6 +32,7 @@
     <script defer src="scripts/localpreferences.js?v=${CACHEID}"></script>
     <script defer src="scripts/client-data.js?v=${CACHEID}"></script>
     <script defer src="scripts/color-scheme.js?v=${CACHEID}"></script>
+    <script defer src="scripts/qvanta-webui.js?v=${CACHEID}"></script>
     <script defer src="scripts/mocha-init.js?locale=${LANG}&v=${CACHEID}"></script>
     <script defer src="scripts/lib/clipboard-copy.js"></script>
     <script defer src="scripts/filesystem.js?v=${CACHEID}"></script>
@@ -116,8 +118,10 @@
                         <a class="returnFalse">QBT_TR(Help)QBT_TR[CONTEXT=MainWindow]</a>
                         <ul>
                             <li><a id="docsLink" target="_blank" href="https://wiki.qbittorrent.org/"><img class="MyMenuIcon" src="images/help-contents.svg" alt="QBT_TR(Documentation)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR(Documentation)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li class="divider"><a id="bugLink" target="_blank" href="https://www.qbittorrent.org/donate"><img class="MyMenuIcon" src="images/wallet-open.svg" alt="QBT_TR(Donate!)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR(Donate!)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li><a id="aboutLink"><img class="MyMenuIcon" src="images/help-about.svg" alt="QBT_TR(About)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR(About)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li class="divider"><a id="bugLink" target="_blank" rel="noopener noreferrer" href="https://github.com/sponsors/ish4ra"><img class="MyMenuIcon" src="images/wallet-open.svg" alt="Support qVanta (GitHub Sponsors)" width="16" height="16">Support qVanta (GitHub Sponsors)</a></li>
+                            <li><a id="kofiLink" target="_blank" rel="noopener noreferrer" href="https://ko-fi.com/ish4ra"><img class="MyMenuIcon" src="images/wallet-open.svg" alt="Support qVanta (Ko-fi)" width="16" height="16">Support qVanta (Ko-fi)</a></li>
+                            <li><a id="patreonLink" target="_blank" rel="noopener noreferrer" href="https://www.patreon.com/c/ish4ra"><img class="MyMenuIcon" src="images/wallet-open.svg" alt="Support qVanta (Patreon)" width="16" height="16">Support qVanta (Patreon)</a></li>
+                            <li class="divider"><a id="aboutLink"><img class="MyMenuIcon" src="images/help-about.svg" alt="QBT_TR(About)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR(About)QBT_TR[CONTEXT=MainWindow]</a></li>
                         </ul>
                     </li>
                 </ul>
@@ -169,6 +173,10 @@
                         <option value="save_path">QBT_TR(Save Path)QBT_TR[CONTEXT=MainWindow]</option>
                         <option value="infohash_v1">QBT_TR(Info Hash v1)QBT_TR[CONTEXT=MainWindow]</option>
                         <option value="infohash_v2">QBT_TR(Info Hash v2)QBT_TR[CONTEXT=MainWindow]</option>
+                    </select>
+                    <button type="button" id="qvantaCmdBtn" title="Quick Command Palette (Ctrl+K)">Ctrl+K</button>
+                    <select id="qvantaThemeSelect" aria-label="qVanta Theme">
+                        <option value="auto" selected>Auto System Light / Dark</option>
                     </select>
                 </div>
             </div>

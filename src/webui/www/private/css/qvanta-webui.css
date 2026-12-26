@@ -1,0 +1,423 @@
+/* qVanta WebUI 15-Theme Engine & Quick Command Palette */
+
+:root[data-qvanta-theme="vanta-slate-dark"] {
+    --color-accent-blue: hsl(169deg 49% 54%);
+    --color-text-blue: hsl(169deg 49% 58%);
+    --color-text-default: hsl(0deg 0% 93%);
+    --color-text-muted: hsl(240deg 5% 65%);
+    --color-background-primary: hsl(0deg 0% 7%);
+    --color-background-default: hsl(0deg 0% 10%);
+    --color-background-popup: hsl(0deg 0% 12%);
+    --color-background-blue: hsl(174deg 58% 30%);
+    --color-background-hover: hsl(174deg 48% 36%);
+    --color-row-alt: hsl(0deg 0% 11%);
+    --color-border-subtle: hsl(0deg 0% 15%);
+    --color-border-default: hsl(0deg 0% 19%);
+    --color-border-blue: hsl(169deg 49% 54%);
+}
+
+:root[data-qvanta-theme="vanta-slate-light"] {
+    --color-accent-blue: hsl(174deg 58% 29%);
+    --color-text-blue: hsl(174deg 60% 23%);
+    --color-text-default: hsl(220deg 5% 12%);
+    --color-text-muted: hsl(220deg 4% 40%);
+    --color-background-primary: hsl(40deg 33% 98%);
+    --color-background-default: hsl(48deg 11% 91%);
+    --color-background-popup: hsl(0deg 0% 100%);
+    --color-background-blue: hsl(174deg 58% 29%);
+    --color-background-hover: hsl(174deg 50% 35%);
+    --color-row-alt: hsl(45deg 18% 95%);
+    --color-border-subtle: hsl(47deg 12% 88%);
+    --color-border-default: hsl(47deg 12% 82%);
+    --color-border-blue: hsl(174deg 58% 29%);
+}
+
+:root[data-qvanta-theme="obsidian-pine-dark"] {
+    --color-accent-blue: hsl(208deg 56% 55%);
+    --color-text-blue: hsl(208deg 65% 66%);
+    --color-text-default: hsl(156deg 14% 92%);
+    --color-text-muted: hsl(158deg 9% 62%);
+    --color-background-primary: hsl(163deg 18% 8%);
+    --color-background-default: hsl(163deg 18% 11%);
+    --color-background-popup: hsl(163deg 17% 14%);
+    --color-background-blue: hsl(208deg 56% 42%);
+    --color-background-hover: hsl(208deg 56% 48%);
+    --color-row-alt: hsl(163deg 17% 12%);
+    --color-border-subtle: hsl(163deg 15% 16%);
+    --color-border-default: hsl(163deg 14% 21%);
+    --color-border-blue: hsl(208deg 56% 55%);
+}
+
+:root[data-qvanta-theme="warm-parchment-light"] {
+    --color-accent-blue: hsl(208deg 60% 42%);
+    --color-text-blue: hsl(208deg 64% 36%);
+    --color-text-default: hsl(30deg 10% 16%);
+    --color-text-muted: hsl(30deg 7% 44%);
+    --color-background-primary: hsl(39deg 28% 95%);
+    --color-background-default: hsl(38deg 22% 90%);
+    --color-background-popup: hsl(40deg 33% 98%);
+    --color-background-blue: hsl(208deg 60% 42%);
+    --color-background-hover: hsl(208deg 55% 48%);
+    --color-row-alt: hsl(38deg 24% 92%);
+    --color-border-subtle: hsl(38deg 18% 85%);
+    --color-border-default: hsl(38deg 16% 79%);
+    --color-border-blue: hsl(208deg 60% 42%);
+}
+
+:root[data-qvanta-theme="vanta-oled"] {
+    --color-accent-blue: hsl(160deg 72% 48%);
+    --color-text-blue: hsl(160deg 72% 55%);
+    --color-text-default: hsl(0deg 0% 96%);
+    --color-text-muted: hsl(0deg 0% 60%);
+    --color-background-primary: hsl(0deg 0% 0%);
+    --color-background-default: hsl(0deg 0% 4%);
+    --color-background-popup: hsl(0deg 0% 7%);
+    --color-background-blue: hsl(160deg 66% 32%);
+    --color-background-hover: hsl(160deg 62% 38%);
+    --color-row-alt: hsl(0deg 0% 5%);
+    --color-border-subtle: hsl(0deg 0% 11%);
+    --color-border-default: hsl(0deg 0% 16%);
+    --color-border-blue: hsl(160deg 72% 48%);
+}
+
+:root[data-qvanta-theme="vanta-noir"] {
+    --color-accent-blue: hsl(218deg 18% 72%);
+    --color-text-blue: hsl(218deg 22% 80%);
+    --color-text-default: hsl(240deg 6% 90%);
+    --color-text-muted: hsl(240deg 5% 60%);
+    --color-background-primary: hsl(225deg 14% 6%);
+    --color-background-default: hsl(225deg 14% 9%);
+    --color-background-popup: hsl(225deg 13% 12%);
+    --color-background-blue: hsl(220deg 14% 28%);
+    --color-background-hover: hsl(220deg 14% 34%);
+    --color-row-alt: hsl(225deg 13% 10%);
+    --color-border-subtle: hsl(225deg 11% 14%);
+    --color-border-default: hsl(225deg 11% 19%);
+    --color-border-blue: hsl(218deg 18% 72%);
+}
+
+:root[data-qvanta-theme="macos-tahoe-dark"] {
+    --color-accent-blue: hsl(211deg 100% 56%);
+    --color-text-blue: hsl(211deg 100% 66%);
+    --color-text-default: hsl(0deg 0% 94%);
+    --color-text-muted: hsl(240deg 4% 64%);
+    --color-background-primary: hsl(240deg 4% 11%);
+    --color-background-default: hsl(240deg 4% 14%);
+    --color-background-popup: hsl(240deg 4% 17%);
+    --color-background-blue: hsl(211deg 92% 46%);
+    --color-background-hover: hsl(211deg 92% 52%);
+    --color-row-alt: hsl(240deg 4% 15%);
+    --color-border-subtle: hsl(240deg 4% 20%);
+    --color-border-default: hsl(240deg 4% 25%);
+    --color-border-blue: hsl(211deg 100% 56%);
+}
+
+:root[data-qvanta-theme="macos-tahoe-light"] {
+    --color-accent-blue: hsl(211deg 100% 48%);
+    --color-text-blue: hsl(211deg 100% 42%);
+    --color-text-default: hsl(240deg 5% 12%);
+    --color-text-muted: hsl(240deg 4% 44%);
+    --color-background-primary: hsl(0deg 0% 100%);
+    --color-background-default: hsl(240deg 14% 96%);
+    --color-background-popup: hsl(0deg 0% 100%);
+    --color-background-blue: hsl(211deg 100% 48%);
+    --color-background-hover: hsl(211deg 94% 54%);
+    --color-row-alt: hsl(240deg 16% 97%);
+    --color-border-subtle: hsl(240deg 10% 90%);
+    --color-border-default: hsl(240deg 9% 84%);
+    --color-border-blue: hsl(211deg 100% 48%);
+}
+
+:root[data-qvanta-theme="catppuccin-mocha"] {
+    --color-accent-blue: hsl(267deg 84% 81%);
+    --color-text-blue: hsl(217deg 92% 76%);
+    --color-text-default: hsl(226deg 64% 88%);
+    --color-text-muted: hsl(228deg 24% 72%);
+    --color-background-primary: hsl(240deg 21% 15%);
+    --color-background-default: hsl(240deg 21% 12%);
+    --color-background-popup: hsl(237deg 16% 20%);
+    --color-background-blue: hsl(267deg 56% 52%);
+    --color-background-hover: hsl(267deg 56% 58%);
+    --color-row-alt: hsl(240deg 21% 17%);
+    --color-border-subtle: hsl(234deg 13% 24%);
+    --color-border-default: hsl(234deg 13% 30%);
+    --color-border-blue: hsl(267deg 84% 81%);
+}
+
+:root[data-qvanta-theme="catppuccin-latte"] {
+    --color-accent-blue: hsl(266deg 85% 58%);
+    --color-text-blue: hsl(220deg 91% 54%);
+    --color-text-default: hsl(234deg 16% 35%);
+    --color-text-muted: hsl(233deg 10% 47%);
+    --color-background-primary: hsl(220deg 23% 95%);
+    --color-background-default: hsl(220deg 22% 92%);
+    --color-background-popup: hsl(220deg 23% 97%);
+    --color-background-blue: hsl(266deg 85% 58%);
+    --color-background-hover: hsl(266deg 78% 64%);
+    --color-row-alt: hsl(220deg 22% 93%);
+    --color-border-subtle: hsl(223deg 16% 85%);
+    --color-border-default: hsl(223deg 16% 79%);
+    --color-border-blue: hsl(266deg 85% 58%);
+}
+
+:root[data-qvanta-theme="nord"] {
+    --color-accent-blue: hsl(193deg 43% 67%);
+    --color-text-blue: hsl(193deg 43% 67%);
+    --color-text-default: hsl(218deg 27% 92%);
+    --color-text-muted: hsl(219deg 16% 70%);
+    --color-background-primary: hsl(220deg 16% 22%);
+    --color-background-default: hsl(220deg 17% 19%);
+    --color-background-popup: hsl(222deg 16% 25%);
+    --color-background-blue: hsl(210deg 34% 46%);
+    --color-background-hover: hsl(210deg 34% 52%);
+    --color-row-alt: hsl(222deg 16% 24%);
+    --color-border-subtle: hsl(220deg 16% 28%);
+    --color-border-default: hsl(220deg 17% 32%);
+    --color-border-blue: hsl(193deg 43% 67%);
+}
+
+:root[data-qvanta-theme="tokyo-night"] {
+    --color-accent-blue: hsl(221deg 89% 72%);
+    --color-text-blue: hsl(199deg 92% 72%);
+    --color-text-default: hsl(229deg 73% 86%);
+    --color-text-muted: hsl(228deg 25% 60%);
+    --color-background-primary: hsl(235deg 24% 13%);
+    --color-background-default: hsl(235deg 25% 10%);
+    --color-background-popup: hsl(233deg 23% 16%);
+    --color-background-blue: hsl(221deg 68% 48%);
+    --color-background-hover: hsl(221deg 68% 54%);
+    --color-row-alt: hsl(235deg 23% 15%);
+    --color-border-subtle: hsl(233deg 21% 20%);
+    --color-border-default: hsl(233deg 20% 25%);
+    --color-border-blue: hsl(221deg 89% 72%);
+}
+
+:root[data-qvanta-theme="dracula"] {
+    --color-accent-blue: hsl(265deg 89% 78%);
+    --color-text-blue: hsl(191deg 97% 77%);
+    --color-text-default: hsl(60deg 30% 96%);
+    --color-text-muted: hsl(225deg 27% 62%);
+    --color-background-primary: hsl(231deg 15% 18%);
+    --color-background-default: hsl(231deg 15% 14%);
+    --color-background-popup: hsl(232deg 14% 22%);
+    --color-background-blue: hsl(265deg 58% 54%);
+    --color-background-hover: hsl(265deg 58% 60%);
+    --color-row-alt: hsl(232deg 14% 20%);
+    --color-border-subtle: hsl(232deg 14% 25%);
+    --color-border-default: hsl(232deg 14% 31%);
+    --color-border-blue: hsl(265deg 89% 78%);
+}
+
+:root[data-qvanta-theme="gruvbox-dark"] {
+    --color-accent-blue: hsl(42deg 95% 58%);
+    --color-text-blue: hsl(104deg 35% 62%);
+    --color-text-default: hsl(43deg 59% 81%);
+    --color-text-muted: hsl(39deg 24% 64%);
+    --color-background-primary: hsl(0deg 0% 16%);
+    --color-background-default: hsl(195deg 6% 12%);
+    --color-background-popup: hsl(20deg 5% 20%);
+    --color-background-blue: hsl(39deg 78% 42%);
+    --color-background-hover: hsl(39deg 78% 48%);
+    --color-row-alt: hsl(20deg 5% 18%);
+    --color-border-subtle: hsl(20deg 5% 24%);
+    --color-border-default: hsl(24deg 7% 31%);
+    --color-border-blue: hsl(42deg 95% 58%);
+}
+
+:root[data-qvanta-theme="gruvbox-light"] {
+    --color-accent-blue: hsl(24deg 88% 36%);
+    --color-text-blue: hsl(161deg 34% 35%);
+    --color-text-default: hsl(20deg 5% 22%);
+    --color-text-muted: hsl(24deg 9% 42%);
+    --color-background-primary: hsl(48deg 87% 88%);
+    --color-background-default: hsl(45deg 62% 83%);
+    --color-background-popup: hsl(49deg 87% 92%);
+    --color-background-blue: hsl(24deg 88% 36%);
+    --color-background-hover: hsl(24deg 82% 42%);
+    --color-row-alt: hsl(46deg 72% 85%);
+    --color-border-subtle: hsl(44deg 40% 77%);
+    --color-border-default: hsl(40deg 28% 69%);
+    --color-border-blue: hsl(24deg 88% 36%);
+}
+
+/* Toolbar Quick Controls */
+#qvantaCmdBtn,
+#qvantaThemeSelect {
+    background-color: var(--color-background-primary);
+    border: 1px solid var(--color-border-default);
+    border-radius: 6px;
+    color: var(--color-text-default);
+    cursor: pointer;
+    font-family: var(--font-family-sans);
+    font-size: 12px;
+    font-weight: 500;
+    margin-left: 6px;
+    padding: 3px 9px;
+    vertical-align: middle;
+}
+
+#qvantaCmdBtn:hover,
+#qvantaThemeSelect:hover {
+    border-color: var(--color-accent-blue);
+}
+
+/* WebUI Floating Command Palette */
+#qvantaWebPaletteBackdrop {
+    align-items: flex-start;
+    backdrop-filter: blur(6px);
+    background-color: hsl(0deg 0% 0% / 52%);
+    display: flex;
+    inset: 0;
+    justify-content: center;
+    padding-top: 10vh;
+    position: fixed;
+    z-index: 99999;
+}
+
+#qvantaWebPaletteBackdrop.is-hidden {
+    display: none;
+}
+
+#qvantaWebPaletteCard {
+    background-color: var(--color-background-popup);
+    border: 1px solid var(--color-border-default);
+    border-radius: 14px;
+    box-shadow: 0 24px 60px hsl(0deg 0% 0% / 45%);
+    color: var(--color-text-default);
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-family-sans);
+    max-height: 74vh;
+    overflow: hidden;
+    width: min(580px, 92vw);
+}
+
+.qvanta-palette-header {
+    align-items: center;
+    border-bottom: 1px solid var(--color-border-subtle);
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+}
+
+#qvantaWebPaletteInput {
+    background: transparent;
+    border: none;
+    color: var(--color-text-default);
+    flex: 1;
+    font-family: var(--font-family-sans);
+    font-size: 14px;
+    min-width: 0;
+    outline: none;
+    padding: 4px 0;
+}
+
+.qvanta-palette-esc {
+    background-color: var(--color-background-primary);
+    border: 1px solid var(--color-border-default);
+    border-radius: 5px;
+    color: var(--color-text-muted);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+}
+
+#qvantaWebPaletteList {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px;
+}
+
+.qvanta-palette-row {
+    align-items: center;
+    background: transparent;
+    border: none;
+    border-left: 3px solid transparent;
+    border-radius: 8px;
+    box-sizing: border-box;
+    color: var(--color-text-default);
+    cursor: pointer;
+    display: flex;
+    gap: 10px;
+    padding: 8px 12px;
+    text-align: left;
+    width: 100%;
+}
+
+.qvanta-palette-row:hover {
+    background-color: var(--color-row-alt);
+}
+
+.qvanta-palette-row.is-selected {
+    background-color: var(--color-row-alt);
+    border-left-color: var(--color-accent-blue);
+}
+
+.qvanta-palette-swatch {
+    align-items: center;
+    border: 1px solid var(--color-border-default);
+    border-radius: 50%;
+    display: inline-flex;
+    flex-shrink: 0;
+    height: 14px;
+    justify-content: center;
+    width: 14px;
+}
+
+.qvanta-palette-swatch-inner {
+    border-radius: 50%;
+    height: 6px;
+    width: 6px;
+}
+
+.qvanta-palette-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.qvanta-palette-title {
+    font-size: 13px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.qvanta-palette-sub {
+    color: var(--color-text-muted);
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.qvanta-palette-pill {
+    background-color: var(--color-background-primary);
+    border: 1px solid var(--color-border-default);
+    border-radius: 999px;
+    color: var(--color-text-muted);
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 8px;
+}
+
+.qvanta-palette-empty {
+    color: var(--color-text-muted);
+    font-size: 13px;
+    padding: 28px 16px;
+    text-align: center;
+}
+
+.qvanta-palette-footer {
+    align-items: center;
+    border-top: 1px solid var(--color-border-subtle);
+    color: var(--color-text-muted);
+    display: flex;
+    font-size: 11px;
+    justify-content: space-between;
+    padding: 8px 16px;
+}

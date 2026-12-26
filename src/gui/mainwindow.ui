@@ -372,10 +372,10 @@
   </action>
   <action name="actionDonateMoney">
    <property name="text">
-    <string>Do&amp;nate!</string>
+    <string>&amp;Support qVanta...</string>
    </property>
    <property name="toolTip">
-    <string>If you like qBittorrent, please donate!</string>
+    <string>Support qVanta development via GitHub Sponsors, Ko-fi, or Patreon</string>
    </property>
   </action>
   <action name="actionAutoExit">

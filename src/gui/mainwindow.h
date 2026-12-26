@@ -55,6 +55,7 @@ class OptionsDialog;
 class PowerManagement;
 class ProgramUpdater;
 class PropertiesWidget;
+class QVantaSupportDialog;
 class QVantaThemeGalleryDialog;
 class RSSWidget;
 class SearchWidget;
@@ -247,6 +248,7 @@ private:
     QPointer<StatusBar> m_statusBar;
     QPointer<OptionsDialog> m_options;
     QPointer<QVantaThemeGalleryDialog> m_themeGalleryDlg;
+    QPointer<QVantaSupportDialog> m_supportDlg;
     QPointer<AboutDialog> m_aboutDlg;
     QPointer<StatsDialog> m_statsDlg;
     QPointer<TorrentCreatorDialog> m_createTorrentDlg;

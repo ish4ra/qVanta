@@ -1,0 +1,4 @@
+Initial qVanta Android release preparation:
+* Fastlane metadata scaffolded for F-Droid, IzzyOnDroid, and Obtainium
+* Unified Standalone libtorrent 2.x + Desktop WebUI Remote architecture specified
+* 15 Horizon live themes & Enhanced Edition peer intelligence roadmap finalized

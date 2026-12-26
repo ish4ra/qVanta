@@ -41,6 +41,13 @@ window.qBittorrent.ColorScheme ??= (() => {
 
     const update = () => {
         const root = document.documentElement;
+        if (root.dataset.qvantaTheme)
+            return;
+        const parentRoot = window.parent?.document?.documentElement;
+        if ((window.parent !== window) && parentRoot?.dataset?.qvantaTheme) {
+            root.classList.toggle("dark", parentRoot.classList.contains("dark"));
+            return;
+        }
         const colorScheme = clientData.get("color_scheme");
         const validScheme = (colorScheme === "light") || (colorScheme === "dark");
         const isDark = colorSchemeQuery.matches;

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="62" viewBox="0 0 220 62" role="img" aria-label="F-Droid — Upcoming Android Release">
+  <defs>
+    <linearGradient id="bg-fdroid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#141B23"/>
+      <stop offset="100%" stop-color="#0B0D10"/>
+    </linearGradient>
+    <linearGradient id="stroke-fdroid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1976D2" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#35424F"/>
+      <stop offset="100%" stop-color="#292F37"/>
+    </linearGradient>
+    <linearGradient id="head-fdroid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#AEEA00"/>
+      <stop offset="100%" stop-color="#76B900"/>
+    </linearGradient>
+    <linearGradient id="body-fdroid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#42A5F5"/>
+      <stop offset="100%" stop-color="#1976D2"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="218.5" height="60.5" rx="11" fill="url(#bg-fdroid)" stroke="url(#stroke-fdroid)" stroke-width="1.5"/>
+  <!-- Geometric F-Droid emblem -->
+  <g transform="translate(18, 13)">
+    <line x1="8" y1="5" x2="4.5" y2="1" stroke="#AEEA00" stroke-width="2" stroke-linecap="round"/>
+    <line x1="26" y1="5" x2="29.5" y2="1" stroke="#AEEA00" stroke-width="2" stroke-linecap="round"/>
+    <rect x="4" y="4.5" width="26" height="11" rx="4" fill="url(#head-fdroid)"/>
+    <circle cx="11.5" cy="10" r="1.8" fill="#101820"/>
+    <circle cx="22.5" cy="10" r="1.8" fill="#101820"/>
+    <rect x="4" y="17.5" width="26" height="17" rx="4" fill="url(#body-fdroid)"/>
+    <circle cx="17" cy="26" r="5" fill="none" stroke="#E3F2FD" stroke-width="2.2"/>
+    <circle cx="17" cy="26" r="1.8" fill="#E3F2FD"/>
+  </g>
+  <text x="64" y="25" fill="#7AB8F5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.9">NEXT · ANDROID</text>
+  <text x="64" y="46" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="-0.3">F-Droid</text>
+</svg>
