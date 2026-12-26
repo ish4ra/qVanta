@@ -2,10 +2,10 @@
 Categories=Network;FileTransfer;P2P;Qt;
 Exec=qbittorrent %U
 GenericName=BitTorrent client
-Comment=Download and share files over BitTorrent
+Comment=Modern cross-platform BitTorrent client
 Icon=qbittorrent
 MimeType=application/x-bittorrent;x-scheme-handler/magnet;
-Name=qBittorrent
+Name=qVanta
 Terminal=false
 Type=Application
 StartupNotify=false
