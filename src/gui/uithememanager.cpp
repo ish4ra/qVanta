@@ -50,6 +50,10 @@
 #include "base/utils/reg.h"
 #endif
 
+#ifdef Q_OS_MACOS
+#include "macosappearance.h"
+#endif
+
 using namespace Qt::Literals::StringLiterals;
 
 namespace
@@ -100,6 +104,17 @@ UIThemeManager::UIThemeManager()
     updateSystemColorMode();
 #endif
 
+#ifdef Q_OS_MACOS
+    if (auto *engine = QVantaThemeEngine::instance())
+        engine->setSystemDarkHint(MacUtils::isSystemDarkMode());
+
+    m_macAppearanceObserver = std::make_unique<MacUtils::SystemAppearanceObserver>([](const bool isSystemDark)
+    {
+        if (auto *engine = QVantaThemeEngine::instance())
+            engine->setSystemDarkHint(isSystemDark);
+    });
+#endif
+
     connect(QApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, &UIThemeManager::onColorSchemeChanged);
     connect(QVantaThemeEngine::instance(), &QVantaThemeEngine::themeApplied, this, &UIThemeManager::applyCurrentTheme);
 
@@ -108,6 +123,9 @@ UIThemeManager::UIThemeManager()
 
 UIThemeManager::~UIThemeManager()
 {
+#ifdef Q_OS_MACOS
+    m_macAppearanceObserver.reset();
+#endif
     unregisterExternalResource();
     QVantaThemeEngine::freeInstance();
 }
@@ -297,10 +315,25 @@ void UIThemeManager::applyCurrentTheme()
     }
 
     const QWidgetList topLevelWidgets = QApplication::topLevelWidgets();
+#ifdef Q_OS_MACOS
+    const MacUtils::WindowAppearance macWindowAppearance = (engine && engine->isBuiltInThemeActive())
+        ? (engine->activePreset().isDark ? MacUtils::WindowAppearance::Dark : MacUtils::WindowAppearance::Light)
+        : MacUtils::WindowAppearance::System;
+    const QColor macWindowCanvas = (engine && engine->isBuiltInThemeActive())
+        ? engine->activePreset().canvas
+        : QColor {};
+    MacUtils::updateDockIconForAppearance(MacUtils::isSystemDarkMode());
+#endif
     for (QWidget *widget : topLevelWidgets)
     {
         if (widget)
+        {
+#ifdef Q_OS_MACOS
+            if (widget->isWindow())
+                MacUtils::applyWindowAppearance(widget, macWindowAppearance, macWindowCanvas);
+#endif
             widget->update();
+        }
     }
 
     emit themeChanged();

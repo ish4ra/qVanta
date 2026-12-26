@@ -69,7 +69,9 @@ struct PluginInfo;
 namespace MacUtils
 {
     class Badger;
+    class SidebarVibrancyController;
     class StatusItem;
+    class UnifiedTitlebarController;
 }
 #endif
 
@@ -211,6 +213,11 @@ private:
     void refreshWindowTitle();
     void refreshTrayIconTooltip();
 
+#ifdef Q_OS_MACOS
+    void applyMacOSWindowChrome();
+    void applyMacOSSidebarVibrancy();
+#endif
+
 #ifdef Q_OS_WIN
     void installPython();
     bool verifyPythonInstaller(const Path &installerPath) const;
@@ -279,6 +286,9 @@ private:
 #ifdef Q_OS_MACOS
     std::unique_ptr<MacUtils::Badger> m_badger;
     std::unique_ptr<MacUtils::StatusItem> m_statusItem;
+    std::unique_ptr<MacUtils::UnifiedTitlebarController> m_macTitlebarController;
+    std::unique_ptr<MacUtils::SidebarVibrancyController> m_macSidebarVibrancy;
+    int m_macTitlebarInset = 0;
 #endif
 
     QHash<QString, QAction *> m_pluginActions;

@@ -113,6 +113,9 @@ private:
     QComboBox *m_comboAutoLight = nullptr;
     QComboBox *m_comboAutoDark = nullptr;
     QPushButton *m_btnQuickPairs = nullptr;
+#ifdef Q_OS_MACOS
+    QCheckBox *m_checkMacVibrancy = nullptr;
+#endif
 
     QButtonGroup *m_progressGroup = nullptr;
     QButtonGroup *m_filterGroup = nullptr;

@@ -53,6 +53,7 @@ TransferListFiltersWidget::TransferListFiltersWidget(QWidget *parent, TransferLi
     : QWidget(parent)
     , m_transferList {transferList}
 {
+    setAttribute(Qt::WA_StyledBackground, true);
     setBackgroundRole(QPalette::Base);
 
     Preferences *const pref = Preferences::instance();

@@ -51,6 +51,7 @@ public:
         QString autoDarkPresetId;
         QString autoLightPresetId;
         QVantaTheme::ProgressBarStyle progressBarStyle = QVantaTheme::ProgressBarStyle::FollowTheme;
+        bool macSidebarVibrancy = true;
         bool useExternalTheme = false;
         Path externalThemePath;
     };
@@ -76,6 +77,9 @@ public:
     QVantaTheme::ProgressBarStyle progressBarStyleSetting() const;
     void setProgressBarStyleSetting(QVantaTheme::ProgressBarStyle style);
     QVantaTheme::ProgressBarStyle effectiveProgressBarStyle() const;
+
+    bool macSidebarVibrancyEnabled() const;
+    void setMacSidebarVibrancyEnabled(bool enabled);
 
     // Convenience live-switch actions (zero restart)
     void selectPreset(const QString &presetId);
@@ -116,6 +120,7 @@ private:
     SettingValue<QString> m_autoDarkPresetSetting;
     SettingValue<QString> m_autoLightPresetSetting;
     SettingValue<QString> m_progressBarStyleSetting;
+    SettingValue<bool> m_macSidebarVibrancySetting;
 
     const QVantaTheme::Preset *m_activePreset = nullptr;
     bool m_hasExplicitSystemDarkHint = false;

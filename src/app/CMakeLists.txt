@@ -104,11 +104,19 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     endforeach()
     # provide variables for substitution in dist/mac/Info.plist
     get_target_property(EXECUTABLE_NAME qbt_app OUTPUT_NAME)
-    # This variable name should be changed once qmake is no longer used. Refer to the discussion in PR #14813
-    set(MACOSX_DEPLOYMENT_TARGET ${CMAKE_OSX_DEPLOYMENT_TARGET})
+    if (CMAKE_OSX_DEPLOYMENT_TARGET)
+        set(MACOSX_DEPLOYMENT_TARGET "${CMAKE_OSX_DEPLOYMENT_TARGET}")
+    else()
+        set(MACOSX_DEPLOYMENT_TARGET "13.0")
+    endif()
+    if (GUI)
+        set(QVANTA_MACOS_BUNDLE_NAME "qVanta")
+    else()
+        set(QVANTA_MACOS_BUNDLE_NAME "qbittorrent-nox")
+    endif()
     set_target_properties(qbt_app PROPERTIES
         MACOSX_BUNDLE ON
-        MACOSX_BUNDLE_BUNDLE_NAME "qBittorrent"
+        MACOSX_BUNDLE_BUNDLE_NAME "${QVANTA_MACOS_BUNDLE_NAME}"
         MACOSX_BUNDLE_INFO_PLIST ${qBittorrent_SOURCE_DIR}/dist/mac/Info.plist
     )
     target_sources(qbt_app PRIVATE

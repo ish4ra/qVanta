@@ -1,0 +1,157 @@
+name: Build - macOS Apple Silicon DMG
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: ${{ github.head_ref != '' }}
+
+jobs:
+  macos-arm64:
+    name: qVanta macOS Apple Silicon (arm64)
+    runs-on: macos-latest
+    permissions:
+      contents: read
+
+    env:
+      QT_VERSION: "6.10.3"
+      LIBTORRENT_VERSION: "2.0.15"
+      BOOST_MAJOR: "1"
+      BOOST_MINOR: "91"
+      BOOST_PATCH: "0"
+      boost_path: "${{ github.workspace }}/../boost"
+      libtorrent_path: "${{ github.workspace }}/../libtorrent"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify Apple Silicon runner
+        run: |
+          uname -a
+          uname -m
+          sw_vers
+
+      - name: Install Homebrew dependencies
+        uses: nick-fields/retry@v3
+        env:
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        with:
+          timeout_seconds: 90
+          retry_wait_seconds: 20
+          max_attempts: 4
+          command: |
+            brew update > /dev/null
+            brew install openssl@3 zlib ccache
+            echo "CMAKE_PREFIX_PATH=/opt/homebrew/opt/openssl@3" >> "$GITHUB_ENV"
+
+      - name: Setup ccache
+        uses: Chocobo1/setup-ccache-action@v1
+        with:
+          store_cache: true
+          update_packager_index: false
+          ccache_options: |
+            max_size=1G
+
+      - name: Install Boost headers
+        run: |
+          boost_ver="${BOOST_MAJOR}.${BOOST_MINOR}.${BOOST_PATCH}"
+          boost_tag="${BOOST_MAJOR}_${BOOST_MINOR}_${BOOST_PATCH}"
+          boost_url="https://archives.boost.io/release/${boost_ver}/source/boost_${boost_tag}.tar.gz"
+          boost_url2="https://sourceforge.net/projects/boost/files/boost/${boost_ver}/boost_${boost_tag}.tar.gz"
+          set +e
+          curl -fL -o "${{ runner.temp }}/boost.tar.gz" "$boost_url"
+          tar -xf "${{ runner.temp }}/boost.tar.gz" -C "${{ github.workspace }}/.."
+          exit_code="$?"
+          if [ "$exit_code" -ne "0" ]; then
+            curl -fL -o "${{ runner.temp }}/boost.tar.gz" "$boost_url2"
+            tar -xf "${{ runner.temp }}/boost.tar.gz" -C "${{ github.workspace }}/.."
+            exit_code="$?"
+          fi
+          set -e
+          if [ "$exit_code" -ne "0" ]; then
+            echo "Failed to download Boost ${boost_ver}" >&2
+            exit 1
+          fi
+          mv "${{ github.workspace }}/.."/boost_* "${{ env.boost_path }}"
+          cd "${{ env.boost_path }}"
+          ./bootstrap.sh
+          ./b2 stage --stagedir=./ --with-headers
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          archives: qtbase qtdeclarative qtsvg qttools
+          modules: qtimageformats
+          cache: true
+
+      - name: Build and install libtorrent (arm64)
+        run: |
+          git clone \
+            --branch "v${LIBTORRENT_VERSION}" \
+            --depth 1 \
+            --recurse-submodules \
+            https://github.com/arvidn/libtorrent.git \
+            "${{ env.libtorrent_path }}"
+          cd "${{ env.libtorrent_path }}"
+          cmake \
+            -B build \
+            -G "Ninja" \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_CXX_STANDARD=20 \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+            -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" \
+            -Ddeprecated-functions=OFF
+          cmake --build build
+          sudo cmake --install build
+
+      - name: Configure, build, and test qVanta (arm64)
+        run: |
+          CXXFLAGS="${CXXFLAGS:-} -DQT_FORCE_ASSERTS -Werror -Wno-error=deprecated-declarations -Wno-error=deprecated-literal-operator" \
+          cmake \
+            -B build \
+            -G "Ninja" \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+            -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" \
+            -DGUI=ON \
+            -DTESTING=ON
+          cmake --build build
+          cmake --build build --target check
+          build/qbittorrent.app/Contents/MacOS/qbittorrent -v
+
+      - name: Package Apple Silicon DMG
+        run: |
+          chmod +x dist/mac/package_dmg.sh
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' build/qbittorrent.app/Contents/Info.plist)"
+          mkdir -p artifacts
+          dist/mac/package_dmg.sh \
+            --app build/qbittorrent.app \
+            --output "artifacts/qVanta-${version}-macos-arm64.dmg" \
+            --version "${version}" \
+            --arch arm64
+
+      - name: Upload Apple Silicon DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qVanta-macos-arm64-dmg
+          path: |
+            artifacts/*.dmg
+            artifacts/*.dmg.sha256
+          retention-days: 30
