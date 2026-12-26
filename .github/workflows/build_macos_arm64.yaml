@@ -18,7 +18,7 @@ concurrency:
 jobs:
   macos-arm64:
     name: qVanta macOS Apple Silicon (arm64)
-    runs-on: macos-latest
+    runs-on: macos-15
     permissions:
       contents: read
 

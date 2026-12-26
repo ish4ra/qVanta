@@ -86,7 +86,7 @@ jobs:
   macos-arm64:
     name: Build macOS Apple Silicon (arm64)
     needs: resolve-metadata
-    runs-on: macos-latest
+    runs-on: macos-15
     permissions:
       contents: read
     env:
@@ -596,7 +596,7 @@ jobs:
       TARGET_COMMIT: ${{ github.sha }}
     steps:
       - name: Download platform artifacts
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           pattern: release-*
           path: release-assets
@@ -616,14 +616,19 @@ jobs:
 
           ### Highlights
           - **QVantaThemeEngine & Theme Gallery:** 15 built-in Dark & Light presets (Vanta Slate, Obsidian Pine, Warm Parchment, Vanta OLED, Vanta Noir, macOS Tahoe, Catppuccin, Nord, Tokyo Night, Dracula, Gruvbox), live OS Dark/Light Auto-Pair switching, custom accent swatches & color picker, layout density controls (Compact / Comfortable / Spacious), and Thin-Line / Filled-Pill / Classic progress bars.
-          - **macOS Apple Silicon Native Experience:** Unified transparent titlebar & toolbar, \`NSVisualEffectView\` sidebar vibrancy, live Dark Mode Dock icon switching (Horizon Light / Dark), and ad-hoc signed \`arm64\` \`.dmg\` bundle.
+          - **macOS Apple Silicon Native Experience:** Unified transparent titlebar & toolbar, \`NSVisualEffectView\` sidebar vibrancy, live Dark Mode Dock icon switching (Horizon Light / Dark), Homebrew Cask (\`ish4ra/tap/qvanta\`), and ad-hoc signed \`arm64\` \`.dmg\` bundle.
           - **Windows 11 DWM Integration:** Immersive dark titlebar, rounded window corners, live Mica / Mica Alt / Acrylic / Solid Canvas backdrop switching, and Quick Toolbar Theme Switcher.
           - **Upgraded Telemetry & Modern WebUI:** Anti-aliased monotone cubic Bezier speed graph with gradient area fills and interactive hover inspector, plus a matching Horizon Dark/Light WebUI theme.
 
           ### Downloads & Install Notes
-          - **macOS (Apple Silicon \`arm64\`):** Download \`qVanta-${VERSION_LABEL}-macos-arm64.dmg\`, drag **qVanta.app** to \`/Applications\`. Because this build is ad-hoc signed without Apple notarization, if macOS Gatekeeper warns on first launch, run:
-            \`\`\`bash
-            xattr -dr com.apple.quarantine /Applications/qVanta.app
+          - **macOS — Homebrew (Apple Silicon \`arm64\`):**
+            \`\`\`sh
+            brew install --cask ish4ra/tap/qvanta
+            xattr -cr /Applications/qVanta.app
+            \`\`\`
+          - **macOS — Direct \`.dmg\` (Apple Silicon \`arm64\`):** Download \`qVanta-${VERSION_LABEL}-macos-arm64.dmg\`, drag **qVanta.app** to \`/Applications\`, and clear Gatekeeper quarantine once before first launch:
+            \`\`\`sh
+            xattr -cr /Applications/qVanta.app
             \`\`\`
           - **Windows (\`x64\`):** Run \`qVanta-${VERSION_LABEL}-windows-x64-setup.exe\` for the standard installer, or extract \`qVanta-${VERSION_LABEL}-windows-x64-portable.zip\` for portable use.
           - **Linux (\`x86_64\`):** Make \`qVanta-${VERSION_LABEL}-linux-x86_64.AppImage\` executable (\`chmod +x\`) and launch directly.
@@ -642,14 +647,16 @@ jobs:
             extra_flags+=(--prerelease)
           fi
 
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" release-assets/* --clobber
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
               --title "qVanta ${RELEASE_TAG}" \
               --notes-file "${{ runner.temp }}/release_notes.md" \
               "${extra_flags[@]}"
           else
             gh release create "$RELEASE_TAG" release-assets/* \
+              --repo "$GITHUB_REPOSITORY" \
               --target "$TARGET_COMMIT" \
               --title "qVanta ${RELEASE_TAG}" \
               --notes-file "${{ runner.temp }}/release_notes.md" \
