@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="62" viewBox="0 0 220 62" role="img" aria-label="Flathub — Planned Linux Channel">
+  <defs>
+    <linearGradient id="bg-flat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#151923"/>
+      <stop offset="100%" stop-color="#0B0D10"/>
+    </linearGradient>
+    <linearGradient id="stroke-flat" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A86CF" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#343D4D"/>
+      <stop offset="100%" stop-color="#292F37"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="218.5" height="60.5" rx="11" fill="url(#bg-flat)" stroke="url(#stroke-flat)" stroke-width="1.5"/>
+  <!-- Geometric Flathub 4-shape mark -->
+  <g transform="translate(18, 14)">
+    <rect x="0" y="0" width="34" height="34" rx="9" fill="#4A86CF" fill-opacity="0.14" stroke="#4A86CF" stroke-opacity="0.35" stroke-width="1"/>
+    <circle cx="11.5" cy="11.5" r="4" fill="#63A4FF"/>
+    <rect x="18.5" y="7.5" width="8" height="8" rx="1.8" fill="#E2E8F0"/>
+    <polygon points="11.5,18.5 15.8,26 7.2,26" fill="#94A3B8"/>
+    <polygon points="22.5,18.2 26.8,22.5 22.5,26.8 18.2,22.5" fill="#63A4FF"/>
+  </g>
+  <text x="64" y="25" fill="#93C5FD" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.9">PLANNED · LINUX</text>
+  <text x="64" y="45.5" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19.5" font-weight="700" letter-spacing="-0.3">Flathub</text>
+</svg>

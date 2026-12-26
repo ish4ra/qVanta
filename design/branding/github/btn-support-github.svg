@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="62" viewBox="0 0 220 62" role="img" aria-label="Sponsor on GitHub Sponsors">
+  <defs>
+    <linearGradient id="bg-ghs" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#19161E"/>
+      <stop offset="100%" stop-color="#0B0D10"/>
+    </linearGradient>
+    <linearGradient id="stroke-ghs" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EA4AAA" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#3D3342"/>
+      <stop offset="100%" stop-color="#292F37"/>
+    </linearGradient>
+    <linearGradient id="heart-ghs" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF7AC6"/>
+      <stop offset="100%" stop-color="#DB2777"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="218.5" height="60.5" rx="11" fill="url(#bg-ghs)" stroke="url(#stroke-ghs)" stroke-width="1.5"/>
+  <g transform="translate(18, 14)">
+    <rect x="0" y="0" width="34" height="34" rx="9" fill="#EA4AAA" fill-opacity="0.14" stroke="#EA4AAA" stroke-opacity="0.35" stroke-width="1"/>
+    <path d="M17 25.5c-.4 0-.8-.15-1.1-.42C12 21.7 8.5 18.7 8.5 14.8c0-2.85 2.15-5.05 4.85-5.05 1.55 0 2.95.78 3.65 1.98.7-1.2 2.1-1.98 3.65-1.98 2.7 0 4.85 2.2 4.85 5.05 0 3.9-3.5 6.9-7.4 10.28-.3.27-.7.42-1.1.42z" fill="url(#heart-ghs)"/>
+  </g>
+  <text x="64" y="25" fill="#D19AB9" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="0.9">SPONSOR ON</text>
+  <text x="64" y="46" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19.5" font-weight="700" letter-spacing="-0.3">GitHub</text>
+</svg>

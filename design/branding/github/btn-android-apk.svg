@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="62" viewBox="0 0 220 62" role="img" aria-label="Direct Android APK — Upcoming Release">
+  <defs>
+    <linearGradient id="bg-apk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#131E18"/>
+      <stop offset="100%" stop-color="#0B0D10"/>
+    </linearGradient>
+    <linearGradient id="stroke-apk" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3DDC84" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#2E4539"/>
+      <stop offset="100%" stop-color="#292F37"/>
+    </linearGradient>
+    <linearGradient id="mark-apk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5CF29F"/>
+      <stop offset="100%" stop-color="#26B367"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="218.5" height="60.5" rx="11" fill="url(#bg-apk)" stroke="url(#stroke-apk)" stroke-width="1.5"/>
+  <!-- Clean Android robot head silhouette -->
+  <g transform="translate(18, 15)">
+    <line x1="11.5" y1="9" x2="8" y2="3.5" stroke="#5CF29F" stroke-width="2" stroke-linecap="round"/>
+    <line x1="22.5" y1="9" x2="26" y2="3.5" stroke="#5CF29F" stroke-width="2" stroke-linecap="round"/>
+    <path d="M5.5 22.5c0-6.8 5.1-12 11.5-12s11.5 5.2 11.5 12v2H5.5v-2z" fill="url(#mark-apk)"/>
+    <circle cx="12.5" cy="18" r="1.6" fill="#0B130F"/>
+    <circle cx="21.5" cy="18" r="1.6" fill="#0B130F"/>
+  </g>
+  <text x="64" y="25" fill="#7AEBB0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.9">NEXT · ANDROID</text>
+  <text x="64" y="45.5" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19.5" font-weight="700" letter-spacing="-0.3">Direct APK</text>
+</svg>

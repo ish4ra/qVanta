@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="62" viewBox="0 0 220 62" role="img" aria-label="IzzyOnDroid — Upcoming Android Release">
+  <defs>
+    <linearGradient id="bg-izzy" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#131E1C"/>
+      <stop offset="100%" stop-color="#0B0D10"/>
+    </linearGradient>
+    <linearGradient id="stroke-izzy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#52C3AF" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#314240"/>
+      <stop offset="100%" stop-color="#292F37"/>
+    </linearGradient>
+    <linearGradient id="mark-izzy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6EE7D2"/>
+      <stop offset="100%" stop-color="#1F766D"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="218.5" height="60.5" rx="11" fill="url(#bg-izzy)" stroke="url(#stroke-izzy)" stroke-width="1.5"/>
+  <!-- Crisp IzzyOnDroid repository badge -->
+  <g transform="translate(18, 14)">
+    <rect x="0" y="0" width="34" height="34" rx="9" fill="#52C3AF" fill-opacity="0.14" stroke="#52C3AF" stroke-opacity="0.38" stroke-width="1"/>
+    <path d="M17 6.5L27 11.8v10.4L17 27.5 7 22.2V11.8L17 6.5z" fill="none" stroke="url(#mark-izzy)" stroke-width="2.1" stroke-linejoin="round"/>
+    <path d="M17 11.5v10.5M12.5 17.5L17 22l4.5-4.5" fill="none" stroke="#8EF2E0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="64" y="25" fill="#7CE3D1" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.9">NEXT · FOSS REPO</text>
+  <text x="64" y="45.5" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="700" letter-spacing="-0.3">IzzyOnDroid</text>
+</svg>

@@ -1,0 +1,10 @@
+qVanta is a modern, dark-first, 100% free and open-source BitTorrent client and WebUI remote controller designed for speed, privacy, and visual craft.
+
+Unlike traditional Android torrent apps that force you to choose between a dated standalone downloader or a remote-only controller, qVanta unites both in a single Jetpack Compose & Material 3 workspace:
+
+* Dual-Engine Power: Download and seed directly on your device with an embedded libtorrent 2.x engine (with crash-free POSIX disk I/O for Android 15+ storage) OR connect seamlessly to your qVanta Desktop / qBittorrent server via WebUI API v2.
+* Enhanced Peer Filtering: Built-in Enhanced Edition auto-ban rules to block leecher clients, customizable IP filters, and automatic tracker list updates.
+* 15 Zero-Restart Live Themes: Full visual parity with qVanta Desktop — including Vanta Slate Dark/Light, true-black Vanta OLED, Vanta Noir, Catppuccin Mocha/Latte, Nord, Tokyo Night, Dracula, and Gruvbox — plus Desktop JSON theme profile import/export.
+* Network & Battery Safety: Instant VPN and Wi-Fi kill-switch, metered-connection guards, charging/battery-aware scheduling, and resilient foreground background transfers.
+* Sequential Streaming & Android TV: Stream media torrents sequentially to VLC, mpv, or Nova Video Player, with dedicated D-pad navigation for Android TV and Google TV.
+* 100% Free & Open Source (GPL): Zero ads, zero trackers, zero proprietary Google Play Services dependencies, and reproducible FOSS builds for F-Droid, IzzyOnDroid, Obtainium, and GitHub Releases.

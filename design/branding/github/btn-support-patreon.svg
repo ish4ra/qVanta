@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="62" viewBox="0 0 220 62" role="img" aria-label="Support on Patreon">
+  <defs>
+    <linearGradient id="bg-pat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E1618"/>
+      <stop offset="100%" stop-color="#0B0D10"/>
+    </linearGradient>
+    <linearGradient id="stroke-pat" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF424D" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#453336"/>
+      <stop offset="100%" stop-color="#292F37"/>
+    </linearGradient>
+    <linearGradient id="mark-pat" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF6B73"/>
+      <stop offset="100%" stop-color="#FF424D"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="218.5" height="60.5" rx="11" fill="url(#bg-pat)" stroke="url(#stroke-pat)" stroke-width="1.5"/>
+  <g transform="translate(18, 14)">
+    <rect x="0" y="0" width="34" height="34" rx="9" fill="#FF424D" fill-opacity="0.14" stroke="#FF424D" stroke-opacity="0.35" stroke-width="1"/>
+    <rect x="9" y="8.5" width="4" height="17" rx="1.4" fill="#F8FAFC"/>
+    <circle cx="20" cy="14.5" r="6" fill="url(#mark-pat)"/>
+  </g>
+  <text x="64" y="25" fill="#E69A9E" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="0.9">BACK US ON</text>
+  <text x="64" y="46" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="-0.3">Patreon</text>
+</svg>

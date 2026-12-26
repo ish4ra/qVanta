@@ -99,6 +99,7 @@
 #include "statsdialog.h"
 #include "statusbar.h"
 #include "theme/qvantacommandpalette.h"
+#include "theme/qvantasupportdialog.h"
 #include "theme/qvantathemeengine.h"
 #include "theme/qvantathemegallerydialog.h"
 #include "torrentcreatordialog.h"
@@ -1762,6 +1763,16 @@ void MainWindow::on_actionCommandPalette_triggered()
         .keywords = u"about version license qvanta"_s,
         .execute = [this] { on_actionAbout_triggered(); }
     });
+    items.append({
+        .id = u"action:support"_s,
+        .title = tr("Support & Donate to qVanta"),
+        .subtitle = tr("GitHub Sponsors, Ko-fi, and Patreon links for ish4ra"),
+        .category = actionCat,
+        .shortcut = {},
+        .keywords = u"donate sponsor support patreon kofi ko-fi github sponsors"_s,
+        .swatchColor = QColor(u"#EA4AAA"_s),
+        .execute = [this] { on_actionDonateMoney_triggered(); }
+    });
 
     // Live appearance & theme controls
     if (auto *engine = QVantaThemeEngine::instance())
@@ -2458,7 +2469,17 @@ void MainWindow::toggleAlternativeSpeeds()
 
 void MainWindow::on_actionDonateMoney_triggered()
 {
-    QDesktopServices::openUrl(QUrl(u"https://www.qbittorrent.org/donate"_s));
+    if (m_supportDlg)
+    {
+        m_supportDlg->activateWindow();
+        m_supportDlg->raise();
+    }
+    else
+    {
+        m_supportDlg = new QVantaSupportDialog(this);
+        m_supportDlg->setAttribute(Qt::WA_DeleteOnClose);
+        m_supportDlg->open();
+    }
 }
 
 void MainWindow::showConnectionSettings()

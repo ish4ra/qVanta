@@ -72,13 +72,15 @@ AboutDialog::AboutDialog(QWidget *parent)
         u"%2\n\n"
         u"<table>"
         u"<tr><td>%3</td><td><a href=\"https://github.com/ish4ra/qVanta\">https://github.com/ish4ra/qVanta</a></td></tr>"
-        u"<tr><td>%4</td><td><a href=\"https://www.qbittorrent.org\">https://www.qbittorrent.org</a></td></tr>"
-        u"<tr><td>%5</td><td><a href=\"https://github.com/c0re100/qBittorrent-Enhanced-Edition\">GitHub Repo</a></td></tr>"
+        u"<tr><td>%4</td><td><a href=\"https://github.com/sponsors/ish4ra\">GitHub Sponsors</a> · <a href=\"https://ko-fi.com/ish4ra\">Ko-fi</a> · <a href=\"https://www.patreon.com/c/ish4ra\">Patreon</a></td></tr>"
+        u"<tr><td>%5</td><td><a href=\"https://www.qbittorrent.org\">https://www.qbittorrent.org</a></td></tr>"
+        u"<tr><td>%6</td><td><a href=\"https://github.com/c0re100/qBittorrent-Enhanced-Edition\">GitHub Repo</a></td></tr>"
         u"</table>"
         u"</p>"_s
         .arg(tr("A modern, dark-first cross-platform BitTorrent client built on Qt and libtorrent-rasterbar, forked from qBittorrent Enhanced Edition.")
             , tr("Copyright %1 2006-2026 The qBittorrent project & qVanta contributors").arg(C_COPYRIGHT)
             , tr("qVanta:")
+            , tr("Support qVanta:")
             , tr("Upstream qBittorrent:")
             , tr("Enhanced Edition:"));
     m_ui->labelAbout->setText(aboutText);

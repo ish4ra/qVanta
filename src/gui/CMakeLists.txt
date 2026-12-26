@@ -108,6 +108,7 @@ add_library(qbt_gui STATIC
     theme/qvantacommandpalette.h
     theme/qvantaemptystateoverlay.h
     theme/qvantaiconengine.h
+    theme/qvantasupportdialog.h
     theme/qvantathemeengine.h
     theme/qvantathemegallerydialog.h
     theme/qvantathemepreset.h
@@ -222,6 +223,7 @@ add_library(qbt_gui STATIC
     theme/qvantacommandpalette.cpp
     theme/qvantaemptystateoverlay.cpp
     theme/qvantaiconengine.cpp
+    theme/qvantasupportdialog.cpp
     theme/qvantathemeengine.cpp
     theme/qvantathemegallerydialog.cpp
     theme/qvantathemepreset.cpp

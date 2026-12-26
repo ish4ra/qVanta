@@ -60,6 +60,7 @@
 #include "gui/theme/qvantacommandpalette.h"
 #include "gui/theme/qvantaemptystateoverlay.h"
 #include "gui/theme/qvantaiconengine.h"
+#include "gui/theme/qvantasupportdialog.h"
 #include "gui/theme/qvantathemeengine.h"
 #include "gui/theme/qvantathemegallerydialog.h"
 #include "gui/theme/qvantathemepreset.h"
@@ -943,6 +944,58 @@ private slots:
         QVERIFY(lightDlImg != darkDlImg);
         if (!dumpDir.isEmpty())
             lightDlImg.save(dumpDir + u"/piecesbar_downloaded_light.png"_s);
+    }
+
+    void testSupportDialogChannelsAndRender() const
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        Logger::initInstance();
+        Profile::initInstance(Path(tempDir.path()), {}, false);
+        SettingsStorage::initInstance();
+        Preferences::initInstance();
+        UIThemeManager::initInstance();
+
+        [[maybe_unused]] const auto teardown = qScopeGuard([]
+        {
+            UIThemeManager::freeInstance();
+            Preferences::freeInstance();
+            SettingsStorage::freeInstance();
+            Profile::freeInstance();
+            Logger::freeInstance();
+        });
+
+        const auto channels = QVantaSupportDialog::supportChannels();
+        QCOMPARE(channels.size(), 3);
+        QCOMPARE(channels.at(0).url, u"https://github.com/sponsors/ish4ra"_s);
+        QCOMPARE(channels.at(1).url, u"https://ko-fi.com/ish4ra"_s);
+        QCOMPARE(channels.at(2).url, u"https://www.patreon.com/c/ish4ra"_s);
+
+        auto *engine = QVantaThemeEngine::instance();
+        QVERIFY(engine != nullptr);
+
+        QVantaSupportDialog dlg;
+        const QString dumpDir = qEnvironmentVariable("QVANTA_VISUAL_DUMP_DIR");
+
+        engine->selectPreset(u"vanta-slate-dark"_s);
+        dlg.show();
+        QCoreApplication::processEvents();
+        const QImage darkImg = dlg.grab().toImage();
+        QVERIFY(!darkImg.isNull());
+        if (!dumpDir.isEmpty())
+        {
+            QDir().mkpath(dumpDir);
+            darkImg.save(dumpDir + u"/support_dialog_dark.png"_s);
+        }
+
+        engine->selectPreset(u"vanta-slate-light"_s);
+        QCoreApplication::processEvents();
+        const QImage lightImg = dlg.grab().toImage();
+        QVERIFY(!lightImg.isNull());
+        QVERIFY(lightImg != darkImg);
+        if (!dumpDir.isEmpty())
+            lightImg.save(dumpDir + u"/support_dialog_light.png"_s);
     }
 };
 

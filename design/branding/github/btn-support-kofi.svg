@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="62" viewBox="0 0 220 62" role="img" aria-label="Support on Ko-fi">
+  <defs>
+    <linearGradient id="bg-kofi" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#141B22"/>
+      <stop offset="100%" stop-color="#0B0D10"/>
+    </linearGradient>
+    <linearGradient id="stroke-kofi" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#29ABE0" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#31414D"/>
+      <stop offset="100%" stop-color="#292F37"/>
+    </linearGradient>
+    <linearGradient id="cup-kofi" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5FD0FA"/>
+      <stop offset="100%" stop-color="#29ABE0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="218.5" height="60.5" rx="11" fill="url(#bg-kofi)" stroke="url(#stroke-kofi)" stroke-width="1.5"/>
+  <g transform="translate(18, 14)">
+    <rect x="0" y="0" width="34" height="34" rx="9" fill="#29ABE0" fill-opacity="0.14" stroke="#29ABE0" stroke-opacity="0.35" stroke-width="1"/>
+    <path d="M8.5 11.5h13.5v8.8c0 2.6-2.1 4.7-4.7 4.7h-4.1c-2.6 0-4.7-2.1-4.7-4.7v-8.8z" fill="url(#cup-kofi)"/>
+    <path d="M22 13h2.1c1.7 0 3 1.3 3 3s-1.3 3-3 3H22" fill="none" stroke="#5FD0FA" stroke-width="2.1" stroke-linecap="round"/>
+    <path d="M15.2 21.1c-1.8-1.4-3.3-2.6-3.3-4.2 0-1.1.8-1.9 1.85-1.9.65 0 1.15.32 1.45.82.3-.5.8-.82 1.45-.82 1.05 0 1.85.8 1.85 1.9 0 1.6-1.5 2.8-3.3 4.2z" fill="#FF5E5B"/>
+  </g>
+  <text x="64" y="25" fill="#89C9E6" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="0.9">SUPPORT ON</text>
+  <text x="64" y="46" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="-0.3">Ko-fi</text>
+</svg>
