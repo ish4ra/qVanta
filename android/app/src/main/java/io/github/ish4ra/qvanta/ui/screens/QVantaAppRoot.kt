@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,6 +63,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.ish4ra.qvanta.BuildConfig
 import io.github.ish4ra.qvanta.model.ActiveWorkspace
 import io.github.ish4ra.qvanta.model.TorrentFilter
 import io.github.ish4ra.qvanta.model.TorrentState
@@ -74,6 +76,8 @@ import io.github.ish4ra.qvanta.ui.components.QuickCommandItem
 import io.github.ish4ra.qvanta.ui.components.SpeedGraphCard
 import io.github.ish4ra.qvanta.ui.components.SupportSheet
 import io.github.ish4ra.qvanta.ui.components.TorrentCard
+import io.github.ish4ra.qvanta.ui.components.UpdateDialog
+import io.github.ish4ra.qvanta.update.UpdateUiState
 import io.github.ish4ra.qvanta.viewmodel.QVantaUiState
 import io.github.ish4ra.qvanta.viewmodel.QVantaViewModel
 
@@ -195,6 +199,52 @@ fun QVantaAppRoot(
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 92.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            val availableUpdate = when (val st = uiState.updateState) {
+                is UpdateUiState.Available -> st.info
+                is UpdateUiState.Downloading -> st.info
+                is UpdateUiState.ReadyToInstall -> st.info
+                else -> null
+            }
+            if (availableUpdate != null) {
+                item(key = "update_banner") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(tokens.accent.copy(alpha = 0.14f))
+                            .border(1.dp, tokens.accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                            .clickable { viewModel.openUpdateDialog() }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            tint = tokens.accent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Update Available · v${availableUpdate.version}",
+                                color = preset.textPrimaryColor(),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (uiState.updateState is UpdateUiState.ReadyToInstall) {
+                                    "SHA-256 verified · Tap to install now"
+                                } else {
+                                    "Tap to view changelog & download verified APK"
+                                },
+                                color = preset.textSecondaryColor(),
+                                fontSize = 11.5.sp
+                            )
+                        }
+                    }
+                }
+            }
+
             if (!uiState.statusBanner.isNullOrBlank()) {
                 item(key = "status_banner") {
                     Row(
@@ -437,6 +487,18 @@ fun QVantaAppRoot(
                     )
                 )
             }
+            if (BuildConfig.ENABLE_IN_APP_UPDATER) {
+                add(
+                    QuickCommandItem(
+                        id = "act:check-updates",
+                        title = "Check for qVanta Updates",
+                        subtitle = "Verify newer GitHub Releases (current: v${BuildConfig.VERSION_NAME})",
+                        category = "Action",
+                        swatchColor = tokens.accent,
+                        onExecute = { viewModel.checkForUpdates(userInitiated = true) }
+                    )
+                )
+            }
             QVantaSupportChannels.all.forEach { ch ->
                 add(
                     QuickCommandItem(
@@ -483,10 +545,27 @@ fun QVantaAppRoot(
     }
 
     if (showSettings) {
+        val updateSummary = when (val st = uiState.updateState) {
+            is UpdateUiState.Available -> "Update v${st.info.version} available"
+            is UpdateUiState.ReadyToInstall -> "v${st.info.version} downloaded & verified"
+            is UpdateUiState.UpToDate -> "Up to date (v${BuildConfig.VERSION_NAME})"
+            is UpdateUiState.Error -> st.message
+            else -> null
+        }
         SettingsSheet(
             settings = uiState.engineSettings,
             bannedPeersCount = uiState.bannedPeersCount,
+            autoCheckUpdates = uiState.autoCheckUpdates,
+            betaUpdateChannel = uiState.betaUpdateChannel,
+            updateStatusSummary = updateSummary,
+            isCheckingUpdates = uiState.updateState is UpdateUiState.Checking,
             onUpdateSettings = { viewModel.updateEngineSettings(it) },
+            onToggleAutoCheckUpdates = { viewModel.setAutoCheckUpdates(it) },
+            onToggleBetaUpdateChannel = { viewModel.setBetaUpdateChannel(it) },
+            onCheckForUpdates = {
+                showSettings = false
+                viewModel.checkForUpdates(userInitiated = true)
+            },
             onOpenSupport = { showSupport = true },
             onDismiss = { showSettings = false }
         )
@@ -494,5 +573,18 @@ fun QVantaAppRoot(
 
     if (showSupport) {
         SupportSheet(onDismiss = { showSupport = false })
+    }
+
+    if (uiState.showUpdateDialog) {
+        UpdateDialog(
+            updateState = uiState.updateState,
+            onDownload = { viewModel.downloadAvailableUpdate() },
+            onInstall = { viewModel.installDownloadedUpdate() },
+            onSkipVersion = { viewModel.skipAvailableUpdate(it) },
+            onOpenGitHub = { url ->
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            },
+            onDismiss = { viewModel.dismissUpdateDialog() }
+        )
     }
 }

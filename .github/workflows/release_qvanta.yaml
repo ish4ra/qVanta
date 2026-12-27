@@ -243,6 +243,7 @@ jobs:
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
             -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" \
+            -DQVANTA_VERSION="${VERSION_LABEL}" \
             -DGUI=ON \
             -DTESTING=ON
           cmake --build build --target qbt_update_translations
@@ -403,6 +404,7 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="${{ env.vcpkg_path }}/scripts/buildsystems/vcpkg.cmake" `
             -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" `
             -DLibtorrentRasterbar_DIR="${{ env.libtorrent_path }}/install/lib/cmake/LibtorrentRasterbar" `
+            -DQVANTA_VERSION="${env:VERSION_LABEL}" `
             -DMSVC_RUNTIME_DYNAMIC=ON `
             -DTESTING=ON `
             -DVCPKG_TARGET_TRIPLET=x64-windows-static-md-release
@@ -585,6 +587,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" \
             -DCMAKE_INSTALL_PREFIX="/usr" \
+            -DQVANTA_VERSION="${VERSION_LABEL}" \
             -DGUI=ON \
             -DTESTING=ON
           cmake --build build --target qbt_update_translations
@@ -672,7 +675,7 @@ jobs:
           (
             cd android
             chmod +x gradlew
-            ./gradlew testDebugUnitTest lintDebug assembleRelease \
+            ./gradlew testGithubDebugUnitTest lintGithubDebug assembleGithubRelease \
               -PqvantaAbiSplits=true \
               "-PqvantaVersionName=${VERSION_LABEL}" \
               --no-daemon
@@ -680,7 +683,7 @@ jobs:
 
           mkdir -p release-out-android
           for abi in arm64-v8a armeabi-v7a x86_64 universal; do
-            src="android/app/build/outputs/apk/release/app-${abi}-release.apk"
+            src="android/app/build/outputs/apk/github/release/app-github-${abi}-release.apk"
             dst="release-out-android/qVanta-${VERSION_LABEL}-android-${abi}.apk"
             cp "$src" "$dst"
           done

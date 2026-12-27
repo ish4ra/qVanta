@@ -47,6 +47,7 @@
 #include "profile.h"
 #include "settingsstorage.h"
 #include "utils/fs.h"
+#include "version.h"
 
 namespace
 {
@@ -1519,7 +1520,6 @@ void Preferences::setPythonExecutablePath(const Path &path)
     setValue(u"Preferences/Search/pythonExecutablePath"_s, path);
 }
 
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 bool Preferences::isUpdateCheckEnabled() const
 {
     return value(u"Preferences/Advanced/updateCheck"_s, true);
@@ -1532,7 +1532,36 @@ void Preferences::setUpdateCheckEnabled(const bool enabled)
 
     setValue(u"Preferences/Advanced/updateCheck"_s, enabled);
 }
-#endif
+
+bool Preferences::isBetaUpdateChannelEnabled() const
+{
+    const QString current = QStringLiteral(QVANTA_VERSION).toLower();
+    const bool defaultBeta = current.contains(u"-alpha"_s)
+        || current.contains(u"-beta"_s)
+        || current.contains(u"-rc"_s);
+    return value(u"Preferences/Advanced/updateBetaChannel"_s, defaultBeta);
+}
+
+void Preferences::setBetaUpdateChannelEnabled(const bool enabled)
+{
+    if (enabled == isBetaUpdateChannelEnabled())
+        return;
+
+    setValue(u"Preferences/Advanced/updateBetaChannel"_s, enabled);
+}
+
+QString Preferences::getSkippedUpdateVersion() const
+{
+    return value<QString>(u"Preferences/Advanced/skippedUpdateVersion"_s);
+}
+
+void Preferences::setSkippedUpdateVersion(const QString &version)
+{
+    if (version == getSkippedUpdateVersion())
+        return;
+
+    setValue(u"Preferences/Advanced/skippedUpdateVersion"_s, version);
+}
 
 #ifdef Q_OS_MACOS
 bool Preferences::isSpeedInDockEnabled() const

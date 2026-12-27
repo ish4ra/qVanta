@@ -81,4 +81,35 @@ class QVantaPreferences(context: Context) {
             .putString("remote_servers_json", json.encodeToString(servers))
             .apply()
     }
+
+    fun isAutoCheckUpdatesEnabled(): Boolean =
+        prefs.getBoolean("update_auto_check", true)
+
+    fun setAutoCheckUpdatesEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("update_auto_check", enabled).apply()
+    }
+
+    fun isBetaUpdateChannelEnabled(): Boolean {
+        val current = io.github.ish4ra.qvanta.BuildConfig.VERSION_NAME.lowercase()
+        val defaultBeta = current.contains("-alpha") || current.contains("-beta") || current.contains("-rc")
+        return prefs.getBoolean("update_beta_channel", defaultBeta)
+    }
+
+    fun setBetaUpdateChannelEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("update_beta_channel", enabled).apply()
+    }
+
+    fun getSkippedUpdateVersion(): String? =
+        prefs.getString("update_skipped_version", null)
+
+    fun setSkippedUpdateVersion(version: String?) {
+        prefs.edit().putString("update_skipped_version", version).apply()
+    }
+
+    fun getLastUpdateCheckEpochMs(): Long =
+        prefs.getLong("update_last_check_ms", 0L)
+
+    fun setLastUpdateCheckEpochMs(epochMs: Long) {
+        prefs.edit().putLong("update_last_check_ms", epochMs).apply()
+    }
 }

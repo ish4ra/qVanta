@@ -5,8 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-val qvantaVersionName = (project.findProperty("qvantaVersionName") as String?) ?: "0.2.0-beta.1"
-val qvantaVersionCode = (project.findProperty("qvantaVersionCode") as String?)?.toIntOrNull() ?: 2
+val qvantaVersionName = (project.findProperty("qvantaVersionName") as String?) ?: "0.2.0"
+val qvantaVersionCode = (project.findProperty("qvantaVersionCode") as String?)?.toIntOrNull() ?: 3
 val enableAbiSplits = (project.findProperty("qvantaAbiSplits") as String?)?.toBoolean() ?: false
 
 android {
@@ -23,6 +23,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    // Strip Google-encrypted DependencyInfoBlock so APKs stay 100% FOSS & reproducible for F-Droid / IzzyOnDroid
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ENABLE_IN_APP_UPDATER", "true")
+            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"github\"")
+        }
+        create("fdroid") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ENABLE_IN_APP_UPDATER", "false")
+            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"fdroid\"")
         }
     }
 

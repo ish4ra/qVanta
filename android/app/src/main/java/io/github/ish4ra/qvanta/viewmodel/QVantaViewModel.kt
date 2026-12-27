@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.ish4ra.qvanta.BuildConfig
 import io.github.ish4ra.qvanta.QVantaApplication
 import io.github.ish4ra.qvanta.engine.DeviceEnvironmentSnapshot
 import io.github.ish4ra.qvanta.engine.QVantaTorrentService
@@ -23,6 +24,9 @@ import io.github.ish4ra.qvanta.theme.ProgressBarStyle
 import io.github.ish4ra.qvanta.theme.QVantaThemeConfig
 import io.github.ish4ra.qvanta.theme.QVantaThemeProfileJson
 import io.github.ish4ra.qvanta.theme.ThemeMode
+import io.github.ish4ra.qvanta.update.InstallLaunchResult
+import io.github.ish4ra.qvanta.update.QVantaUpdateChecker
+import io.github.ish4ra.qvanta.update.UpdateUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,6 +56,10 @@ data class QVantaUiState(
     val deviceEnv: DeviceEnvironmentSnapshot = DeviceEnvironmentSnapshot(),
     val themeConfig: QVantaThemeConfig = QVantaThemeConfig(),
     val engineSettings: EngineSettings = EngineSettings(),
+    val autoCheckUpdates: Boolean = true,
+    val betaUpdateChannel: Boolean = false,
+    val updateState: UpdateUiState = UpdateUiState.Idle,
+    val showUpdateDialog: Boolean = false,
     val snackbarMessage: String? = null
 ) {
     val visibleTorrents: List<TorrentItem>
@@ -79,12 +87,15 @@ class QVantaViewModel(application: Application) : AndroidViewModel(application) 
     private val prefs = app.preferences
     private val engine = app.standaloneEngine
     private val safetyGuard = app.safetyGuard
+    private val updateChecker = QVantaUpdateChecker()
 
     private val _uiState = MutableStateFlow(
         QVantaUiState(
             remoteServers = prefs.loadRemoteServers(),
             themeConfig = prefs.loadThemeConfig(),
-            engineSettings = prefs.loadEngineSettings()
+            engineSettings = prefs.loadEngineSettings(),
+            autoCheckUpdates = prefs.isAutoCheckUpdatesEnabled(),
+            betaUpdateChannel = prefs.isBetaUpdateChannelEnabled()
         )
     )
     val uiState: StateFlow<QVantaUiState> = _uiState.asStateFlow()
@@ -96,6 +107,15 @@ class QVantaViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch(Dispatchers.IO) {
             engine.start(_uiState.value.engineSettings)
             QVantaTorrentService.start(app)
+        }
+
+        // Silent startup update check (throttled to every 12h) for direct/GitHub builds
+        if (BuildConfig.ENABLE_IN_APP_UPDATER && _uiState.value.autoCheckUpdates) {
+            val now = System.currentTimeMillis()
+            val lastCheck = prefs.getLastUpdateCheckEpochMs()
+            if (now - lastCheck >= 12L * 60L * 60L * 1000L) {
+                checkForUpdates(userInitiated = false)
+            }
         }
 
         // Observe device network/battery changes for VPN Kill-Switch & safety guards
@@ -457,6 +477,133 @@ class QVantaViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val res = QBitWebUiClient(profile).login()
             onResult(res)
+        }
+    }
+
+    fun setAutoCheckUpdates(enabled: Boolean) {
+        prefs.setAutoCheckUpdatesEnabled(enabled)
+        _uiState.update { it.copy(autoCheckUpdates = enabled) }
+    }
+
+    fun setBetaUpdateChannel(enabled: Boolean) {
+        prefs.setBetaUpdateChannelEnabled(enabled)
+        _uiState.update { it.copy(betaUpdateChannel = enabled) }
+    }
+
+    fun checkForUpdates(userInitiated: Boolean) {
+        if (!BuildConfig.ENABLE_IN_APP_UPDATER) {
+            if (userInitiated) {
+                showMessage("Updates are managed by F-Droid / IzzyOnDroid on this build")
+            }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(updateState = UpdateUiState.Checking) }
+            val result = updateChecker.checkForUpdates(
+                currentVersion = BuildConfig.VERSION_NAME,
+                includePrereleases = _uiState.value.betaUpdateChannel
+            )
+            prefs.setLastUpdateCheckEpochMs(System.currentTimeMillis())
+
+            result.onSuccess { info ->
+                if (info == null) {
+                    _uiState.update { it.copy(updateState = UpdateUiState.UpToDate) }
+                    if (userInitiated) {
+                        showMessage("You're up to date (qVanta v${BuildConfig.VERSION_NAME})")
+                    }
+                } else {
+                    val skipped = prefs.getSkippedUpdateVersion()
+                    if (!userInitiated && skipped == info.version) {
+                        _uiState.update { it.copy(updateState = UpdateUiState.Idle) }
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                updateState = UpdateUiState.Available(info),
+                                showUpdateDialog = userInitiated
+                            )
+                        }
+                    }
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(updateState = UpdateUiState.Error(err.message ?: "Update check failed"))
+                }
+                if (userInitiated) {
+                    showMessage("Update check failed: ${err.message ?: "network error"}")
+                }
+            }
+        }
+    }
+
+    fun openUpdateDialog() {
+        _uiState.update { it.copy(showUpdateDialog = true) }
+    }
+
+    fun dismissUpdateDialog() {
+        _uiState.update { it.copy(showUpdateDialog = false) }
+    }
+
+    fun skipAvailableUpdate(version: String) {
+        prefs.setSkippedUpdateVersion(version)
+        _uiState.update { it.copy(updateState = UpdateUiState.Idle, showUpdateDialog = false) }
+        showMessage("Skipped update v$version")
+    }
+
+    fun downloadAvailableUpdate() {
+        val info = when (val st = _uiState.value.updateState) {
+            is UpdateUiState.Available -> st.info
+            is UpdateUiState.Error -> st.info
+            else -> null
+        } ?: return
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    updateState = UpdateUiState.Downloading(
+                        info = info,
+                        downloadedBytes = 0L,
+                        totalBytes = info.assetSizeBytes,
+                        status = "Preparing download..."
+                    )
+                )
+            }
+            val res = updateChecker.downloadAndVerifyApk(app, info) { dl, total, status ->
+                _uiState.update {
+                    it.copy(
+                        updateState = UpdateUiState.Downloading(
+                            info = info,
+                            downloadedBytes = dl,
+                            totalBytes = total,
+                            status = status
+                        )
+                    )
+                }
+            }
+            res.onSuccess { (file, verified) ->
+                _uiState.update {
+                    it.copy(updateState = UpdateUiState.ReadyToInstall(info, file, verified))
+                }
+                installDownloadedUpdate()
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(updateState = UpdateUiState.Error(err.message ?: "Download failed", info))
+                }
+            }
+        }
+    }
+
+    fun installDownloadedUpdate() {
+        val ready = _uiState.value.updateState as? UpdateUiState.ReadyToInstall ?: return
+        when (QVantaUpdateChecker.launchApkInstaller(app, ready.apkFile)) {
+            InstallLaunchResult.LAUNCHED -> {
+                showMessage("Installer opened for qVanta v${ready.info.version}")
+            }
+            InstallLaunchResult.NEEDS_UNKNOWN_SOURCES_PERMISSION -> {
+                showMessage("Allow 'Install unknown apps' for qVanta, then tap Install Update again")
+            }
+            InstallLaunchResult.FAILED -> {
+                showMessage("Could not launch Android package installer")
+            }
         }
     }
 

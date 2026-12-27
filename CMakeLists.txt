@@ -57,6 +57,9 @@ include(CheckPackages)
 # configure for specific platform
 include(CommonConfig)
 
+# qVanta semantic release version (kept distinct from upstream QBT_VERSION for peer-ID & WebUI compatibility)
+set(QVANTA_VERSION "0.2.0" CACHE STRING "qVanta semantic release version")
+
 # Generate version header
 configure_file("src/base/version.h.in" "${CMAKE_CURRENT_SOURCE_DIR}/src/base/version.h" @ONLY)
 

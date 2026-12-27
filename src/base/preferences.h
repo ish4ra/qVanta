@@ -311,10 +311,12 @@ public:
     void setIgnoreSSLErrors(bool enabled);
     Path getPythonExecutablePath() const;
     void setPythonExecutablePath(const Path &path);
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     bool isUpdateCheckEnabled() const;
     void setUpdateCheckEnabled(bool enabled);
-#endif
+    bool isBetaUpdateChannelEnabled() const;
+    void setBetaUpdateChannelEnabled(bool enabled);
+    QString getSkippedUpdateVersion() const;
+    void setSkippedUpdateVersion(const QString &version);
 #ifdef Q_OS_MACOS
     bool isSpeedInDockEnabled() const;
     void setSpeedInDockEnabled(bool enabled);

@@ -1,0 +1,5 @@
+qVanta v0.2.0 — Unified Stable Release:
+- Built-in SHA-256 verified in-app updater (GitHub flavor) with Stable & Beta channels
+- Dedicated 100% FOSS F-Droid flavor without REQUEST_INSTALL_PACKAGES and stripped DependencyInfoBlock
+- Embedded libtorrent 2.x with Android 15+ POSIX disk I/O and Enhanced leecher auto-ban
+- Remote WebUI controller, 15 live Horizon themes, Ctrl+K Quick Commands, VPN Kill-Switch, and Android TV support

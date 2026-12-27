@@ -56,7 +56,7 @@ AboutDialog::AboutDialog(QWidget *parent)
     m_ui->setupUi(this);
 
     // Title
-    m_ui->labelName->setText(QStringLiteral("<b><h2>qVanta " QBT_VERSION " (%1-bit)</h2></b>").arg(QT_POINTER_SIZE * 8));
+    m_ui->labelName->setText(QStringLiteral("<b><h2>qVanta " QVANTA_VERSION_TAG " (%1-bit)</h2></b><small>Core: qBittorrent Enhanced " QBT_VERSION "</small>").arg(QT_POINTER_SIZE * 8));
 
     const auto refreshLogo = [this]
     {
