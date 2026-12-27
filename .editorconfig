@@ -25,6 +25,9 @@ indent_size = 2
 [dist/windows/license.txt]
 end_of_line = crlf
 
+[android/gradlew.bat]
+end_of_line = crlf
+
 [test/testdata/crlf.txt]
 end_of_line = crlf
 

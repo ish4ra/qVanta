@@ -30,6 +30,6 @@
     <circle cx="17" cy="26" r="5" fill="none" stroke="#E3F2FD" stroke-width="2.2"/>
     <circle cx="17" cy="26" r="1.8" fill="#E3F2FD"/>
   </g>
-  <text x="64" y="25" fill="#7AB8F5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.9">NEXT · ANDROID</text>
+  <text x="64" y="25" fill="#7AB8F5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.9">FOSS · READY</text>
   <text x="64" y="46" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="-0.3">F-Droid</text>
 </svg>

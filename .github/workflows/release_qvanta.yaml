@@ -36,6 +36,11 @@ on:
         required: false
         default: false
         type: boolean
+      skip_android:
+        description: "Skip building Android APKs"
+        required: false
+        default: false
+        type: boolean
       reuse_run_id:
         description: "Optional previous Release - qVanta workflow run ID to include its uploaded artifacts"
         required: false
@@ -44,11 +49,11 @@ on:
       macos_runner:
         description: "GitHub-hosted Apple Silicon (arm64) runner pool for macOS builds"
         required: false
-        default: "macos-15"
+        default: "macos-26"
         type: choice
         options:
-          - macos-15
           - macos-26
+          - macos-15
           - xcode-27
 
 permissions: {}
@@ -113,12 +118,12 @@ jobs:
             is_prerelease="true"
           fi
 
-          case "${INPUT_MACOS_RUNNER:-macos-15}" in
+          case "${INPUT_MACOS_RUNNER:-macos-26}" in
             macos-15|macos-26|xcode-27)
-              macos_runner="${INPUT_MACOS_RUNNER:-macos-15}"
+              macos_runner="${INPUT_MACOS_RUNNER:-macos-26}"
               ;;
             *)
-              macos_runner="macos-15"
+              macos_runner="macos-26"
               ;;
           esac
 
@@ -626,6 +631,77 @@ jobs:
             release-out/*.AppImage.sha256
           retention-days: 30
 
+  android-apk:
+    name: Build Android APKs (arm64 + armv7 + x86_64 + universal)
+    needs: resolve-metadata
+    if: inputs.skip_android != true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      VERSION_LABEL: ${{ needs.resolve-metadata.outputs.version_label }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      QVANTA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      QVANTA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      QVANTA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Build, test, lint, and package Android APKs
+        run: |
+          set -euo pipefail
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "${{ runner.temp }}/qvanta-release.jks"
+            export QVANTA_KEYSTORE_PATH="${{ runner.temp }}/qvanta-release.jks"
+          fi
+
+          (
+            cd android
+            chmod +x gradlew
+            ./gradlew testDebugUnitTest lintDebug assembleRelease \
+              -PqvantaAbiSplits=true \
+              "-PqvantaVersionName=${VERSION_LABEL}" \
+              --no-daemon
+          )
+
+          mkdir -p release-out-android
+          for abi in arm64-v8a armeabi-v7a x86_64 universal; do
+            src="android/app/build/outputs/apk/release/app-${abi}-release.apk"
+            dst="release-out-android/qVanta-${VERSION_LABEL}-android-${abi}.apk"
+            cp "$src" "$dst"
+          done
+
+          (
+            cd release-out-android
+            for apk in *.apk; do
+              sha256sum "$apk" > "${apk}.sha256"
+            done
+            ls -lh
+          )
+
+      - name: Upload Android release artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-android-apk
+          path: |
+            release-out-android/*.apk
+            release-out-android/*.apk.sha256
+          retention-days: 30
+
   publish-release:
     name: Publish GitHub Release
     needs:
@@ -633,6 +709,7 @@ jobs:
       - macos-arm64
       - windows-x64
       - linux-x86_64
+      - android-apk
     if: >-
       always()
       && needs.resolve-metadata.result == 'success'
@@ -640,6 +717,7 @@ jobs:
       && (needs.macos-arm64.result == 'success'
           || needs.windows-x64.result == 'success'
           || needs.linux-x86_64.result == 'success'
+          || needs.android-apk.result == 'success'
           || needs.resolve-metadata.outputs.reuse_run_id != '')
     runs-on: ubuntu-latest
     permissions:
@@ -675,7 +753,7 @@ jobs:
           shopt -s nullglob
           mkdir -p release-assets
           cd release-assets
-          binaries=(*.dmg *.exe *.zip *.AppImage)
+          binaries=(*.dmg *.exe *.zip *.AppImage *.apk)
           if [ "${#binaries[@]}" -eq 0 ]; then
             echo "Error: no release binary assets found to publish." >&2
             exit 1
@@ -702,21 +780,34 @@ jobs:
             macos_section="- **macOS (Apple Silicon \`arm64\`):** \`qVanta-${VERSION_LABEL}-macos-arm64.dmg\` & Homebrew Cask (\`brew install --cask ish4ra/tap/qvanta\`) are queued behind GitHub Actions' hosted \`macOS arm64\` runner capacity constraint and will attach automatically once a macOS runner acquires."
           fi
 
+          apk_files=(*.apk)
+          if [ "${#apk_files[@]}" -gt 0 ]; then
+            android_section="- **Android & Android TV (\`arm64-v8a\` / \`universal\`):** Install \`qVanta-${VERSION_LABEL}-android-arm64-v8a.apk\` (most modern phones & Google TV) or \`qVanta-${VERSION_LABEL}-android-universal.apk\` (also available in \`armeabi-v7a\` and \`x86_64\`). Track automatic updates via **Obtainium** using \`dist/android/qvanta-obtainium.json\`."
+          else
+            android_section="- **Android & Android TV:** See \`docs/ANDROID_ARCHITECTURE.md\` and \`android/\`."
+          fi
+
           cat > "${{ runner.temp }}/release_notes.md" <<EOF
           ## qVanta ${RELEASE_TAG}
 
-          Modern, dark-first cross-platform Qt 6 BitTorrent client based on **qBittorrent Enhanced Edition (\`v5.3.1.10\`)** with the **Horizon** visual identity, zero-restart live theming, and native desktop polish.
+          Modern, dark-first cross-platform BitTorrent client for **macOS, Windows, Linux, WebUI, Android & Android TV** — built on **qBittorrent Enhanced Edition (\`v5.3.1.10\`)** and **libtorrent 2.x** with the **Horizon** visual identity and zero-restart live theming.
 
           ### Highlights
-          - **QVantaThemeEngine & Theme Gallery:** 15 built-in Dark & Light presets (Vanta Slate, Obsidian Pine, Warm Parchment, Vanta OLED, Vanta Noir, macOS Tahoe, Catppuccin, Nord, Tokyo Night, Dracula, Gruvbox), live OS Dark/Light Auto-Pair switching, custom accent swatches & color picker, layout density controls (Compact / Comfortable / Spacious), and Thin-Line / Filled-Pill / Classic progress bars.
-          - **macOS Apple Silicon Native Experience:** Unified transparent titlebar & toolbar, \`NSVisualEffectView\` sidebar vibrancy, live Dark Mode Dock icon switching (Horizon Light / Dark), Homebrew Cask (\`ish4ra/tap/qvanta\`), and ad-hoc signed \`arm64\` \`.dmg\` bundle.
-          - **Windows 11 DWM Integration:** Immersive dark titlebar, rounded window corners, live Mica / Mica Alt / Acrylic / Solid Canvas backdrop switching, and Quick Toolbar Theme Switcher.
-          - **Upgraded Telemetry & Modern WebUI:** Anti-aliased monotone cubic Bezier speed graph with gradient area fills and interactive hover inspector, plus a matching Horizon Dark/Light WebUI theme.
+          - **qVanta Android & Android TV (100% FOSS):** Kotlin + Jetpack Compose (Material 3) unifying a full standalone \`libtorrent4j\` 2.x engine (with Android 15+ POSIX disk I/O crash protection, Enhanced Edition leecher auto-ban via \`ip_filter\`, VPN-Only Kill-Switch, local HTTP Range sequential media streaming, and Leanback TV support) **and** a built-in qVanta Desktop / qBittorrent WebUI API v2 remote controller.
+          - **\`Ctrl+K\` / \`⌘K\` Quick Command Palette (Desktop, WebUI & Android):** Fuzzy-search actions, views, all 15 live themes, workspaces, torrents, and support channels.
+          - **QVantaThemeEngine & 15 Live Themes (Desktop + WebUI + Android):** Zero-restart switching across 15 curated themes (Vanta Slate, Obsidian Pine, Warm Parchment, Vanta OLED, Vanta Noir, macOS Tahoe, Catppuccin, Nord, Tokyo Night, Dracula, Gruvbox), Auto System Light/Dark pairing, custom accents, Thin-Line / Filled-Pill / Classic progress bars, and cross-device JSON theme profile export/import.
+          - **Desktop & Native OS Polish:** macOS unified transparent titlebar/toolbar, \`NSVisualEffectView\` vibrancy, live Dark Mode Dock icon + Homebrew Cask (\`ish4ra/tap/qvanta\`); Windows 11 immersive dark titlebar & Mica/Acrylic DWM backdrop; interactive Horizon Empty State, anti-aliased Bezier speed graph, rounded-pill \`PiecesBar\`, and floating capsule \`StatusBar\`.
 
           ### Downloads & Install Notes
           ${macos_section}
           - **Windows (\`x64\`):** Run \`qVanta-${VERSION_LABEL}-windows-x64-setup.exe\` for the standard installer, or extract \`qVanta-${VERSION_LABEL}-windows-x64-portable.zip\` for portable use.
           - **Linux (\`x86_64\`):** Make \`qVanta-${VERSION_LABEL}-linux-x86_64.AppImage\` executable (\`chmod +x\`) and launch directly.
+          ${android_section}
+
+          ### Support qVanta
+          - **GitHub Sponsors:** https://github.com/sponsors/ish4ra
+          - **Ko-fi:** https://ko-fi.com/ish4ra
+          - **Patreon:** https://www.patreon.com/c/ish4ra
 
           ### SHA-256 Checksums
           \`\`\`text
