@@ -77,6 +77,7 @@ add_library(qbt_gui STATIC
     powermanagement/powermanagement.h
     previewlistdelegate.h
     previewselectdialog.h
+    programupdater.h
     progressbarpainter.h
     properties/downloadedpiecesbar.h
     properties/peerlistsortmodel.h
@@ -88,6 +89,7 @@ add_library(qbt_gui STATIC
     properties/proptabbar.h
     properties/speedplotview.h
     properties/speedwidget.h
+    qvantaupdatedialog.h
     raisedmessagebox.h
     rss/articlelistwidget.h
     rss/automatedrssdownloader.h
@@ -192,6 +194,7 @@ add_library(qbt_gui STATIC
     powermanagement/powermanagement.cpp
     previewlistdelegate.cpp
     previewselectdialog.cpp
+    programupdater.cpp
     progressbarpainter.cpp
     properties/downloadedpiecesbar.cpp
     properties/peerlistsortmodel.cpp
@@ -203,6 +206,7 @@ add_library(qbt_gui STATIC
     properties/proptabbar.cpp
     properties/speedplotview.cpp
     properties/speedwidget.cpp
+    qvantaupdatedialog.cpp
     raisedmessagebox.cpp
     rss/articlelistwidget.cpp
     rss/automatedrssdownloader.cpp
@@ -340,8 +344,6 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         macutilities.mm
         powermanagement/inhibitormacos.cpp
         powermanagement/inhibitormacos.h
-        programupdater.cpp
-        programupdater.h
     )
     target_link_libraries(qbt_gui PRIVATE
         objc
@@ -355,8 +357,6 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Windows")
     target_sources(qbt_gui PRIVATE
         powermanagement/inhibitorwindows.h
         powermanagement/inhibitorwindows.cpp
-        programupdater.h
-        programupdater.cpp
         winappearance.h
         winappearance.cpp
     )

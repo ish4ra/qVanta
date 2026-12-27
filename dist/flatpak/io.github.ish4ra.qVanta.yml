@@ -43,6 +43,7 @@ modules:
     buildsystem: cmake-ninja
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
+      - -DQVANTA_VERSION=0.2.0
       - -DGUI=ON
       - -DWEBUI=ON
       - -DPLUGINS=ON
@@ -51,4 +52,4 @@ modules:
     sources:
       - type: git
         url: https://github.com/ish4ra/qVanta.git
-        tag: v0.2.0-beta.1
+        tag: v0.2.0

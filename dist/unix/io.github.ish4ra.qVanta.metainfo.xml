@@ -20,7 +20,7 @@
       profile export/import, and Enhanced Edition leecher auto-ban rules.
     </p>
   </description>
-  <launchable type="desktop-id">org.qbittorrent.qBittorrent.desktop</launchable>
+  <launchable type="desktop-id">io.github.ish4ra.qVanta.desktop</launchable>
   <url type="homepage">https://github.com/ish4ra/qVanta</url>
   <url type="bugtracker">https://github.com/ish4ra/qVanta/issues</url>
   <url type="donation">https://github.com/sponsors/ish4ra</url>
@@ -47,6 +47,16 @@
   </categories>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.2.0" date="2026-12-27" type="stable">
+      <description>
+        <p>First unified stable release of qVanta across Desktop, WebUI, Android, and Android TV.</p>
+        <ul>
+          <li>Built-in SHA-256 verified in-app updater with separate Stable and Beta channels</li>
+          <li>15 zero-restart live Horizon themes across Desktop, WebUI, and Android</li>
+          <li>Ctrl+K Quick Command Palette, floating cards, and anti-aliased Bezier speed graph</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0-beta.1" date="2026-12-26" type="development" />
     <release version="0.1.0-beta.2" date="2026-12-26" type="development" />
   </releases>

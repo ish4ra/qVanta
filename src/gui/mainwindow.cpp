@@ -123,9 +123,8 @@
 #include "macosstatusitem/statusitem.h"
 #include "macutilities.h"
 #endif
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 #include "programupdater.h"
-#endif
+#include "qvantaupdatedialog.h"
 
 using namespace std::chrono_literals;
 
@@ -339,15 +338,11 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
     connect(m_ui->actionMinimize, &QAction::triggered, this, &MainWindow::minimizeWindow);
     connect(m_ui->actionUseAlternativeSpeedLimits, &QAction::triggered, this, &MainWindow::toggleAlternativeSpeeds);
 
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     connect(m_ui->actionCheckForUpdates, &QAction::triggered, this, [this]() { checkProgramUpdate(true); });
 
     // trigger an early check on startup
     if (pref->isUpdateCheckEnabled())
         checkProgramUpdate(false);
-#else
-    m_ui->actionCheckForUpdates->setVisible(false);
-#endif
 
     // Certain menu items should reside at specific places on macOS.
     // Qt partially does it on its own, but updates and different languages require tuning.
@@ -914,10 +909,8 @@ void MainWindow::cleanup()
     m_preventTimer->stop();
     delete m_pwr;
 
-#if (defined(Q_OS_WIN) || defined(Q_OS_MACOS))
     if (m_programUpdateTimer)
         m_programUpdateTimer->stop();
-#endif
 
     // remove all child widgets
     while (auto *w = findChild<QWidget *>())
@@ -1505,7 +1498,6 @@ void MainWindow::loadPreferences()
     // Torrent properties
     m_propertiesWidget->reloadPreferences();
 
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     if (pref->isUpdateCheckEnabled())
     {
         if (!m_programUpdateTimer)
@@ -1522,7 +1514,6 @@ void MainWindow::loadPreferences()
         delete m_programUpdateTimer;
         m_programUpdateTimer = nullptr;
     }
-#endif
 
 #ifdef Q_OS_MACOS
     // Clear dock badge immediately if speed display is disabled
@@ -1772,6 +1763,15 @@ void MainWindow::on_actionCommandPalette_triggered()
         .keywords = u"donate sponsor support patreon kofi ko-fi github sponsors"_s,
         .swatchColor = QColor(u"#EA4AAA"_s),
         .execute = [this] { on_actionDonateMoney_triggered(); }
+    });
+    items.append({
+        .id = u"action:check-updates"_s,
+        .title = tr("Check for qVanta Updates"),
+        .subtitle = tr("Check GitHub Releases for newer stable or beta builds (current: v%1)").arg(ProgramUpdater::currentVersion()),
+        .category = actionCat,
+        .shortcut = {},
+        .keywords = u"update upgrade version release check download"_s,
+        .execute = [this] { checkProgramUpdate(true); }
     });
 
     // Live appearance & theme controls
@@ -2403,12 +2403,11 @@ void MainWindow::on_actionDownloadFromURL_triggered()
     }
 }
 
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 void MainWindow::handleUpdateCheckFinished(ProgramUpdater *updater, const bool invokedByUser)
 {
     m_ui->actionCheckForUpdates->setEnabled(true);
     m_ui->actionCheckForUpdates->setText(tr("&Check for Updates"));
-    m_ui->actionCheckForUpdates->setToolTip(tr("Check for program updates"));
+    m_ui->actionCheckForUpdates->setToolTip(tr("Check for qVanta updates"));
 
     const auto cleanup = [this, updater]()
     {
@@ -2418,36 +2417,27 @@ void MainWindow::handleUpdateCheckFinished(ProgramUpdater *updater, const bool i
     };
 
     const QString newVersion = updater->getNewVersion();
-    if (!newVersion.isEmpty())
+    const QString skippedVersion = Preferences::instance()->getSkippedUpdateVersion();
+    if (!newVersion.isEmpty() && (invokedByUser || (newVersion != skippedVersion)))
     {
-        const QString content = updater->getNewContent();
-        const QString msg {tr("A new version is available.") + u"<br/>"
-            + tr("Do you want to download %1?%2").arg(newVersion, content) + u"<br/><br/>"
-            + u"<a href=\"https://www.qbittorrent.org/news\">%1</a>"_s.arg(tr("Open changelog..."))};
-        auto *msgBox = new QMessageBox {QMessageBox::Question, tr("qBittorrent Update Available"), msg
-            , (QMessageBox::Yes | QMessageBox::No), this};
-        msgBox->setAttribute(Qt::WA_DeleteOnClose);
-        msgBox->setAttribute(Qt::WA_ShowWithoutActivating);
-        msgBox->setDefaultButton(QMessageBox::Yes);
-        msgBox->setWindowModality(Qt::NonModal);
-        connect(msgBox, &QMessageBox::buttonClicked, this, [msgBox, updater](QAbstractButton *button)
-        {
-            if (msgBox->buttonRole(button) == QMessageBox::YesRole)
-            {
-                updater->updateProgram();
-            }
-        });
-        connect(msgBox, &QDialog::finished, this, cleanup);
-        msgBox->show();
+        auto *dialog = new QVantaUpdateDialog(updater, this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        if (!invokedByUser)
+            dialog->setAttribute(Qt::WA_ShowWithoutActivating);
+        dialog->setWindowModality(Qt::NonModal);
+        connect(dialog, &QDialog::finished, this, cleanup);
+        dialog->show();
     }
     else
     {
         if (invokedByUser)
         {
-            const QString nextUpdate = updater->getNextUpdate();
-            auto *msgBox = new QMessageBox {QMessageBox::Information, u"qBittorrent"_s
-                , tr("No updates available.\nYou are already using the latest version.\n\n%1").arg(nextUpdate)
-                , QMessageBox::Ok, this};
+            const QString errorMsg = updater->errorMessage();
+            const QString body = errorMsg.isEmpty()
+                ? tr("You are already using the latest version of qVanta (v%1).").arg(ProgramUpdater::currentVersion())
+                : tr("Unable to check for updates right now.\n\n%1").arg(errorMsg);
+            const QMessageBox::Icon icon = errorMsg.isEmpty() ? QMessageBox::Information : QMessageBox::Warning;
+            auto *msgBox = new QMessageBox {icon, tr("qVanta Updates"), body, QMessageBox::Ok, this};
             msgBox->setAttribute(Qt::WA_DeleteOnClose);
             msgBox->setWindowModality(Qt::NonModal);
             connect(msgBox, &QDialog::finished, this, cleanup);
@@ -2459,7 +2449,6 @@ void MainWindow::handleUpdateCheckFinished(ProgramUpdater *updater, const bool i
         }
     }
 }
-#endif
 
 void MainWindow::toggleAlternativeSpeeds()
 {
@@ -2645,7 +2634,6 @@ void MainWindow::refreshTrayIconTooltip()
     }
 }
 
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 void MainWindow::checkProgramUpdate(const bool invokedByUser)
 {
     if (m_programUpdateTimer)
@@ -2653,7 +2641,7 @@ void MainWindow::checkProgramUpdate(const bool invokedByUser)
 
     m_ui->actionCheckForUpdates->setEnabled(false);
     m_ui->actionCheckForUpdates->setText(tr("Checking for Updates..."));
-    m_ui->actionCheckForUpdates->setToolTip(tr("Already checking for program updates in the background"));
+    m_ui->actionCheckForUpdates->setToolTip(tr("Already checking for qVanta updates in the background"));
 
     auto *updater = new ProgramUpdater(this);
     connect(updater, &ProgramUpdater::updateCheckFinished
@@ -2661,9 +2649,8 @@ void MainWindow::checkProgramUpdate(const bool invokedByUser)
     {
         handleUpdateCheckFinished(updater, invokedByUser);
     });
-    updater->checkForUpdates();
+    updater->checkForUpdates(Preferences::instance()->isBetaUpdateChannelEnabled());
 }
-#endif
 
 #ifdef Q_OS_WIN
 void MainWindow::installPython()

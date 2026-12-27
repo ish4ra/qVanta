@@ -35,7 +35,14 @@ import io.github.ish4ra.qvanta.theme.LocalQVantaTokens
 fun SettingsSheet(
     settings: EngineSettings,
     bannedPeersCount: Int,
+    autoCheckUpdates: Boolean,
+    betaUpdateChannel: Boolean,
+    updateStatusSummary: String?,
+    isCheckingUpdates: Boolean,
     onUpdateSettings: (EngineSettings) -> Unit,
+    onToggleAutoCheckUpdates: (Boolean) -> Unit,
+    onToggleBetaUpdateChannel: (Boolean) -> Unit,
+    onCheckForUpdates: () -> Unit,
     onOpenSupport: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -143,6 +150,45 @@ fun SettingsSheet(
                 )
             }
 
+            SettingsGroup("App Updates") {
+                if (BuildConfig.ENABLE_IN_APP_UPDATER) {
+                    ToggleRow(
+                        title = "Automatically Check for Updates",
+                        subtitle = "Check GitHub Releases on launch with SHA-256 verification",
+                        checked = autoCheckUpdates,
+                        onCheckedChange = onToggleAutoCheckUpdates
+                    )
+                    ToggleRow(
+                        title = "Include Beta / Pre-Release Builds",
+                        subtitle = "Receive beta previews ahead of stable releases",
+                        checked = betaUpdateChannel,
+                        onCheckedChange = onToggleBetaUpdateChannel
+                    )
+                    if (!updateStatusSummary.isNullOrBlank()) {
+                        Text(
+                            text = updateStatusSummary,
+                            color = tokens.accent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    Button(
+                        enabled = !isCheckingUpdates,
+                        onClick = onCheckForUpdates,
+                        colors = ButtonDefaults.buttonColors(containerColor = tokens.accent),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (isCheckingUpdates) "Checking GitHub Releases..." else "Check for Updates Now")
+                    }
+                } else {
+                    Text(
+                        text = "This F-Droid build receives updates directly through your F-Droid / IzzyOnDroid app store.",
+                        color = preset.textSecondaryColor(),
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
             Button(
                 onClick = {
                     onDismiss()
@@ -155,7 +201,7 @@ fun SettingsSheet(
             }
 
             Text(
-                text = "qVanta Android ${BuildConfig.VERSION_NAME} · 100% FOSS (GPL-2.0-or-later) · Zero Play Services",
+                text = "qVanta Android ${BuildConfig.VERSION_NAME} (${BuildConfig.DISTRIBUTION_CHANNEL}) · 100% FOSS (GPL-2.0-or-later) · Zero Play Services",
                 color = preset.textMutedColor(),
                 fontSize = 11.sp
             )

@@ -41,9 +41,9 @@ jobs:
         with:
           gradle-home-cache-cleanup: true
 
-      - name: Run unit tests, Android lint, and split release APK build
+      - name: Run unit tests, Android lint, and split release APK builds (github + fdroid)
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest lintDebug assembleRelease -PqvantaAbiSplits=true --no-daemon
-          ls -lh app/build/outputs/apk/release/*.apk
+          ./gradlew testGithubDebugUnitTest lintGithubDebug lintFdroidDebug assembleGithubRelease assembleFdroidRelease -PqvantaAbiSplits=true --no-daemon
+          ls -lh app/build/outputs/apk/github/release/*.apk app/build/outputs/apk/fdroid/release/*.apk
