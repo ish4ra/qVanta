@@ -1,0 +1,54 @@
+app-id: io.github.ish4ra.qVanta
+runtime: org.kde.Platform
+runtime-version: '6.8'
+sdk: org.kde.Sdk
+command: qbittorrent
+rename-desktop-file: org.qbittorrent.qBittorrent.desktop
+rename-icon: qbittorrent
+
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --filesystem=xdg-download
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.PowerManagement
+  - --talk-name=org.kde.StatusNotifierWatcher
+
+modules:
+  - name: boost
+    buildsystem: simple
+    build-commands:
+      - ./bootstrap.sh --prefix=/app --with-libraries=system
+      - ./b2 -j$FLATPAK_BUILDER_N_JOBS install variant=release link=shared runtime-link=shared
+    sources:
+      - type: archive
+        url: https://archives.boost.io/release/1.87.0/source/boost_1_87_0.tar.bz2
+        sha256: af57be25cb4c4f4b413ed692fe378affb4352ea50fbe294a11ef548f4d527d89
+
+  - name: libtorrent
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_CXX_STANDARD=20
+      - -DBUILD_SHARED_LIBS=ON
+    sources:
+      - type: archive
+        url: https://github.com/arvidn/libtorrent/releases/download/v2.0.11/libtorrent-rasterbar-2.0.11.tar.gz
+        sha256: f0db58c71d67213a73b9a84145029873d0c41e1828e6070894f65378061a2433
+
+  - name: qvanta
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DGUI=ON
+      - -DWEBUI=ON
+      - -DPLUGINS=ON
+    post-install:
+      - install -Dm644 dist/unix/io.github.ish4ra.qVanta.metainfo.xml /app/share/metainfo/io.github.ish4ra.qVanta.metainfo.xml
+    sources:
+      - type: git
+        url: https://github.com/ish4ra/qVanta.git
+        tag: v0.2.0-beta.1

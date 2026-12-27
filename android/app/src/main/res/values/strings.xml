@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">qVanta</string>
+    <string name="notif_channel_transfers">Active Transfers</string>
+    <string name="notif_channel_transfers_desc">Live download and upload speed status for active BitTorrent transfers</string>
+</resources>

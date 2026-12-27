@@ -41,3 +41,11 @@ src/icons/skin/build-icons/icons/*.png
 
 # CMake build directory
 build/
+
+# Android Gradle build outputs & local config
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/*.jks
+android/*.keystore

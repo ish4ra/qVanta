@@ -21,6 +21,6 @@
     <path d="M17 6.5L27 11.8v10.4L17 27.5 7 22.2V11.8L17 6.5z" fill="none" stroke="url(#mark-izzy)" stroke-width="2.1" stroke-linejoin="round"/>
     <path d="M17 11.5v10.5M12.5 17.5L17 22l4.5-4.5" fill="none" stroke="#8EF2E0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="64" y="25" fill="#7CE3D1" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.9">NEXT · FOSS REPO</text>
+  <text x="64" y="25" fill="#7CE3D1" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.9">FOSS · READY</text>
   <text x="64" y="45.5" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="700" letter-spacing="-0.3">IzzyOnDroid</text>
 </svg>

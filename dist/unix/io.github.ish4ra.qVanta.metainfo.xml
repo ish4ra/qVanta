@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.ish4ra.qVanta</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-or-later</project_license>
+  <name>qVanta</name>
+  <summary>Modern dark-first BitTorrent client with 15 zero-restart live themes</summary>
+  <developer id="io.github.ish4ra">
+    <name>Ishara Lakshan</name>
+  </developer>
+  <description>
+    <p>
+      qVanta is a modern, dark-first cross-platform BitTorrent client built on
+      qBittorrent Enhanced Edition, Qt 6, and libtorrent-rasterbar.
+    </p>
+    <p>
+      Key features include a zero-restart 15-theme Horizon engine across both Desktop
+      and WebUI, a Ctrl+K Quick Command Palette, floating card transfer rows,
+      anti-aliased monotone Bezier speed graphs, rounded-pill piece bars, JSON theme
+      profile export/import, and Enhanced Edition leecher auto-ban rules.
+    </p>
+  </description>
+  <launchable type="desktop-id">org.qbittorrent.qBittorrent.desktop</launchable>
+  <url type="homepage">https://github.com/ish4ra/qVanta</url>
+  <url type="bugtracker">https://github.com/ish4ra/qVanta/issues</url>
+  <url type="donation">https://github.com/sponsors/ish4ra</url>
+  <url type="vcs-browser">https://github.com/ish4ra/qVanta</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>qVanta Built-in 15-Theme Live Gallery</caption>
+      <image>https://raw.githubusercontent.com/ish4ra/qVanta/main/design/branding/github/theme-showcase.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>qVanta Ctrl+K Quick Command Palette</caption>
+      <image>https://raw.githubusercontent.com/ish4ra/qVanta/main/design/branding/github/showcase-command-palette.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Anti-Aliased Monotone Bezier Speed Graph with Hover Inspector</caption>
+      <image>https://raw.githubusercontent.com/ish4ra/qVanta/main/design/branding/github/showcase-speed-graph.png</image>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Network</category>
+    <category>FileTransfer</category>
+    <category>P2P</category>
+    <category>Qt</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.2.0-beta.1" date="2026-12-26" type="development" />
+    <release version="0.1.0-beta.2" date="2026-12-26" type="development" />
+  </releases>
+</component>
