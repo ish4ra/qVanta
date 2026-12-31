@@ -841,3 +841,47 @@ jobs:
               --notes-file "${{ runner.temp }}/release_notes.md" \
               "${extra_flags[@]}"
           fi
+
+  sync-readme:
+    name: Sync README download buttons
+    needs: [resolve-metadata, publish-release]
+    if: always() && needs.publish-release.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ needs.resolve-metadata.outputs.release_tag }}
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Sync README.md and Obtainium manifest to latest releases
+        run: |
+          set -euo pipefail
+          releases_file="${RUNNER_TEMP}/releases.json"
+          curl -fsSL \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases?per_page=30" \
+            -o "$releases_file"
+
+          python3 scripts/sync_readme_downloads.py \
+            --releases-json "$releases_file" \
+            --readme README.md \
+            --obtainium dist/android/qvanta-obtainium.json
+
+          if [ -z "$(git status --porcelain README.md dist/android/qvanta-obtainium.json)" ]; then
+            echo "README.md and Obtainium manifest are already synced to the latest release."
+            exit 0
+          fi
+
+          git config user.name "Ishara Lakshan"
+          git config user.email "ishara@tuta.io"
+          git add README.md dist/android/qvanta-obtainium.json
+          git commit -m "docs: sync download links to ${RELEASE_TAG}"
+          git push origin HEAD:main
