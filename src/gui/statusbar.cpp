@@ -28,6 +28,7 @@
 
 #include "statusbar.h"
 
+#include <QFrame>
 #include <QLabel>
 #include <QPushButton>
 #include <QStyle>
@@ -44,10 +45,12 @@ namespace
 {
     QWidget *createSpacer(QWidget *parent)
     {
-        auto *spacer = new QWidget(parent);
-        spacer->setFixedWidth(4);
-        spacer->setAttribute(Qt::WA_TransparentForMouseEvents);
-        return spacer;
+        auto *divider = new QFrame(parent);
+        divider->setObjectName(u"qvantaStatusDivider"_s);
+        divider->setFrameShape(QFrame::NoFrame);
+        divider->setFixedSize(1, 12);
+        divider->setAttribute(Qt::WA_TransparentForMouseEvents);
+        return divider;
     }
 
     QPushButton *createSpeedButton(const QIcon &icon, const QString &objectName, QWidget *parent)
@@ -58,7 +61,7 @@ namespace
         button->setCursor(Qt::PointingHandCursor);
         button->setFlat(true);
         button->setFocusPolicy(Qt::NoFocus);
-        button->setMinimumWidth(196);
+        button->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
         return button;
     }
 }
@@ -110,15 +113,12 @@ StatusBar::StatusBar(QWidget *parent)
     updateAltSpeedsBtn(session->isAltGlobalSpeedLimitEnabled());
     connect(m_altSpeedsBtn, &QAbstractButton::clicked, this, &StatusBar::alternativeSpeedsButtonClicked);
 
-    // Because on some platforms the default icon size is bigger
-    // and it will result in taller/fatter statusbar, even if the
-    // icons are actually 16x16
-    const QSize smallIconSize = Utils::Gui::smallIconSize();
-    const QSize midIconSize = Utils::Gui::mediumIconSize();
-    m_connecStatusLblIcon->setIconSize(smallIconSize);
-    m_dlSpeedLbl->setIconSize(smallIconSize);
-    m_upSpeedLbl->setIconSize(smallIconSize);
-    m_altSpeedsBtn->setIconSize({midIconSize.width(), smallIconSize.height()});
+    // Keep status bar slim and crisp across macOS, Windows, and Linux
+    const QSize statusIconSize(14, 14);
+    m_connecStatusLblIcon->setIconSize(statusIconSize);
+    m_dlSpeedLbl->setIconSize(statusIconSize);
+    m_upSpeedLbl->setIconSize(statusIconSize);
+    m_altSpeedsBtn->setIconSize(statusIconSize);
 
     addPermanentWidget(m_freeDiskSpaceLbl);
     addPermanentWidget(m_freeDiskSpaceSeparator);

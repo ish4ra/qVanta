@@ -61,9 +61,9 @@ TransferListFiltersWidget::TransferListFiltersWidget(QWidget *parent, TransferLi
     // Construct lists
     auto *mainWidget = new QWidget;
     auto *mainWidgetLayout = new QVBoxLayout(mainWidget);
-    mainWidgetLayout->setContentsMargins(0, 2, 0, 0);
-    mainWidgetLayout->setSpacing(2);
-    mainWidgetLayout->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    mainWidgetLayout->setContentsMargins(0, 6, 0, 8);
+    mainWidgetLayout->setSpacing(6);
+    mainWidgetLayout->setAlignment(Qt::AlignTop);
 
     {
         auto *statusFilterWidget = new StatusFilterWidget(this, transferList);

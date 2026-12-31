@@ -32,7 +32,9 @@
 #include <QClipboard>
 #include <QDateTime>
 #include <QDebug>
+#include <QFrame>
 #include <QFuture>
+#include <QLabel>
 #include <QListWidgetItem>
 #include <QMenu>
 #include <QMessageBox>
@@ -71,16 +73,26 @@ PropertiesWidget::PropertiesWidget(QWidget *parent)
     , m_storeFilterPatternFormat {u"GUI/PropertiesWidget/FilterPatternFormat"_s}
 {
     m_ui->setupUi(this);
-#ifndef Q_OS_MACOS
-    setAutoFillBackground(true);
-#endif
+    setAttribute(Qt::WA_StyledBackground, true);
+    m_ui->scrollArea->setFrameShape(QFrame::NoFrame);
+    m_ui->verticalLayout_2->setContentsMargins(12, 8, 12, 8);
+    m_ui->contentFilterLayout->setContentsMargins(10, 8, 10, 4);
+
+    // Subtle secondary text for metadata field names while keeping values crisp and high-contrast
+    for (QLabel *label : m_ui->pageGeneral->findChildren<QLabel *>())
+    {
+        const QString name = label->objectName();
+        if (!name.endsWith(u"Val"_s) && (name != u"tempProgressBarArea"_s) && (name != u"tempAvailabilityBarArea"_s))
+            label->setProperty("qvantaMetaLabel", true);
+    }
 
     m_state = VISIBLE;
 
     // Torrent content filtering
     m_contentFilterLine = new LineEdit(this);
     m_contentFilterLine->setPlaceholderText(tr("Filter files..."));
-    m_contentFilterLine->setFixedWidth(300);
+    m_contentFilterLine->setMinimumWidth(140);
+    m_contentFilterLine->setMaximumWidth(260);
     m_contentFilterLine->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_contentFilterLine, &QWidget::customContextMenuRequested, this, &PropertiesWidget::showContentFilterContextMenu);
     connect(m_contentFilterLine, &LineEdit::textUpdated, this, &PropertiesWidget::setContentFilterPattern);
@@ -99,7 +111,7 @@ PropertiesWidget::PropertiesWidget(QWidget *parent)
     connect(m_ui->filesList, &TorrentContentWidget::stateChanged, this, &PropertiesWidget::saveSettings);
 
     // set bar height relative to screen dpi
-    const int barHeight = 18;
+    const int barHeight = 16;
 
     // Downloaded pieces progress bar
     m_ui->tempProgressBarArea->setVisible(false);
@@ -132,9 +144,16 @@ PropertiesWidget::PropertiesWidget(QWidget *parent)
     // Peers list
     m_peerList = new PeerListWidget(this);
     m_ui->vBoxLayoutPeerPage->addWidget(m_peerList);
+    // Subtle hairline separating content from bottom tab bar
+    m_tabBarDivider = new QFrame(this);
+    m_tabBarDivider->setObjectName(u"qvantaPropTabDivider"_s);
+    m_tabBarDivider->setFrameShape(QFrame::NoFrame);
+    m_tabBarDivider->setFixedHeight(1);
+    m_ui->verticalLayout->addWidget(m_tabBarDivider);
+
     // Tab bar
     m_tabBar = new PropTabBar(nullptr);
-    m_tabBar->setContentsMargins(0, 5, 0, 5);
+    m_tabBar->setContentsMargins(10, 6, 10, 6);
     m_ui->verticalLayout->addLayout(m_tabBar);
     connect(m_tabBar, &PropTabBar::tabChanged, m_ui->stackedProperties, &QStackedWidget::setCurrentIndex);
     connect(m_tabBar, &PropTabBar::tabChanged, this, &PropertiesWidget::saveSettings);
@@ -182,6 +201,8 @@ void PropertiesWidget::setVisibility(const bool visible)
         const int tabBarHeight = m_tabBar->geometry().height(); // take height before hiding
         auto *hSplitter = static_cast<QSplitter *>(parentWidget());
         m_ui->stackedProperties->setVisible(false);
+        if (m_tabBarDivider)
+            m_tabBarDivider->setVisible(false);
         m_slideSizes = hSplitter->sizes();
         hSplitter->handle(1)->setVisible(false);
         hSplitter->handle(1)->setDisabled(true);
@@ -197,6 +218,8 @@ void PropertiesWidget::setVisibility(const bool visible)
     if (visible && (m_state == REDUCED))
     {
         m_ui->stackedProperties->setVisible(true);
+        if (m_tabBarDivider)
+            m_tabBarDivider->setVisible(true);
         auto *hSplitter = static_cast<QSplitter *>(parentWidget());
         if (m_handleWidth != -1)
             hSplitter->setHandleWidth(m_handleWidth);

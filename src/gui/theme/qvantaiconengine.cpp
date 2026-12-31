@@ -73,9 +73,10 @@ namespace QVantaTheme
 
         QColor resolveSingleToneColor(const QString &iconId, const IconPalette &palette, const QIcon::Mode mode)
         {
-            // Semantic status icons keep meaningful colors tailored to the active preset
+            // Semantic status & toolbar icons keep tasteful accent colors tailored to the active preset
             if ((iconId == u"downloading") || (iconId == u"torrent-start") || (iconId == u"torrent-start-forced")
-                || (iconId == u"connected") || (iconId == u"security-high") || (iconId == u"task-complete"))
+                || (iconId == u"connected") || (iconId == u"security-high") || (iconId == u"task-complete")
+                || (iconId == u"list-add") || (iconId == u"filter-all"))
             {
                 return modeAdjustedSemantic(palette.downloading, palette, mode);
             }
@@ -83,29 +84,34 @@ namespace QVantaTheme
             if (iconId == u"stalledDL")
                 return modeAdjustedSemantic(blendColors(palette.downloading, palette.normal, 0.25), palette, mode);
 
-            if (iconId == u"upload")
+            if ((iconId == u"upload") || (iconId == u"tags"))
                 return modeAdjustedSemantic(palette.seeding, palette, mode);
 
             if (iconId == u"stalledUP")
-                return modeAdjustedSemantic(blendColors(palette.seeding, palette.normal, 0.25), palette, mode);
+                return modeAdjustedSemantic(palette.warning, palette, mode);
 
             if (iconId == u"checked-completed")
-                return modeAdjustedSemantic(palette.completed, palette, mode);
+                return modeAdjustedSemantic(palette.downloading, palette, mode);
 
-            if (iconId == u"queued")
+            if ((iconId == u"queued") || (iconId == u"directory") || (iconId == u"view-categories")
+                || (iconId == u"folder-new") || (iconId == u"folder-remote") || (iconId == u"set-location"))
+            {
                 return modeAdjustedSemantic(palette.queued, palette, mode);
+            }
 
             if (iconId == u"force-recheck")
                 return modeAdjustedSemantic(palette.checking, palette, mode);
 
             if ((iconId == u"error") || (iconId == u"tracker-error") || (iconId == u"disconnected")
-                || (iconId == u"ip-blocked") || (iconId == u"task-reject"))
+                || (iconId == u"ip-blocked") || (iconId == u"task-reject") || (iconId == u"list-remove"))
             {
                 return modeAdjustedSemantic(palette.error, palette, mode);
             }
 
             if ((iconId == u"dialog-warning") || (iconId == u"tracker-warning")
-                || (iconId == u"firewalled") || (iconId == u"security-low"))
+                || (iconId == u"firewalled") || (iconId == u"security-low")
+                || (iconId == u"insert-link") || (iconId == u"torrent-stop") || (iconId == u"pause-session")
+                || (iconId == u"object-locked"))
             {
                 return modeAdjustedSemantic(palette.warning, palette, mode);
             }
@@ -113,10 +119,10 @@ namespace QVantaTheme
             if ((iconId == u"stopped") || (iconId == u"paused") || (iconId == u"trackerless") || (iconId == u"rss_read_article"))
                 return modeAdjustedSemantic(palette.paused, palette, mode);
 
-            if (iconId == u"rss_unread_article")
+            if ((iconId == u"rss_unread_article") || (iconId == u"wallet-open"))
                 return modeAdjustedSemantic(palette.accent, palette, mode);
 
-            // Neutral UI chrome (toolbar, sidebar filters, preferences, navigation)
+            // Neutral UI chrome (queue arrows, settings, preferences, navigation)
             switch (mode)
             {
             case QIcon::Disabled:

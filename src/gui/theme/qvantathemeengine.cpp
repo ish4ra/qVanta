@@ -872,12 +872,15 @@ QMenu::separator {
          hex(preset.cardElevated), hex(preset.border), hex(preset.textMuted));
 
     // Toolbar and tool buttons
+    const QString propTabIdleBg = rgbaCss(preset.cardElevated, preset.isDark ? 0.65 : 0.78);
+    const QString propTabActiveBg = rgbaCss(preset.accent, preset.isDark ? 0.15 : 0.12);
+    const QString propTabActiveBorder = rgbaCss(preset.accent, preset.isDark ? 0.42 : 0.36);
+
     qss += uR"(
 QToolBar {
     background-color: %1;
     border: none;
-    border-bottom: 1px solid %2;
-    spacing: 3px;
+    spacing: 2px;
     padding: %10px %11px;
 }
 
@@ -885,15 +888,14 @@ QMainWindow[qvantaMacUnifiedTitlebar="true"] QToolBar,
 QToolBar[qvantaMacUnifiedTitlebar="true"] {
     background-color: transparent;
     border: none;
-    border-bottom: 1px solid %2;
-    spacing: 3px;
-    padding: 2px %11px 6px %11px;
+    spacing: 2px;
+    padding: 3px %11px 5px %11px;
 }
 
 QToolBar::separator {
     width: 1px;
     background-color: %2;
-    margin: 5px 6px;
+    margin: 7px 6px;
 }
 
 QToolButton {
@@ -902,6 +904,34 @@ QToolButton {
     border: 1px solid transparent;
     border-radius: %4px;
     padding: %12px %13px;
+}
+
+QToolButton[popupMode="1"] {
+    padding-right: 16px;
+}
+
+QToolButton::menu-button {
+    border: none;
+    background: transparent;
+    width: 13px;
+    border-top-right-radius: %4px;
+    border-bottom-right-radius: %4px;
+}
+
+QToolButton#qvantaCommandPaletteBtn {
+    background-color: %14;
+    color: %15;
+    border: 1px solid %8;
+    border-radius: %4px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QToolButton#qvantaCommandPaletteBtn:hover {
+    background-color: %5;
+    color: %3;
+    border-color: %16;
 }
 
 QToolButton#qvantaThemeSwitcherBtn::menu-indicator {
@@ -926,7 +956,8 @@ QToolButton:disabled {
          QString::number(preset.controlRadius), hex(preset.hover), hex(preset.active),
          hex(preset.activeText), hex(preset.border), hex(preset.textMuted))
         .arg(QString::number(metrics.toolbarPaddingV), QString::number(metrics.toolbarPaddingH),
-             QString::number(metrics.toolButtonPaddingV), QString::number(metrics.toolButtonPaddingH));
+             QString::number(metrics.toolButtonPaddingV), QString::number(metrics.toolButtonPaddingH),
+             hex(preset.card), hex(preset.textSecondary), hex(checkedBorder));
 
     // Floating cards: Transfer list, Sidebar filter card, Properties card
     const qreal vibrancyCardAlpha = (preset.category == QVantaTheme::PresetCategory::Platform)
@@ -941,6 +972,32 @@ TransferListFiltersWidget {
     background-color: %1;
     border: 1px solid %2;
     border-radius: %3px;
+}
+
+PropertiesWidget QScrollArea,
+PropertiesWidget QScrollArea > QWidget,
+PropertiesWidget QScrollArea > QWidget > QWidget,
+PropertiesWidget QStackedWidget,
+PropertiesWidget QWidget#pageGeneral,
+PropertiesWidget QWidget#pageTrackers,
+PropertiesWidget QWidget#pagePeers,
+PropertiesWidget QWidget#pageSources,
+PropertiesWidget QWidget#pageContents,
+PropertiesWidget QWidget#pageSpeed {
+    background-color: transparent;
+    border: none;
+}
+
+PropertiesWidget QLabel[qvantaMetaLabel="true"] {
+    color: %4;
+}
+
+PropertiesWidget QTreeView,
+PropertiesWidget QTableView,
+PropertiesWidget QListView {
+    background-color: transparent;
+    border: none;
+    border-radius: 0px;
 }
 
 TransferListFiltersWidget[qvantaMacVibrancy="true"] {
@@ -961,9 +1018,9 @@ TransferListFiltersWidget QTreeView {
 
 TransferListFiltersWidget QCheckBox {
     color: %4;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    padding: 6px 8px 3px 8px;
+    padding: 4px 8px;
 }
 
 TransferListFiltersWidget QListWidget::item,
@@ -1025,29 +1082,22 @@ QTreeView::branch:selected {
 }
 
 QHeaderView {
-    background-color: %1;
+    background-color: transparent;
     border: none;
-    border-top-left-radius: %5px;
-    border-top-right-radius: %5px;
 }
 
 QHeaderView::section {
-    background-color: %1;
+    background-color: transparent;
     color: %10;
     border: none;
     border-bottom: 1px solid %6;
-    border-right: 1px solid %6;
     padding: %13px %14px;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 QHeaderView::section:hover {
     background-color: %9;
     color: %3;
-}
-
-QHeaderView::section:last {
-    border-right: none;
 }
 )"_s.arg(hex(preset.card), hex(alternateRow), hex(preset.textPrimary), hex(preset.border),
          QString::number(preset.cardRadius), hex(preset.borderSubtle), hex(preset.active),
@@ -1059,58 +1109,60 @@ QHeaderView::section:last {
     // Tabs and properties tab bar buttons
     qss += uR"(
 QTabWidget::pane {
-    background-color: %1;
-    border: 1px solid %2;
-    border-radius: %3px;
-    top: -1px;
+    background-color: transparent;
+    border: none;
 }
 
 QTabBar::tab {
     background-color: transparent;
-    color: %4;
+    color: %1;
     border: 1px solid transparent;
-    border-radius: %5px;
-    padding: 5px 12px;
-    margin: 2px 2px 4px 2px;
+    border-radius: %2px;
+    padding: 4px 11px;
+    margin: 2px 2px 5px 2px;
+    font-weight: 500;
 }
 
 QTabBar::tab:hover {
-    background-color: %6;
-    color: %7;
+    background-color: %3;
+    color: %4;
 }
 
 QTabBar::tab:selected {
     background-color: %8;
     color: %9;
-    border-color: %2;
+    border-color: %7;
     font-weight: 600;
 }
 
 QPushButton[qvantaPropTab="true"] {
-    background-color: transparent;
-    color: %4;
-    border: 1px solid transparent;
-    border-radius: %10px;
+    background-color: %10;
+    color: %1;
+    border: 1px solid %5;
+    border-radius: %6px;
     padding: 4px 11px;
+    min-height: 20px;
     font-weight: 500;
 }
 
 QPushButton[qvantaPropTab="true"]:hover {
-    background-color: %6;
-    color: %7;
+    background-color: %3;
+    color: %4;
+    border-color: %7;
 }
 
+QPushButton[qvantaPropTab="true"][qvantaTabSelected="true"],
 QPushButton[qvantaPropTab="true"]:pressed,
 QPushButton[qvantaPropTab="true"]:checked {
     background-color: %8;
     color: %9;
-    border-color: %11;
+    border-color: %7;
     font-weight: 600;
 }
-)"_s.arg(hex(preset.card), hex(preset.border), QString::number(preset.cardRadius),
-         hex(preset.textSecondary), QString::number(preset.controlRadius), hex(preset.hover),
-         hex(preset.textPrimary), hex(preset.active), hex(preset.activeText),
-         QString::number(preset.pillRadius), hex(checkedBorder));
+)"_s.arg(hex(preset.textSecondary), QString::number(preset.controlRadius), hex(preset.hover),
+         hex(preset.textPrimary), hex(preset.borderSubtle), QString::number(preset.pillRadius),
+         propTabActiveBorder, propTabActiveBg, hex(preset.accent))
+        .arg(propTabIdleBg);
 
     // Inputs, buttons, groupboxes, combo boxes, spinboxes
     qss += uR"(
@@ -1162,9 +1214,21 @@ QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDate
     color: %2;
     border: 1px solid %3;
     border-radius: %4px;
-    padding: 4px 8px;
+    padding: 4px 9px;
     selection-background-color: %9;
     selection-color: %8;
+}
+
+QComboBox {
+    padding-right: 22px;
+}
+
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 20px;
+    border: none;
+    background: transparent;
 }
 
 QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus,
@@ -1215,41 +1279,71 @@ QGroupBox::title {
     color: %5;
 }
 
+PropertiesWidget QGroupBox {
+    background-color: transparent;
+    border: none;
+    border-radius: 0px;
+    margin-top: 14px;
+    padding: 8px 2px 4px 2px;
+    font-weight: 600;
+    color: %4;
+}
+
+PropertiesWidget QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 2px;
+    padding: 0px;
+    background-color: transparent;
+    color: %4;
+}
+
+PropertiesWidget QFrame#lineBelowBars,
+PropertiesWidget QFrame#qvantaPropTabDivider {
+    background-color: %8;
+    border: none;
+    max-height: 1px;
+}
+
 QStatusBar {
     background-color: %7;
     color: %5;
     border-top: 1px solid %8;
-    padding: 3px 8px;
+    padding: 2px 10px;
 }
 
 QStatusBar::item {
     border: none;
 }
 
+QFrame#qvantaStatusDivider {
+    background-color: %8;
+    margin: 0px 4px;
+}
+
 QStatusBar QLabel[qvantaStatusPill="true"] {
-    background-color: %1;
+    background-color: transparent;
     color: %5;
-    border: 1px solid %8;
-    border-radius: 6px;
-    padding: 2px 8px;
+    border: none;
+    padding: 2px 6px;
 }
 
 QStatusBar QPushButton {
     background-color: transparent;
     border: 1px solid transparent;
-    border-radius: 6px;
-    padding: 2px 7px;
-    color: %4;
+    border-radius: 5px;
+    padding: 2px 6px;
+    color: %5;
     min-height: 18px;
 }
 
 QStatusBar QPushButton[qvantaStatusIconPill="true"],
 QStatusBar QPushButton[qvantaAltSpeedPill="true"],
 QStatusBar QPushButton[qvantaSpeedPill="true"] {
-    background-color: %1;
-    border: 1px solid %8;
-    border-radius: 6px;
-    padding: 2px 8px;
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    padding: 2px 6px;
     color: %4;
 }
 
@@ -1260,7 +1354,7 @@ QStatusBar QPushButton[qvantaSpeedPill="true"] {
 
 QStatusBar QPushButton:hover {
     background-color: %9;
-    border-color: %2;
+    border-color: %8;
 }
 
 QStatusBar QPushButton[qvantaAltSpeedPill="true"][qvantaActive="true"] {

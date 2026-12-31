@@ -189,6 +189,10 @@ private slots:
             QVERIFY(qss.contains(preset.active.name(QColor::HexRgb), Qt::CaseInsensitive));
             QVERIFY(qss.contains(u"qvantaMacUnifiedTitlebar=\"true\""_s));
             QVERIFY(qss.contains(u"qvantaMacVibrancy=\"true\""_s));
+            QVERIFY(qss.contains(u"qvantaMetaLabel=\"true\""_s));
+            QVERIFY(qss.contains(u"qvantaTabSelected=\"true\""_s));
+            QVERIFY(qss.contains(u"QFrame#qvantaPropTabDivider"_s));
+            QVERIFY(qss.contains(u"QFrame#qvantaStatusDivider"_s));
 
             QCOMPARE(QVantaThemeEngine::resolveThemeColor(preset, u"PiecesBar.Piece"_s), preset.piecesColor);
             QCOMPARE(QVantaThemeEngine::resolveThemeColor(preset, u"ProgressBar"_s), preset.progressFill);
