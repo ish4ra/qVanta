@@ -875,7 +875,7 @@ private slots:
         visibleClearBtn->click();
         QCOMPARE(clearSpy.count(), 1);
 
-        // Verify responsive tiers at smaller viewport heights/widths never crash or mis-hide actions
+        // Verify responsive tiers at smaller viewport heights/widths never crash or clip actions
         overlay.setMode(QVantaEmptyStateOverlay::Mode::EmptySession);
         overlay.resize(600, 170);
         QCoreApplication::processEvents();
