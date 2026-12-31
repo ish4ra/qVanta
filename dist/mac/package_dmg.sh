@@ -14,7 +14,7 @@ APP_NAME="qVanta"
 VOLUME_NAME="qVanta"
 APP_VERSION=""
 MACDEPLOYQT_BIN=""
-VOLUME_ICON="${SCRIPT_DIR}/qbittorrent_mac.icns"
+VOLUME_ICON="${SCRIPT_DIR}/qVanta-Dark.icns"
 TAHOE_ICON_DIR="${SCRIPT_DIR}/AppIcon.icon"
 SIGN_IDENTITY="-"
 EXPECTED_ARCH="arm64"
@@ -166,29 +166,52 @@ if [[ "${SKIP_DEPLOY}" -eq 0 ]]; then
     "${MACDEPLOYQT_BIN}" "${STAGED_APP}" -no-strip -always-overwrite
 fi
 
-# Optional macOS Tahoe Icon Composer (.icon) compilation when supported by host Xcode actool
+# macOS Tahoe Icon Composer (.icon) compilation when supported by host Xcode actool
 if [[ -d "${TAHOE_ICON_DIR}" ]] && command -v xcrun >/dev/null 2>&1; then
     ACTOOL_OUT="${WORK_DIR}/actool-out"
     mkdir -p "${ACTOOL_OUT}"
+    XCODE_MAJOR=0
+    if command -v xcodebuild >/dev/null 2>&1; then
+        XCODE_MAJOR="$(xcodebuild -version 2>/dev/null | awk '/^Xcode / {split($2, v, "."); print v[1]; exit}' || echo 0)"
+        XCODE_MAJOR="${XCODE_MAJOR:-0}"
+    fi
+    echo "==> Compiling macOS Tahoe Icon Composer bundle (${TAHOE_ICON_DIR}, Xcode major: ${XCODE_MAJOR})"
+    ACTOOL_LOG="${ACTOOL_OUT}/actool.log"
     if xcrun actool "${TAHOE_ICON_DIR}" \
         --compile "${ACTOOL_OUT}" \
         --output-format human-readable-text \
-        --notices --warnings \
+        --notices --warnings --errors \
+        --output-partial-info-plist "${ACTOOL_OUT}/assetcatalog_generated_info.plist" \
         --app-icon AppIcon \
         --include-all-app-icons \
         --enable-on-demand-resources NO \
         --development-region en \
         --target-device mac \
         --minimum-deployment-target 13.0 \
-        --platform macosx >/dev/null 2>&1; then
+        --platform macosx < /dev/null > "${ACTOOL_LOG}" 2>&1; then
+        cat "${ACTOOL_LOG}"
         if [[ -f "${ACTOOL_OUT}/Assets.car" ]]; then
             echo "==> Bundling compiled macOS Tahoe Assets.car from AppIcon.icon"
             cp "${ACTOOL_OUT}/Assets.car" "${RESOURCES_DIR}/Assets.car"
             /usr/libexec/PlistBuddy -c 'Delete :CFBundleIconName' "${STAGED_APP}/Contents/Info.plist" 2>/dev/null || true
             /usr/libexec/PlistBuddy -c 'Add :CFBundleIconName string AppIcon' "${STAGED_APP}/Contents/Info.plist"
+            if xcrun --find assetutil >/dev/null 2>&1; then
+                echo "==> Verifying Assets.car entries"
+                xcrun assetutil --info "${RESOURCES_DIR}/Assets.car" | head -n 40 || true
+            fi
+        elif [[ "${XCODE_MAJOR}" -ge 26 ]]; then
+            echo "Error: Xcode ${XCODE_MAJOR} actool exited 0 but did not produce Assets.car from ${TAHOE_ICON_DIR}." >&2
+            exit 1
+        else
+            echo "==> Host actool (Xcode ${XCODE_MAJOR}) did not emit Assets.car; using bundled Horizon Light/Dark .icns assets"
         fi
     else
-        echo "==> Host actool does not compile .icon bundles; using bundled Horizon Light/Dark .icns assets"
+        cat "${ACTOOL_LOG}" >&2 || true
+        if [[ "${XCODE_MAJOR}" -ge 26 ]]; then
+            echo "Error: Xcode ${XCODE_MAJOR} actool failed to compile ${TAHOE_ICON_DIR}." >&2
+            exit 1
+        fi
+        echo "==> Host actool (Xcode ${XCODE_MAJOR}) does not compile .icon bundles; using bundled Horizon Light/Dark .icns assets"
     fi
 fi
 

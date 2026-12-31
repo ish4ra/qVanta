@@ -193,6 +193,17 @@ private slots:
             QVERIFY(qss.contains(u"qvantaTabSelected=\"true\""_s));
             QVERIFY(qss.contains(u"QFrame#qvantaPropTabDivider"_s));
             QVERIFY(qss.contains(u"QFrame#qvantaStatusDivider"_s));
+            QVERIFY(qss.contains(u"QComboBox::down-arrow"_s));
+            QVERIFY(qss.contains(u"QSpinBox::up-arrow"_s));
+            QVERIFY(qss.contains(u"QCheckBox::indicator:checked"_s));
+            QVERIFY(qss.contains(u"QRadioButton::indicator:checked"_s));
+            QVERIFY(qss.contains(u"OptionsDialog QListWidget#tabSelection"_s));
+            QVERIFY(qss.contains(u"qvantaSecondaryAccent=\"true\""_s));
+            QVERIFY(qss.contains(u"qvantaHintLabel=\"true\""_s));
+            QVERIFY(qss.contains(u"QFrame#qvantaDialogFooterDivider"_s));
+            QVERIFY(qss.contains(preset.isDark
+                ? u":/icons/qvanta-chevron-down-dark.svg"_s
+                : u":/icons/qvanta-chevron-down-light.svg"_s));
 
             QCOMPARE(QVantaThemeEngine::resolveThemeColor(preset, u"PiecesBar.Piece"_s), preset.piecesColor);
             QCOMPARE(QVantaThemeEngine::resolveThemeColor(preset, u"ProgressBar"_s), preset.progressFill);

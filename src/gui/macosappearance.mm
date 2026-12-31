@@ -32,16 +32,32 @@
 #import <Foundation/Foundation.h>
 #import <QuartzCore/QuartzCore.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <utility>
 
+#include <QAbstractButton>
+#include <QAbstractItemView>
+#include <QAbstractSlider>
+#include <QAbstractSpinBox>
+#include <QApplication>
+#include <QComboBox>
 #include <QEvent>
 #include <QGuiApplication>
+#include <QLineEdit>
+#include <QMenuBar>
+#include <QMouseEvent>
 #include <QObject>
+#include <QPlainTextEdit>
 #include <QPointer>
 #include <QScrollArea>
+#include <QSplitterHandle>
+#include <QTabBar>
+#include <QTextEdit>
+#include <QToolBar>
 #include <QWidget>
+#include <QWindow>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -51,6 +67,40 @@ namespace
     {
         return QGuiApplication::instance()
             && (QGuiApplication::platformName().compare(u"cocoa"_s, Qt::CaseInsensitive) == 0);
+    }
+
+    bool isDecoratedTopLevelWindow(const QWidget *widget)
+    {
+        if (!widget || !widget->isWindow())
+            return false;
+
+        const Qt::WindowType type = widget->windowType();
+        if ((type == Qt::Popup) || (type == Qt::ToolTip) || (type == Qt::SplashScreen) || (type == Qt::Desktop))
+            return false;
+
+        if (widget->windowFlags().testFlag(Qt::FramelessWindowHint))
+            return false;
+
+        return true;
+    }
+
+    bool hasBundledAdaptiveAssetCatalog()
+    {
+        static const bool s_hasCatalog = []() -> bool
+        {
+            const NSOperatingSystemVersion osVersion = [[NSProcessInfo processInfo] operatingSystemVersion];
+            if (osVersion.majorVersion < 26)
+                return false;
+
+            NSBundle *bundle = [NSBundle mainBundle];
+            if (!bundle)
+                return false;
+
+            NSString *iconName = [bundle objectForInfoDictionaryKey:@"CFBundleIconName"];
+            NSString *carPath = [bundle pathForResource:@"Assets" ofType:@"car"];
+            return (iconName != nil) && (iconName.length > 0) && (carPath != nil);
+        }();
+        return s_hasCatalog;
     }
 
     NSAppearance *resolveNSAppearance(const MacUtils::WindowAppearance appearance)
@@ -145,6 +195,84 @@ namespace
         return 28;
     }
 
+    bool isInteractiveWidget(const QWidget *widget, const QWidget *topWindow)
+    {
+        for (const QWidget *w = widget; w && (w != topWindow); w = w->parentWidget())
+        {
+            if (qobject_cast<const QAbstractButton *>(w)
+                || qobject_cast<const QLineEdit *>(w)
+                || qobject_cast<const QComboBox *>(w)
+                || qobject_cast<const QAbstractSpinBox *>(w)
+                || qobject_cast<const QAbstractSlider *>(w)
+                || qobject_cast<const QTabBar *>(w)
+                || qobject_cast<const QMenuBar *>(w)
+                || qobject_cast<const QAbstractItemView *>(w)
+                || qobject_cast<const QTextEdit *>(w)
+                || qobject_cast<const QPlainTextEdit *>(w)
+                || qobject_cast<const QSplitterHandle *>(w))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    const QToolBar *enclosingToolBar(const QWidget *widget, const QWidget *topWindow)
+    {
+        for (const QWidget *w = widget; w && (w != topWindow); w = w->parentWidget())
+        {
+            if (const auto *toolBar = qobject_cast<const QToolBar *>(w))
+                return toolBar;
+        }
+        return nullptr;
+    }
+
+    bool startNativeWindowDrag(QWidget *window)
+    {
+        if (!isCocoaPlatform() || !window)
+            return false;
+
+        @autoreleasepool
+        {
+            NSWindow *nsWindow = nsWindowForWidget(window);
+            if (!nsWindow || ((nsWindow.styleMask & NSWindowStyleMaskFullScreen) != 0))
+                return false;
+
+            if (QWindow *qwin = window->windowHandle())
+            {
+                if (qwin->startSystemMove())
+                    return true;
+            }
+
+            NSEvent *currentEvent = [NSApp currentEvent];
+            if (currentEvent && (currentEvent.type == NSEventTypeLeftMouseDown))
+            {
+                [nsWindow performWindowDragWithEvent:currentEvent];
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void handleTitlebarDoubleClick(QWidget *window)
+    {
+        if (!isCocoaPlatform() || !window)
+            return;
+
+        @autoreleasepool
+        {
+            NSWindow *nsWindow = nsWindowForWidget(window);
+            if (!nsWindow || ((nsWindow.styleMask & NSWindowStyleMaskFullScreen) != 0))
+                return;
+
+            NSString *action = [[NSUserDefaults standardUserDefaults] stringForKey:@"AppleActionOnDoubleClick"];
+            if (action && ([action caseInsensitiveCompare:@"Minimize"] == NSOrderedSame))
+                [nsWindow performMiniaturize:nil];
+            else if (!action || ([action caseInsensitiveCompare:@"None"] != NSOrderedSame))
+                [nsWindow performZoom:nil];
+        }
+    }
+
     // Lightweight non-Q_OBJECT QObject event filter to forward Qt widget lifecycle events
     class WidgetEventRelay final : public QObject
     {
@@ -165,6 +293,60 @@ namespace
 
     private:
         std::function<void(QEvent::Type)> m_callback;
+    };
+
+    // Application-wide filter to synchronize macOS appearance on newly created dialogs
+    class AppWindowAppearanceFilter final : public QObject
+    {
+    public:
+        AppWindowAppearanceFilter(const MacUtils::WindowAppearance *appearancePtr, const QColor *canvasColorPtr, QObject *parent = nullptr)
+            : QObject(parent)
+            , m_appearancePtr(appearancePtr)
+            , m_canvasColorPtr(canvasColorPtr)
+        {
+        }
+
+    protected:
+        bool eventFilter(QObject *watched, QEvent *event) override
+        {
+            if (event && watched && watched->isWidgetType())
+            {
+                const QEvent::Type type = event->type();
+                if ((type == QEvent::Show) || (type == QEvent::WinIdChange))
+                {
+                    auto *widget = static_cast<QWidget *>(watched);
+                    if (isDecoratedTopLevelWindow(widget) && m_appearancePtr && m_canvasColorPtr)
+                        MacUtils::applyWindowAppearance(widget, *m_appearancePtr, *m_canvasColorPtr);
+                }
+            }
+            return false;
+        }
+
+    private:
+        const MacUtils::WindowAppearance *m_appearancePtr = nullptr;
+        const QColor *m_canvasColorPtr = nullptr;
+    };
+
+    // Event filter enabling native macOS drag across the unified titlebar strip and empty top toolbar gaps
+    class TitlebarDragEventFilter final : public QObject
+    {
+    public:
+        explicit TitlebarDragEventFilter(std::function<bool(QObject *, QEvent *)> handler, QObject *parent = nullptr)
+            : QObject(parent)
+            , m_handler(std::move(handler))
+        {
+        }
+
+    protected:
+        bool eventFilter(QObject *watched, QEvent *event) override
+        {
+            if (event && m_handler)
+                return m_handler(watched, event);
+            return false;
+        }
+
+    private:
+        std::function<bool(QObject *, QEvent *)> m_handler;
     };
 }
 
@@ -188,9 +370,18 @@ namespace MacUtils
         @autoreleasepool
         {
             static int s_lastAppliedMode = -1;
-            const int targetMode = isDark ? 1 : 0;
+            const bool useNativeAdaptiveIcon = hasBundledAdaptiveAssetCatalog() && (isDark == isSystemDarkMode());
+            const int targetMode = useNativeAdaptiveIcon ? 2 : (isDark ? 1 : 0);
             if (s_lastAppliedMode == targetMode)
                 return;
+
+            if (useNativeAdaptiveIcon)
+            {
+                [NSApp setApplicationIconImage:nil];
+                [NSApp.dockTile display];
+                s_lastAppliedMode = targetMode;
+                return;
+            }
 
             NSImage *icon = cachedDockIcon(isDark);
             if (!icon)
@@ -205,6 +396,9 @@ namespace MacUtils
     void applyWindowAppearance(QWidget *window, const WindowAppearance appearance, const QColor &backgroundColor)
     {
         if (!isCocoaPlatform() || !window)
+            return;
+
+        if (!window->testAttribute(Qt::WA_WState_Created) && !window->isVisible())
             return;
 
         @autoreleasepool
@@ -230,6 +424,9 @@ namespace MacUtils
         std::shared_ptr<std::atomic<bool>> alive = std::make_shared<std::atomic<bool>>(true);
         std::function<void(bool)> onChanged;
         id themeObserver = nil;
+        WindowAppearance windowAppearance = WindowAppearance::System;
+        QColor windowCanvasColor;
+        std::unique_ptr<AppWindowAppearanceFilter> windowFilter;
     };
 
     SystemAppearanceObserver::SystemAppearanceObserver(std::function<void(bool isSystemDark)> onChanged)
@@ -239,6 +436,12 @@ namespace MacUtils
 
         if (!isCocoaPlatform())
             return;
+
+        if (qApp)
+        {
+            m_impl->windowFilter = std::make_unique<AppWindowAppearanceFilter>(&m_impl->windowAppearance, &m_impl->windowCanvasColor);
+            qApp->installEventFilter(m_impl->windowFilter.get());
+        }
 
         @autoreleasepool
         {
@@ -274,6 +477,9 @@ namespace MacUtils
 
         m_impl->alive->store(false, std::memory_order_release);
 
+        if (m_impl->windowFilter && qApp)
+            qApp->removeEventFilter(m_impl->windowFilter.get());
+
         @autoreleasepool
         {
             if (m_impl->themeObserver)
@@ -290,6 +496,25 @@ namespace MacUtils
         updateDockIconForAppearance(isDark);
     }
 
+    void SystemAppearanceObserver::setWindowAppearance(const WindowAppearance appearance, const QColor &backgroundColor)
+    {
+        if (!m_impl)
+            return;
+
+        m_impl->windowAppearance = appearance;
+        m_impl->windowCanvasColor = backgroundColor;
+
+        if (!isCocoaPlatform())
+            return;
+
+        const QWidgetList widgets = QApplication::topLevelWidgets();
+        for (QWidget *widget : widgets)
+        {
+            if (isDecoratedTopLevelWindow(widget))
+                applyWindowAppearance(widget, appearance, backgroundColor);
+        }
+    }
+
     // =========================================================================
     // UnifiedTitlebarController
     // =========================================================================
@@ -299,7 +524,7 @@ namespace MacUtils
         std::shared_ptr<std::atomic<bool>> alive = std::make_shared<std::atomic<bool>>(true);
         QPointer<QWidget> window;
         std::function<void(int)> onInsetChanged;
-        std::unique_ptr<WidgetEventRelay> eventRelay;
+        std::unique_ptr<TitlebarDragEventFilter> eventFilter;
 
         WindowAppearance appearance = WindowAppearance::System;
         QColor canvasColor;
@@ -409,7 +634,7 @@ namespace MacUtils
                     nsWindow.titlebarAppearsTransparent = YES;
                     nsWindow.styleMask |= NSWindowStyleMaskFullSizeContentView;
                     nsWindow.titleVisibility = NSWindowTitleVisible;
-                    nsWindow.movableByWindowBackground = NO;
+                    nsWindow.movableByWindowBackground = YES;
                     if (@available(macOS 11.0, *))
                         nsWindow.titlebarSeparatorStyle = NSTitlebarSeparatorStyleNone;
 
@@ -423,6 +648,7 @@ namespace MacUtils
                     nsWindow.titlebarAppearsTransparent = NO;
                     nsWindow.styleMask = nsWindow.styleMask & ~static_cast<NSWindowStyleMask>(NSWindowStyleMaskFullSizeContentView);
                     nsWindow.titleVisibility = NSWindowTitleVisible;
+                    nsWindow.movableByWindowBackground = NO;
                     if (@available(macOS 11.0, *))
                         nsWindow.titlebarSeparatorStyle = NSTitlebarSeparatorStyleAutomatic;
 
@@ -432,6 +658,82 @@ namespace MacUtils
                 reportInset(computeTitlebarInset(nsWindow, unifiedTransparent));
             }
         }
+
+        bool handleEvent(QObject *watched, QEvent *event)
+        {
+            if (!window || !event || !watched)
+                return false;
+
+            const QEvent::Type type = event->type();
+            if (watched == window)
+            {
+                if ((type == QEvent::Show) || (type == QEvent::WinIdChange) || (type == QEvent::WindowStateChange))
+                {
+                    applyNow();
+                    return false;
+                }
+            }
+
+            if (!unifiedTransparent || ((type != QEvent::MouseButtonPress) && (type != QEvent::MouseButtonDblClick)))
+                return false;
+
+            if (!watched->isWidgetType())
+                return false;
+
+            auto *watchedWidget = static_cast<QWidget *>(watched);
+            if (watchedWidget->window() != window)
+                return false;
+
+            const auto *mouseEvent = static_cast<QMouseEvent *>(event);
+            if ((mouseEvent->button() != Qt::LeftButton) || (mouseEvent->modifiers() != Qt::NoModifier))
+                return false;
+
+            const QPoint winPos = watchedWidget->mapTo(window, mouseEvent->position().toPoint());
+            // Keep top 5px resize border and macOS traffic lights unobstructed
+            if (winPos.y() < 5)
+                return false;
+
+            const int titlebarHeight = std::max(28, lastReportedInset);
+            const QWidget *hitWidget = window->childAt(winPos);
+            if (!hitWidget)
+                hitWidget = watchedWidget;
+
+            const bool inTitlebarStrip = (winPos.y() < titlebarHeight) && (winPos.x() >= 76);
+            bool inTopToolbarBlank = false;
+            if (!inTitlebarStrip)
+            {
+                if (const QToolBar *toolBar = enclosingToolBar(hitWidget, window))
+                {
+                    const int tbTopY = toolBar->mapTo(window, QPoint(0, 0)).y();
+                    inTopToolbarBlank = (tbTopY <= (titlebarHeight + 10));
+                }
+            }
+
+            if (!inTitlebarStrip && !inTopToolbarBlank)
+                return false;
+
+            if (isInteractiveWidget(hitWidget, window))
+                return false;
+
+            if (type == QEvent::MouseButtonDblClick)
+            {
+                if (inTitlebarStrip)
+                {
+                    handleTitlebarDoubleClick(window);
+                    return true;
+                }
+                return false;
+            }
+
+            @autoreleasepool
+            {
+                NSEvent *currentEvent = [NSApp currentEvent];
+                if (currentEvent && (currentEvent.type == NSEventTypeLeftMouseDown) && (currentEvent.clickCount > 1))
+                    return false;
+            }
+
+            return startNativeWindowDrag(window);
+        }
     };
 
     UnifiedTitlebarController::UnifiedTitlebarController(QWidget *window, std::function<void(int topInset)> onInsetChanged)
@@ -440,15 +742,14 @@ namespace MacUtils
         m_impl->window = window;
         m_impl->onInsetChanged = std::move(onInsetChanged);
 
-        if (window && isCocoaPlatform())
+        if (window && qApp && isCocoaPlatform())
         {
             Impl *implPtr = m_impl.get();
-            m_impl->eventRelay = std::make_unique<WidgetEventRelay>([implPtr](const QEvent::Type type)
+            m_impl->eventFilter = std::make_unique<TitlebarDragEventFilter>([implPtr](QObject *watched, QEvent *event)
             {
-                if ((type == QEvent::Show) || (type == QEvent::WinIdChange) || (type == QEvent::WindowStateChange))
-                    implPtr->applyNow();
+                return implPtr->handleEvent(watched, event);
             });
-            window->installEventFilter(m_impl->eventRelay.get());
+            qApp->installEventFilter(m_impl->eventFilter.get());
         }
     }
 
@@ -459,8 +760,8 @@ namespace MacUtils
 
         m_impl->alive->store(false, std::memory_order_release);
 
-        if (m_impl->window && m_impl->eventRelay)
-            m_impl->window->removeEventFilter(m_impl->eventRelay.get());
+        if (m_impl->eventFilter && qApp)
+            qApp->removeEventFilter(m_impl->eventFilter.get());
 
         @autoreleasepool
         {

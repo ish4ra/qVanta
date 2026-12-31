@@ -537,76 +537,63 @@ def sync_platform_icons(light_pngs: dict[int, Path]) -> None:
             old_svg.unlink()
     assets_dir.mkdir(parents=True, exist_ok=True)
 
-    (assets_dir / "background-light.svg").write_text(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">\n'
-        '  <defs>\n'
-        '    <linearGradient id="bgL" x1="0%" y1="0%" x2="0%" y2="100%">\n'
-        '      <stop offset="0%" stop-color="#F9F7F2"/>\n'
-        '      <stop offset="100%" stop-color="#E7E2D8"/>\n'
-        '    </linearGradient>\n'
-        '  </defs>\n'
-        '  <rect width="1024" height="1024" fill="url(#bgL)"/>\n'
-        '</svg>\n'
+    (assets_dir / "horizon-light.svg").write_text(
+        svg_horizon_bare_mark("light")
+        .replace('width="256" height="256"', 'width="1024" height="1024"')
+        .replace("scale(1.3600)", "scale(1.0800)")
     )
-    (assets_dir / "background-dark.svg").write_text(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">\n'
-        '  <defs>\n'
-        '    <linearGradient id="bgD" x1="0%" y1="0%" x2="0%" y2="100%">\n'
-        '      <stop offset="0%" stop-color="#1B2220"/>\n'
-        '      <stop offset="100%" stop-color="#0C100F"/>\n'
-        '    </linearGradient>\n'
-        '  </defs>\n'
-        '  <rect width="1024" height="1024" fill="url(#bgD)"/>\n'
-        '</svg>\n'
+    (assets_dir / "horizon-dark.svg").write_text(
+        svg_horizon_bare_mark("dark")
+        .replace('width="256" height="256"', 'width="1024" height="1024"')
+        .replace("scale(1.3600)", "scale(1.0800)")
     )
-    (assets_dir / "horizon-light.svg").write_text(svg_horizon_bare_mark("light"))
-    (assets_dir / "horizon-dark.svg").write_text(svg_horizon_bare_mark("dark"))
 
     icon_json = {
-        "fill": "automatic",
+        "fill-specializations": [
+            {
+                "value": {
+                    "linear-gradient": [
+                        "srgb:0.97647,0.96863,0.94902,1.00000",
+                        "srgb:0.90588,0.88627,0.84706,1.00000",
+                    ]
+                }
+            },
+            {
+                "appearance": "dark",
+                "value": {
+                    "linear-gradient": [
+                        "srgb:0.10588,0.13333,0.12549,1.00000",
+                        "srgb:0.04706,0.06275,0.05882,1.00000",
+                    ]
+                },
+            },
+        ],
         "groups": [
             {
-                "blur-material": None,
                 "layers": [
                     {
                         "hidden": False,
+                        "hidden-specializations": [
+                            {"appearance": "dark", "value": True},
+                            {"appearance": "tinted", "value": True},
+                        ],
                         "image-name": "horizon-light.svg",
                         "name": "horizon-light",
-                        "position": {"scale": 0.66, "translation-in-points": [0, 0]},
-                        "appearances": [
-                            {
-                                "appearance": "luminosity",
-                                "value": "dark",
-                                "image-name": "horizon-dark.svg",
-                            }
+                    },
+                    {
+                        "hidden": True,
+                        "hidden-specializations": [
+                            {"appearance": "dark", "value": False},
+                            {"appearance": "tinted", "value": False},
                         ],
-                    }
+                        "image-name": "horizon-dark.svg",
+                        "name": "horizon-dark",
+                    },
                 ],
-                "shadow": {"kind": "layer-color", "opacity": 0.35},
+                "shadow": {"kind": "neutral", "opacity": 0.35},
                 "specular": True,
                 "translucency": {"enabled": True, "value": 0.25},
-            },
-            {
-                "hidden": False,
-                "layers": [
-                    {
-                        "glass": False,
-                        "image-name": "background-light.svg",
-                        "name": "background",
-                        "appearances": [
-                            {
-                                "appearance": "luminosity",
-                                "value": "dark",
-                                "image-name": "background-dark.svg",
-                            }
-                        ],
-                    }
-                ],
-                "lighting": "individual",
-                "shadow": {"kind": "none", "opacity": 0.5},
-                "specular": False,
-                "translucency": {"enabled": False, "value": 0.5},
-            },
+            }
         ],
         "supported-platforms": {"circles": ["watchOS"], "squares": "shared"},
     }

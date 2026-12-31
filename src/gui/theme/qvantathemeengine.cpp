@@ -765,7 +765,7 @@ QString QVantaThemeEngine::buildStyleSheet(const QVantaTheme::Preset &preset, co
     const QColor disabledSurface = mixColor(preset.card, preset.canvas, 0.40);
 
     QString qss;
-    qss.reserve(12800);
+    qss.reserve(18432);
 
     // Base surfaces and typography
     qss += uR"(
@@ -1164,15 +1164,48 @@ QPushButton[qvantaPropTab="true"]:checked {
          propTabActiveBorder, propTabActiveBg, hex(preset.accent))
         .arg(propTabIdleBg);
 
-    // Inputs, buttons, groupboxes, combo boxes, spinboxes
+    // Inputs, buttons, combo boxes, spinboxes
+    const QString chevronDownIcon = preset.isDark
+        ? u":/icons/qvanta-chevron-down-dark.svg"_s
+        : u":/icons/qvanta-chevron-down-light.svg"_s;
+    const QString chevronUpIcon = preset.isDark
+        ? u":/icons/qvanta-chevron-up-dark.svg"_s
+        : u":/icons/qvanta-chevron-up-light.svg"_s;
+    const bool darkGlyphOnAccent = (preset.accentText.lightness() < 128);
+    const QString checkIcon = darkGlyphOnAccent
+        ? u":/icons/qvanta-check-dark.svg"_s
+        : u":/icons/qvanta-check-light.svg"_s;
+    const QString minusIcon = darkGlyphOnAccent
+        ? u":/icons/qvanta-minus-dark.svg"_s
+        : u":/icons/qvanta-minus-light.svg"_s;
+    const QString radioDotIcon = darkGlyphOnAccent
+        ? u":/icons/qvanta-radio-dark.svg"_s
+        : u":/icons/qvanta-radio-light.svg"_s;
+    const QColor indicatorBorder = mixColor(preset.border, preset.textMuted, 0.45);
+    const QColor accentPressedBg = mixColor(preset.accent, preset.canvas, 0.18);
+
+    qss += uR"(
+QLabel[qvantaHintLabel="true"] {
+    color: %1;
+    font-size: 11px;
+}
+
+QFrame#qvantaDialogFooterDivider {
+    background-color: %2;
+    border: none;
+    max-height: 1px;
+}
+)"_s.arg(hex(preset.textSecondary), hex(preset.borderSubtle));
+
     qss += uR"(
 QPushButton {
     background-color: %1;
     color: %2;
     border: 1px solid %3;
     border-radius: %4px;
-    padding: 5px 13px;
-    min-height: 18px;
+    padding: 5px 14px;
+    min-height: 20px;
+    font-weight: 500;
 }
 
 QPushButton:hover {
@@ -1209,37 +1242,123 @@ QPushButton[qvantaAccent="true"]:hover {
     border-color: %16;
 }
 
+QPushButton[qvantaAccent="true"]:pressed {
+    background-color: %17;
+    border-color: %17;
+}
+
+QPushButton[qvantaAccent="true"]:disabled {
+    background-color: %11;
+    color: %12;
+    border-color: %13;
+}
+)"_s.arg(hex(preset.cardElevated), hex(preset.textPrimary), hex(preset.border),
+         QString::number(preset.controlRadius), hex(preset.hover), hex(checkedBorder),
+         hex(pressedBg), hex(preset.activeText), hex(preset.active))
+        .arg(hex(checkedBorder), hex(disabledSurface), hex(preset.textMuted), hex(preset.borderSubtle),
+             hex(preset.accent), hex(preset.accentText), hex(preset.accentHover), hex(accentPressedBg));
+
+    qss += uR"(
+QPushButton[qvantaSecondaryAccent="true"] {
+    background-color: %1;
+    color: %2;
+    border: 1px solid %3;
+    border-radius: %4px;
+    font-weight: 600;
+}
+
+QPushButton[qvantaSecondaryAccent="true"]:hover {
+    background-color: %5;
+    border-color: %2;
+}
+)"_s.arg(propTabActiveBg, hex(preset.accent), propTabActiveBorder,
+         QString::number(preset.controlRadius), rgbaCss(preset.accent, preset.isDark ? 0.24 : 0.20));
+
+    qss += uR"(
 QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateTimeEdit {
     background-color: %1;
     color: %2;
     border: 1px solid %3;
     border-radius: %4px;
-    padding: 4px 9px;
-    selection-background-color: %9;
-    selection-color: %8;
+    padding: 5px 10px;
+    min-height: 20px;
+    selection-background-color: %6;
+    selection-color: %7;
+}
+
+QLineEdit:hover, QTextEdit:hover, QPlainTextEdit:hover,
+QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover, QDateTimeEdit:hover {
+    border-color: %5;
 }
 
 QComboBox {
-    padding-right: 22px;
+    padding: 5px 28px 5px 10px;
 }
 
 QComboBox::drop-down {
     subcontrol-origin: padding;
     subcontrol-position: top right;
-    width: 20px;
+    width: 24px;
     border: none;
     background: transparent;
 }
 
-QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus,
-QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {
-    border-color: %14;
+QComboBox::down-arrow {
+    image: url(%13);
+    width: 12px;
+    height: 12px;
 }
 
-QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled {
-    background-color: %11;
-    color: %12;
-    border-color: %13;
+QSpinBox, QDoubleSpinBox, QDateTimeEdit {
+    padding-right: 24px;
+}
+
+QSpinBox::up-button, QDoubleSpinBox::up-button, QDateTimeEdit::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 20px;
+    border: none;
+    border-left: 1px solid %10;
+    border-top-right-radius: %4px;
+    background: transparent;
+}
+
+QSpinBox::down-button, QDoubleSpinBox::down-button, QDateTimeEdit::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 20px;
+    border: none;
+    border-left: 1px solid %10;
+    border-bottom-right-radius: %4px;
+    background: transparent;
+}
+
+QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover, QDateTimeEdit::up-button:hover,
+QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover, QDateTimeEdit::down-button:hover {
+    background-color: %12;
+}
+
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow, QDateTimeEdit::up-arrow {
+    image: url(%14);
+    width: 10px;
+    height: 10px;
+}
+
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow, QDateTimeEdit::down-arrow {
+    image: url(%13);
+    width: 10px;
+    height: 10px;
+}
+
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus,
+QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QDateTimeEdit:focus {
+    border-color: %11;
+}
+
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QDateTimeEdit:disabled {
+    background-color: %8;
+    color: %9;
+    border-color: %10;
 }
 
 QComboBox QAbstractItemView {
@@ -1247,35 +1366,181 @@ QComboBox QAbstractItemView {
     color: %2;
     border: 1px solid %3;
     border-radius: %4px;
-    padding: 3px;
-    selection-background-color: %9;
-    selection-color: %8;
+    padding: 4px;
+    selection-background-color: %6;
+    selection-color: %7;
     outline: 0;
 }
-)"_s.arg(hex(preset.cardElevated), hex(preset.textPrimary), hex(preset.border),
-         QString::number(preset.controlRadius), hex(preset.hover), hex(checkedBorder),
-         hex(pressedBg), hex(preset.activeText), hex(preset.active), hex(checkedBorder),
-         hex(disabledSurface), hex(preset.textMuted), hex(preset.borderSubtle),
-         hex(preset.accent), hex(preset.accentText), hex(preset.accentHover));
 
-    // GroupBox, CheckBox, RadioButton, ProgressBar, StatusBar, ToolTip, ScrollBars
+QComboBox QAbstractItemView::item {
+    min-height: 24px;
+    padding: 4px 10px;
+    border-radius: 5px;
+}
+)"_s.arg(hex(preset.cardElevated), hex(preset.textPrimary), hex(preset.border),
+         QString::number(preset.controlRadius), hex(checkedBorder), hex(preset.active),
+         hex(preset.activeText), hex(disabledSurface), hex(preset.textMuted))
+        .arg(hex(preset.borderSubtle), hex(preset.accent), hex(preset.hover),
+             chevronDownIcon, chevronUpIcon);
+
+    // CheckBox, RadioButton, GroupBox indicator
+    qss += uR"(
+QCheckBox, QRadioButton {
+    spacing: 8px;
+    color: %1;
+    background-color: transparent;
+    padding: 2px 0px;
+}
+
+QCheckBox:disabled, QRadioButton:disabled {
+    color: %2;
+}
+
+QCheckBox::indicator, QGroupBox::indicator {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1.5px solid %3;
+    background-color: %4;
+}
+
+QCheckBox::indicator:hover, QGroupBox::indicator:hover {
+    border-color: %5;
+}
+
+QCheckBox::indicator:checked, QGroupBox::indicator:checked {
+    background-color: %5;
+    border-color: %5;
+    image: url(%6);
+}
+
+QCheckBox::indicator:indeterminate {
+    background-color: %5;
+    border-color: %5;
+    image: url(%7);
+}
+
+QCheckBox::indicator:disabled, QGroupBox::indicator:disabled {
+    background-color: %9;
+    border-color: %10;
+}
+
+QRadioButton::indicator {
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    border: 1.5px solid %3;
+    background-color: %4;
+}
+
+QRadioButton::indicator:hover {
+    border-color: %5;
+}
+
+QRadioButton::indicator:checked {
+    background-color: %5;
+    border-color: %5;
+    image: url(%8);
+}
+
+QRadioButton::indicator:disabled {
+    background-color: %9;
+    border-color: %10;
+}
+)"_s.arg(hex(preset.textPrimary), hex(preset.textMuted), hex(indicatorBorder),
+         hex(preset.cardElevated), hex(preset.accent), checkIcon, minusIcon, radioDotIcon,
+         hex(disabledSurface))
+        .arg(hex(preset.borderSubtle));
+
+    // OptionsDialog modern sidebar & content surface
+    qss += uR"(
+OptionsDialog QListWidget#tabSelection {
+    background-color: %1;
+    border: 1px solid %2;
+    border-radius: %3px;
+    padding: 8px 6px;
+    outline: 0;
+}
+
+OptionsDialog QListWidget#tabSelection::item {
+    color: %5;
+    border: 1px solid transparent;
+    border-radius: %4px;
+    padding: 6px 10px;
+    margin: 1px 0px;
+    font-weight: 500;
+}
+
+OptionsDialog QListWidget#tabSelection::item:hover {
+    background-color: %6;
+    color: %7;
+}
+
+OptionsDialog QListWidget#tabSelection::item:selected {
+    background-color: %8;
+    color: %7;
+    border: 1px solid %9;
+    font-weight: 600;
+}
+
+OptionsDialog QScrollArea,
+OptionsDialog QScrollArea > QWidget,
+OptionsDialog QScrollArea > QWidget > QWidget,
+OptionsDialog QStackedWidget {
+    background-color: transparent;
+    border: none;
+}
+
+OptionsDialog QFrame#qvantaSupportHeroCard,
+OptionsDialog QFrame#qvantaSupportCommunityCard,
+OptionsDialog QFrame[qvantaSupportChannelCard="true"] {
+    background-color: %1;
+    border: 1px solid %2;
+    border-radius: %3px;
+}
+
+OptionsDialog QFrame[qvantaSupportChannelCard="true"]:hover {
+    border-color: %9;
+}
+)"_s.arg(hex(preset.card), hex(preset.border), QString::number(preset.cardRadius),
+         QString::number(preset.pillRadius), hex(preset.textSecondary), hex(preset.hover),
+         hex(preset.textPrimary), propTabActiveBg, propTabActiveBorder);
+
+    // GroupBox, ProgressBar, StatusBar, ToolTip, ScrollBars
     qss += uR"(
 QGroupBox {
     background-color: %1;
     border: 1px solid %2;
     border-radius: %3px;
-    margin-top: 12px;
-    padding: 10px 10px 8px 10px;
+    margin-top: 6px;
+    margin-bottom: 4px;
+    padding: 34px 14px 14px 14px;
     font-weight: 600;
     color: %4;
 }
 
 QGroupBox::title {
-    subcontrol-origin: margin;
+    subcontrol-origin: padding;
     subcontrol-position: top left;
-    left: 10px;
-    padding: 0 5px;
-    background-color: %1;
+    top: 10px;
+    left: 14px;
+    padding: 0px;
+    background-color: transparent;
+    color: %4;
+}
+
+QGroupBox QGroupBox {
+    background-color: %6;
+    border: 1px solid %8;
+    border-radius: 8px;
+    margin-top: 6px;
+    margin-bottom: 2px;
+    padding: 32px 12px 12px 12px;
+}
+
+QGroupBox QGroupBox::title {
+    top: 9px;
+    left: 12px;
     color: %5;
 }
 
@@ -1284,6 +1549,7 @@ PropertiesWidget QGroupBox {
     border: none;
     border-radius: 0px;
     margin-top: 14px;
+    margin-bottom: 0px;
     padding: 8px 2px 4px 2px;
     font-weight: 600;
     color: %4;
@@ -1292,6 +1558,7 @@ PropertiesWidget QGroupBox {
 PropertiesWidget QGroupBox::title {
     subcontrol-origin: margin;
     subcontrol-position: top left;
+    top: 0px;
     left: 2px;
     padding: 0px;
     background-color: transparent;

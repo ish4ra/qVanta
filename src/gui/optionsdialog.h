@@ -37,6 +37,8 @@
 #include "base/net/downloadmanager.h"
 #include "guiapplicationcomponent.h"
 
+class QFrame;
+class QLabel;
 class QListWidgetItem;
 
 class AdvancedSettings;
@@ -73,7 +75,8 @@ class OptionsDialog final : public GUIApplicationComponent<QDialog>
         TAB_SEARCH,
         TAB_RSS,
         TAB_WEBUI,
-        TAB_ADVANCED
+        TAB_ADVANCED,
+        TAB_SUPPORT
     };
 
 public:
@@ -84,6 +87,7 @@ public slots:
     void showConnectionTab();
     void showSpeedWidgetSetting();
     void showRSSTab();
+    void showSupportTab();
 
 private slots:
     void adjustProxyOptions();
@@ -157,6 +161,9 @@ private:
     void initializeQVantaThemeOptions();
     void syncQVantaThemeControls();
     void applyUIThemeIcons();
+    void polishOptionsLayout();
+    void setupSupportTab();
+    void refreshSupportTabTheme();
     QString getLocale() const;
     bool isSplashScreenDisabled() const;
 #ifdef Q_OS_WIN
@@ -214,6 +221,17 @@ private:
     QPushButton *m_applyButton = nullptr;
 
     AdvancedSettings *m_advancedSettings = nullptr;
+
+    QWidget *m_supportPage = nullptr;
+    QLabel *m_supportEmblemLabel = nullptr;
+    QLabel *m_supportTitleLabel = nullptr;
+    QLabel *m_supportDescLabel = nullptr;
+    QLabel *m_supportSectionLabel = nullptr;
+    QLabel *m_supportCommunityTitleLabel = nullptr;
+    QLabel *m_supportCommunityDescLabel = nullptr;
+    QLabel *m_supportFooterLabel = nullptr;
+    QList<QLabel *> m_supportCardTitles;
+    QList<QLabel *> m_supportCardSubtitles;
 
     bool m_refreshingIpFilter = false;
 

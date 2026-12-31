@@ -349,18 +349,14 @@ void UIThemeManager::applyCurrentTheme()
     const QColor macWindowCanvas = (engine && engine->isBuiltInThemeActive())
         ? engine->activePreset().canvas
         : QColor {};
+    if (m_macAppearanceObserver)
+        m_macAppearanceObserver->setWindowAppearance(macWindowAppearance, macWindowCanvas);
     MacUtils::updateDockIconForAppearance(MacUtils::isSystemDarkMode());
 #endif
     for (QWidget *widget : topLevelWidgets)
     {
         if (widget)
-        {
-#ifdef Q_OS_MACOS
-            if (widget->isWindow())
-                MacUtils::applyWindowAppearance(widget, macWindowAppearance, macWindowCanvas);
-#endif
             widget->update();
-        }
     }
 
     emit themeChanged();
