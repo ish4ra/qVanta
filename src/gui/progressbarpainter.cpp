@@ -79,19 +79,60 @@ void ProgressBarPainter::paintThinLine(QPainter *painter, const QRect &rect, con
         return;
 
     const int clampedProgress = std::clamp(progress, 0, 100);
-    const QRect contentRect = rect.adjusted(8, 0, -8, 0);
+    const QRect contentRect = rect.adjusted(10, 0, -10, 0);
     if (contentRect.width() <= 0)
         return;
 
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
-    painter->setFont(font);
 
-    const QFontMetrics fm(font);
+    QFont labelFont = font;
+    if (labelFont.pointSizeF() > 0.0)
+        labelFont.setPointSizeF(std::max(8.5, labelFont.pointSizeF() - 0.5));
+    painter->setFont(labelFont);
+
+    const QFontMetrics fm(labelFont);
+    constexpr qreal trackHeight = 3.0;
+
+    // Stacked minimalist layout (matches reference UI): percentage centered above a sleek 3px bar
+    if ((contentRect.height() >= 24) && (contentRect.width() >= 36))
+    {
+        const qreal barY = contentRect.bottom() - trackHeight - 3.0;
+        const QRect textSlot(contentRect.left(), contentRect.top() + 1, contentRect.width(),
+            std::max(1, static_cast<int>(barY - contentRect.top() - 2.0)));
+        const QRectF trackRect(contentRect.left(), barY, contentRect.width(), trackHeight);
+        const qreal radius = trackHeight / 2.0;
+
+        painter->setPen(textColor);
+        painter->drawText(textSlot, Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextSingleLine, text);
+
+        QPainterPath trackPath;
+        trackPath.addRoundedRect(trackRect, radius, radius);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(trackColor);
+        painter->drawPath(trackPath);
+
+        if (clampedProgress > 0)
+        {
+            const qreal rawFillWidth = trackRect.width() * (clampedProgress / 100.0);
+            const qreal fillWidth = std::min(trackRect.width(), std::max(trackHeight, rawFillWidth));
+            const QRectF fillRect(trackRect.left(), trackRect.top(), fillWidth, trackHeight);
+
+            painter->save();
+            painter->setClipPath(trackPath);
+            painter->setBrush(fillColor);
+            painter->drawRoundedRect(fillRect, radius, radius);
+            painter->restore();
+        }
+
+        painter->restore();
+        return;
+    }
+
+    // Inline fallback for ultra-compact row heights
     const int labelWidth = std::max(fm.horizontalAdvance(u"100.0%"_s), fm.horizontalAdvance(text)) + 4;
-    constexpr int gap = 8;
-
-    if (contentRect.width() < (labelWidth + gap + 20))
+    constexpr int gap = 6;
+    if (contentRect.width() < (labelWidth + gap + 18))
     {
         painter->setPen(textColor);
         painter->drawText(contentRect, Qt::AlignCenter | Qt::TextSingleLine, text);
@@ -103,7 +144,6 @@ void ProgressBarPainter::paintThinLine(QPainter *painter, const QRect &rect, con
     const QRect barSlot(contentRect.left(), contentRect.top(), barWidth, contentRect.height());
     const QRect textSlot(barSlot.right() + gap + 1, contentRect.top(), labelWidth, contentRect.height());
 
-    constexpr qreal trackHeight = 4.0;
     const qreal trackY = barSlot.top() + ((barSlot.height() - trackHeight) / 2.0);
     const QRectF trackRect(barSlot.left(), trackY, barSlot.width(), trackHeight);
     const qreal radius = trackHeight / 2.0;

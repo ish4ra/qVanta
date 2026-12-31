@@ -32,6 +32,9 @@
 
 class QLabel;
 class QPushButton;
+class QResizeEvent;
+class QShowEvent;
+class QVBoxLayout;
 
 class QVantaEmptyStateOverlay final : public QWidget
 {
@@ -58,12 +61,17 @@ signals:
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+    void showEvent(QShowEvent *event) override;
 
 private:
     void refreshTheme();
     void syncModeVisibility();
+    void updateResponsiveLayout();
 
     Mode m_mode = Mode::EmptySession;
+    QVBoxLayout *m_outerLayout = nullptr;
+    QVBoxLayout *m_cardLayout = nullptr;
     QWidget *m_card = nullptr;
     QLabel *m_iconLabel = nullptr;
     QLabel *m_titleLabel = nullptr;

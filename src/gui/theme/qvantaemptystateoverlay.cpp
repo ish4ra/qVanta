@@ -37,6 +37,8 @@
 #include <QPainterPath>
 #include <QPushButton>
 #include <QRadialGradient>
+#include <QResizeEvent>
+#include <QShowEvent>
 #include <QVBoxLayout>
 
 #include "base/global.h"
@@ -52,9 +54,9 @@ QVantaEmptyStateOverlay::QVantaEmptyStateOverlay(QWidget *parent)
     setAutoFillBackground(false);
     setAttribute(Qt::WA_StyledBackground, false);
 
-    auto *outerLayout = new QVBoxLayout(this);
-    outerLayout->setContentsMargins(24, 24, 24, 24);
-    outerLayout->addStretch(1);
+    m_outerLayout = new QVBoxLayout(this);
+    m_outerLayout->setContentsMargins(24, 20, 24, 20);
+    m_outerLayout->addStretch(1);
 
     auto *centerRow = new QHBoxLayout;
     centerRow->addStretch(1);
@@ -62,17 +64,18 @@ QVantaEmptyStateOverlay::QVantaEmptyStateOverlay(QWidget *parent)
     m_card = new QWidget(this);
     m_card->setAcceptDrops(false);
     m_card->setMaximumWidth(480);
-    m_card->setMinimumWidth(320);
+    m_card->setMinimumWidth(0);
+    m_card->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
 
-    auto *cardLayout = new QVBoxLayout(m_card);
-    cardLayout->setContentsMargins(28, 26, 28, 24);
-    cardLayout->setSpacing(10);
+    m_cardLayout = new QVBoxLayout(m_card);
+    m_cardLayout->setContentsMargins(28, 24, 28, 22);
+    m_cardLayout->setSpacing(10);
 
     m_iconLabel = new QLabel(m_card);
     m_iconLabel->setAlignment(Qt::AlignCenter);
     m_iconLabel->setFixedSize(56, 56);
     m_iconLabel->setAcceptDrops(false);
-    cardLayout->addWidget(m_iconLabel, 0, Qt::AlignHCenter);
+    m_cardLayout->addWidget(m_iconLabel, 0, Qt::AlignHCenter);
 
     m_titleLabel = new QLabel(m_card);
     m_titleLabel->setAlignment(Qt::AlignCenter);
@@ -82,15 +85,13 @@ QVantaEmptyStateOverlay::QVantaEmptyStateOverlay(QWidget *parent)
     titleFont.setPointSizeF(std::max(13.0, titleFont.pointSizeF() + 3.5));
     titleFont.setWeight(QFont::DemiBold);
     m_titleLabel->setFont(titleFont);
-    cardLayout->addWidget(m_titleLabel);
+    m_cardLayout->addWidget(m_titleLabel);
 
     m_subtitleLabel = new QLabel(m_card);
     m_subtitleLabel->setAlignment(Qt::AlignCenter);
     m_subtitleLabel->setWordWrap(true);
     m_subtitleLabel->setAcceptDrops(false);
-    cardLayout->addWidget(m_subtitleLabel);
-
-    cardLayout->addSpacing(6);
+    m_cardLayout->addWidget(m_subtitleLabel);
 
     auto *actionRow = new QHBoxLayout;
     actionRow->setSpacing(8);
@@ -123,9 +124,7 @@ QVantaEmptyStateOverlay::QVantaEmptyStateOverlay(QWidget *parent)
     actionRow->addWidget(m_btnClearFilters);
 
     actionRow->addStretch(1);
-    cardLayout->addLayout(actionRow);
-
-    cardLayout->addSpacing(4);
+    m_cardLayout->addLayout(actionRow);
 
     m_shortcutHintLabel = new QLabel(m_card);
     m_shortcutHintLabel->setAlignment(Qt::AlignCenter);
@@ -139,12 +138,12 @@ QVantaEmptyStateOverlay::QVantaEmptyStateOverlay(QWidget *parent)
     QFont hintFont = font();
     hintFont.setPointSizeF(std::max(8.5, hintFont.pointSizeF() - 1.0));
     m_shortcutHintLabel->setFont(hintFont);
-    cardLayout->addWidget(m_shortcutHintLabel);
+    m_cardLayout->addWidget(m_shortcutHintLabel);
 
     centerRow->addWidget(m_card);
     centerRow->addStretch(1);
-    outerLayout->addLayout(centerRow);
-    outerLayout->addStretch(1);
+    m_outerLayout->addLayout(centerRow);
+    m_outerLayout->addStretch(1);
 
     syncModeVisibility();
     refreshTheme();
@@ -182,11 +181,76 @@ void QVantaEmptyStateOverlay::syncModeVisibility()
         m_subtitleLabel->setText(tr("No transfers match your active search text or sidebar filter."));
     }
 
+    updateResponsiveLayout();
+}
+
+void QVantaEmptyStateOverlay::updateResponsiveLayout()
+{
+    if (!m_card || !m_outerLayout || !m_cardLayout)
+        return;
+
+    const bool isEmptySession = (m_mode == Mode::EmptySession);
+    const int availW = width();
+    const int availH = height();
+
+    // Before first layout pass (0x0), default to full mode so size hints stay accurate
+    const bool hasGeometry = (availW > 0) && (availH > 0);
+    if (hasGeometry && ((availH < 68) || (availW < 220)))
+    {
+        m_card->setVisible(false);
+        return;
+    }
+
+    m_card->setVisible(true);
+
+    const bool showFull = !hasGeometry || (availH >= 255);
+    const bool showCompactTitle = !hasGeometry || (availH >= 148);
+    const bool showCompactSubtitle = !hasGeometry || (availH >= 195);
+    const bool showSecondaryButton = !hasGeometry || (availW >= 460);
+
+    if (showFull)
+    {
+        m_outerLayout->setContentsMargins(24, 20, 24, 20);
+        m_cardLayout->setContentsMargins(28, 24, 28, 22);
+        m_cardLayout->setSpacing(10);
+    }
+    else if (showCompactTitle)
+    {
+        m_outerLayout->setContentsMargins(16, 10, 16, 10);
+        m_cardLayout->setContentsMargins(20, 14, 20, 12);
+        m_cardLayout->setSpacing(6);
+    }
+    else
+    {
+        // Ultra-compact pill bar when vertical space is tight (e.g. Properties pane expanded)
+        m_outerLayout->setContentsMargins(12, 6, 12, 6);
+        m_cardLayout->setContentsMargins(14, 8, 14, 8);
+        m_cardLayout->setSpacing(0);
+    }
+
+    m_iconLabel->setVisible(showFull);
+    m_titleLabel->setVisible(showCompactTitle);
+    m_subtitleLabel->setVisible(showFull || showCompactSubtitle);
+    m_shortcutHintLabel->setVisible(isEmptySession && showFull);
+
     m_btnAddMagnet->setVisible(isEmptySession);
-    m_btnAddFile->setVisible(isEmptySession);
-    m_btnThemeGallery->setVisible(isEmptySession);
+    m_btnAddFile->setVisible(isEmptySession && (!hasGeometry || (availW >= 320)));
+    m_btnThemeGallery->setVisible(isEmptySession && showSecondaryButton);
     m_btnClearFilters->setVisible(!isEmptySession);
-    m_shortcutHintLabel->setVisible(isEmptySession);
+}
+
+void QVantaEmptyStateOverlay::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    updateResponsiveLayout();
+    update();
+}
+
+void QVantaEmptyStateOverlay::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    updateResponsiveLayout();
+    update();
 }
 
 void QVantaEmptyStateOverlay::refreshTheme()
@@ -267,9 +331,13 @@ void QVantaEmptyStateOverlay::paintEvent([[maybe_unused]] QPaintEvent *event)
     const qreal radius = builtIn ? static_cast<qreal>(engine->activePreset().cardRadius + 4) : 14.0;
 
     const QRectF cardRect = QRectF(m_card->geometry()).adjusted(0.5, 0.5, -0.5, -0.5);
+    if ((cardRect.width() < 10.0) || (cardRect.height() < 10.0))
+        return;
 
-    // Subtle Horizon ambient glow centered behind the top emblem
-    const QPointF glowCenter(cardRect.center().x(), cardRect.top() + 54.0);
+    // Subtle Horizon ambient glow centered behind the top emblem (or card center in compact mode)
+    const QPointF glowCenter = (m_iconLabel && m_iconLabel->isVisible())
+        ? QPointF(cardRect.center().x(), cardRect.top() + 54.0)
+        : cardRect.center();
     QRadialGradient glow(glowCenter, 96.0);
     QColor glowStart = accentCol;
     glowStart.setAlpha(builtIn && engine->activePreset().isDark ? 34 : 24);

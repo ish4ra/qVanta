@@ -35,6 +35,7 @@
 #include "base/settingvalue.h"
 #include "gui/filterpatternformat.h"
 
+class QFrame;
 class QPushButton;
 class QTreeView;
 
@@ -117,6 +118,7 @@ private:
     QList<int> m_slideSizes;
     DownloadedPiecesBar *m_downloadedPieces = nullptr;
     PieceAvailabilityBar *m_piecesAvailability = nullptr;
+    QFrame *m_tabBarDivider = nullptr;
     PropTabBar *m_tabBar = nullptr;
     LineEdit *m_contentFilterLine = nullptr;
     int m_handleWidth = -1;

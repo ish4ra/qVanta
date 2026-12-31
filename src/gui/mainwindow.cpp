@@ -212,6 +212,7 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
 
     qDebug("create tabWidget");
     m_tabs = new HidableTabWidget(this);
+    m_tabs->setIconSize(QSize(14, 14));
     connect(m_tabs.data(), &QTabWidget::currentChanged, this, &MainWindow::tabChanged);
 
     m_splitter = new QSplitter(Qt::Horizontal, this);
@@ -221,26 +222,25 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
     hSplitter->setFrameShape(QFrame::NoFrame);
 
     // Torrent filter
-    auto *columnFilterSpacer = new QWidget;
-    columnFilterSpacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-
     m_columnFilterEdit = new LineEdit;
     m_columnFilterEdit->setContextMenuPolicy(Qt::CustomContextMenu);
-    m_columnFilterEdit->setFixedWidth(200);
+    m_columnFilterEdit->setMinimumWidth(110);
+    m_columnFilterEdit->setMaximumWidth(200);
     m_columnFilterEdit->setPlaceholderText(tr("Filter torrents..."));
-    m_columnFilterEdit->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    m_columnFilterEdit->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     connect(m_columnFilterEdit, &QWidget::customContextMenuRequested, this, &MainWindow::showFilterContextMenu);
 
     m_columnFilterComboBox = new QComboBox;
 
     QHBoxLayout *columnFilterLayout = new QHBoxLayout;
     columnFilterLayout->setContentsMargins(0, 0, 0, 0);
-    columnFilterLayout->addWidget(columnFilterSpacer);
+    columnFilterLayout->setSpacing(6);
     columnFilterLayout->addWidget(m_columnFilterEdit);
     columnFilterLayout->addWidget(new QLabel(tr("Filter by:")), 0);
     columnFilterLayout->addWidget(m_columnFilterComboBox, 0);
 
     m_columnFilterWidget = new QWidget(this);
+    m_columnFilterWidget->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
     m_columnFilterWidget->setLayout(columnFilterLayout);
     m_columnFilterAction = m_ui->toolBar->insertWidget(m_ui->actionLock, m_columnFilterWidget);
 
@@ -272,11 +272,7 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
     hSplitter->addWidget(m_propertiesWidget);
     m_splitter->addWidget(hSplitter);
     m_splitter->setCollapsible(0, false);
-    m_tabs->addTab(m_splitter,
-#ifndef Q_OS_MACOS
-        UIThemeManager::instance()->getIcon(u"folder-remote"_s),
-#endif
-        tr("Transfers"));
+    m_tabs->addTab(m_splitter, UIThemeManager::instance()->getIcon(u"folder-remote"_s), tr("Transfers"));
     // Filter types
     const QList<TransferListModel::Column> filterTypes = {
         TransferListModel::Column::TR_NAME
@@ -293,9 +289,8 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
     connect(hSplitter, &QSplitter::splitterMoved, this, &MainWindow::saveSettings);
     connect(m_splitter, &QSplitter::splitterMoved, this, &MainWindow::saveSplitterSettings);
 
-#ifdef Q_OS_MACOS
-    m_ui->centralWidgetLayout->setContentsMargins(8, 4, 8, 4);
-#endif
+    m_ui->toolBar->setIconSize(QSize(17, 17));
+    m_ui->centralWidgetLayout->setContentsMargins(8, 6, 8, 6);
 
     m_ui->centralWidgetLayout->addWidget(m_tabs);
 
@@ -310,7 +305,7 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
             auto *line = new QWidget(this);
             line->setObjectName(u"qvantaToolbarSep"_s);
             line->setAutoFillBackground(true);
-            line->setFixedWidth(1);
+            line->setFixedSize(1, 16);
 
             QPalette pal = line->palette();
             pal.setColor(QPalette::Window, palette().color(QPalette::Mid));
@@ -597,7 +592,7 @@ void MainWindow::setTitleSuffix(const QString &suffix)
 {
     const auto emDash = QChar(0x2014);
     const QString separator = u' ' + emDash + u' ';
-    m_windowTitle = QStringLiteral("qVanta " QBT_VERSION)
+    m_windowTitle = QStringLiteral("qVanta " QVANTA_VERSION_TAG)
         + (!suffix.isEmpty() ? (separator + suffix) : QString());
 
     refreshWindowTitle();
@@ -756,12 +751,8 @@ void MainWindow::displayRSSTab(bool enable)
                 on_actionOptions_triggered();
                 m_options->showRSSTab();
             });
-#ifdef Q_OS_MACOS
-            m_tabs->addTab(m_rssWidget, tr("RSS (%1)").arg(RSS::Session::instance()->rootFolder()->unreadCount()));
-#else
             const int indexTab = m_tabs->addTab(m_rssWidget, tr("RSS (%1)").arg(RSS::Session::instance()->rootFolder()->unreadCount()));
             m_tabs->setTabIcon(indexTab, UIThemeManager::instance()->getIcon(u"application-rss"_s));
-#endif
         }
     }
     else
@@ -806,11 +797,7 @@ void MainWindow::displaySearchTab(bool enable)
                         app()->desktopIntegration()->showNotification(tr("Search Engine"), tr("Search has finished"));
                 }
             });
-            m_tabs->insertTab(1, m_searchWidget,
-#ifndef Q_OS_MACOS
-                UIThemeManager::instance()->getIcon(u"edit-find"_s),
-#endif
-                tr("Search"));
+            m_tabs->insertTab(1, m_searchWidget, UIThemeManager::instance()->getIcon(u"edit-find"_s), tr("Search"));
         }
     }
     else
@@ -1946,10 +1933,8 @@ void MainWindow::applyUIThemeIcons()
 
     if (m_tabs)
     {
-#ifndef Q_OS_MACOS
         if (const int idx = m_tabs->indexOf(m_splitter); idx >= 0)
             m_tabs->setTabIcon(idx, themeManager->getIcon(u"folder-remote"_s));
-#endif
         if (m_rssWidget)
         {
             if (const int idx = m_tabs->indexOf(m_rssWidget); idx >= 0)
@@ -2022,6 +2007,7 @@ void MainWindow::setupQuickThemeSwitcher()
     m_commandPaletteBtn->setObjectName(u"qvantaCommandPaletteBtn"_s);
     m_commandPaletteBtn->setAutoRaise(true);
     m_commandPaletteBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_commandPaletteBtn->setIconSize(QSize(13, 13));
 #ifdef Q_OS_MACOS
     m_commandPaletteBtn->setText(u"⌘K"_s);
     m_commandPaletteBtn->setToolTip(tr("Quick Command Palette (⌘K)"));
@@ -2037,6 +2023,7 @@ void MainWindow::setupQuickThemeSwitcher()
     m_themeSwitcherBtn->setPopupMode(QToolButton::InstantPopup);
     m_themeSwitcherBtn->setText(tr("Theme"));
     m_themeSwitcherBtn->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    m_themeSwitcherBtn->setIconSize(QSize(17, 17));
 
     m_themeSwitcherMenu = new QMenu(m_themeSwitcherBtn);
     connect(m_themeSwitcherMenu, &QMenu::aboutToShow, this, &MainWindow::rebuildQuickThemeSwitcherMenu);
@@ -2488,12 +2475,8 @@ void MainWindow::on_actionExecutionLogs_triggered(bool checked)
     {
         Q_ASSERT(!m_executionLog);
         m_executionLog = new ExecutionLogWidget(executionLogMsgTypes(), m_tabs);
-#ifdef Q_OS_MACOS
-        m_tabs->addTab(m_executionLog, tr("Execution Log"));
-#else
         const int indexTab = m_tabs->addTab(m_executionLog, tr("Execution Log"));
         m_tabs->setTabIcon(indexTab, UIThemeManager::instance()->getIcon(u"help-contents"_s));
-#endif
     }
     else
     {
