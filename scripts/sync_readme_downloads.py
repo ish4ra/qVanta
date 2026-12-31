@@ -2,12 +2,11 @@
 """Sync README.md download buttons and Obtainium manifest to the latest GitHub Releases."""
 
 import argparse
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import re
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Optional, cast
-
 
 PRE_RANK: dict[str, int] = {"alpha": 1, "beta": 2, "pre": 2, "rc": 3}
 VERSION_RE = re.compile(
