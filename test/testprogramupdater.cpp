@@ -26,6 +26,7 @@
  * exception statement from your version.
  */
 
+#include <QObject>
 #include <QTest>
 
 #include "base/global.h"
@@ -33,12 +34,79 @@
 
 using namespace Qt::Literals::StringLiterals;
 
+namespace
+{
+    QByteArray sampleReleasesPayload()
+    {
+        return QByteArrayLiteral(
+            "["
+            "  {"
+            "    \"tag_name\": \"v0.3.0-draft.1\","
+            "    \"name\": \"Draft Release\","
+            "    \"draft\": true,"
+            "    \"prerelease\": true,"
+            "    \"html_url\": \"https://github.com/ish4ra/qVanta/releases/tag/v0.3.0-draft.1\","
+            "    \"assets\": []"
+            "  },"
+            "  {"
+            "    \"tag_name\": \"v0.2.1-beta.1\","
+            "    \"name\": \"qVanta v0.2.1-beta.1\","
+            "    \"draft\": false,"
+            "    \"prerelease\": true,"
+            "    \"body\": \"Beta fixes\","
+            "    \"html_url\": \"https://github.com/ish4ra/qVanta/releases/tag/v0.2.1-beta.1\","
+            "    \"assets\": ["
+            "      {"
+            "        \"name\": \"qVanta-0.2.1-beta.1-macos-arm64.dmg\","
+            "        \"size\": 42000000,"
+            "        \"browser_download_url\": \"https://github.com/ish4ra/qVanta/releases/download/v0.2.1-beta.1/qVanta-0.2.1-beta.1-macos-arm64.dmg\""
+            "      },"
+            "      {"
+            "        \"name\": \"qVanta-0.2.1-beta.1-macos-arm64.dmg.sha256\","
+            "        \"size\": 100,"
+            "        \"browser_download_url\": \"https://github.com/ish4ra/qVanta/releases/download/v0.2.1-beta.1/qVanta-0.2.1-beta.1-macos-arm64.dmg.sha256\""
+            "      }"
+            "    ]"
+            "  },"
+            "  {"
+            "    \"tag_name\": \"v0.2.0\","
+            "    \"name\": \"qVanta v0.2.0\","
+            "    \"draft\": false,"
+            "    \"prerelease\": false,"
+            "    \"body\": \"Stable release\","
+            "    \"html_url\": \"https://github.com/ish4ra/qVanta/releases/tag/v0.2.0\","
+            "    \"assets\": ["
+            "      {"
+            "        \"name\": \"qVanta-0.2.0-windows-x64-setup.exe\","
+            "        \"size\": 22000000,"
+            "        \"browser_download_url\": \"https://github.com/ish4ra/qVanta/releases/download/v0.2.0/qVanta-0.2.0-windows-x64-setup.exe\""
+            "      },"
+            "      {"
+            "        \"name\": \"qVanta-0.2.0-windows-x64-setup.exe.sha256\","
+            "        \"size\": 100,"
+            "        \"browser_download_url\": \"https://github.com/ish4ra/qVanta/releases/download/v0.2.0/qVanta-0.2.0-windows-x64-setup.exe.sha256\""
+            "      },"
+            "      {"
+            "        \"name\": \"qVanta-0.2.0-linux-x86_64.AppImage\","
+            "        \"size\": 168000000,"
+            "        \"browser_download_url\": \"https://github.com/ish4ra/qVanta/releases/download/v0.2.0/qVanta-0.2.0-linux-x86_64.AppImage\""
+            "      }"
+            "    ]"
+            "  }"
+            "]");
+    }
+}
+
 class TestProgramUpdater final : public QObject
 {
     Q_OBJECT
+    Q_DISABLE_COPY_MOVE(TestProgramUpdater)
+
+public:
+    TestProgramUpdater() = default;
 
 private slots:
-    void testCompareVersions()
+    void testCompareVersions() const
     {
         QCOMPARE(ProgramUpdater::compareVersions(u"0.2.0"_s, u"0.2.0"_s), 0);
         QCOMPARE(ProgramUpdater::compareVersions(u"v0.2.0"_s, u"0.2.0"_s), 0);
@@ -54,63 +122,9 @@ private slots:
         QVERIFY(!ProgramUpdater::isPrereleaseVersion(u"0.2.0"_s));
     }
 
-    void testParseReleasesJsonChannelsAndAssets()
+    void testParseReleasesJsonChannelsAndAssets() const
     {
-        const QByteArray payload = QByteArrayLiteral(R"json([
-            {
-                "tag_name": "v0.3.0-draft.1",
-                "name": "Draft Release",
-                "draft": true,
-                "prerelease": true,
-                "html_url": "https://github.com/ish4ra/qVanta/releases/tag/v0.3.0-draft.1",
-                "assets": []
-            },
-            {
-                "tag_name": "v0.2.1-beta.1",
-                "name": "qVanta v0.2.1-beta.1",
-                "draft": false,
-                "prerelease": true,
-                "body": "Beta fixes",
-                "html_url": "https://github.com/ish4ra/qVanta/releases/tag/v0.2.1-beta.1",
-                "assets": [
-                    {
-                        "name": "qVanta-0.2.1-beta.1-macos-arm64.dmg",
-                        "size": 42000000,
-                        "browser_download_url": "https://github.com/ish4ra/qVanta/releases/download/v0.2.1-beta.1/qVanta-0.2.1-beta.1-macos-arm64.dmg"
-                    },
-                    {
-                        "name": "qVanta-0.2.1-beta.1-macos-arm64.dmg.sha256",
-                        "size": 100,
-                        "browser_download_url": "https://github.com/ish4ra/qVanta/releases/download/v0.2.1-beta.1/qVanta-0.2.1-beta.1-macos-arm64.dmg.sha256"
-                    }
-                ]
-            },
-            {
-                "tag_name": "v0.2.0",
-                "name": "qVanta v0.2.0",
-                "draft": false,
-                "prerelease": false,
-                "body": "Stable release",
-                "html_url": "https://github.com/ish4ra/qVanta/releases/tag/v0.2.0",
-                "assets": [
-                    {
-                        "name": "qVanta-0.2.0-windows-x64-setup.exe",
-                        "size": 22000000,
-                        "browser_download_url": "https://github.com/ish4ra/qVanta/releases/download/v0.2.0/qVanta-0.2.0-windows-x64-setup.exe"
-                    },
-                    {
-                        "name": "qVanta-0.2.0-windows-x64-setup.exe.sha256",
-                        "size": 100,
-                        "browser_download_url": "https://github.com/ish4ra/qVanta/releases/download/v0.2.0/qVanta-0.2.0-windows-x64-setup.exe.sha256"
-                    },
-                    {
-                        "name": "qVanta-0.2.0-linux-x86_64.AppImage",
-                        "size": 168000000,
-                        "browser_download_url": "https://github.com/ish4ra/qVanta/releases/download/v0.2.0/qVanta-0.2.0-linux-x86_64.AppImage"
-                    }
-                ]
-            }
-        ])json");
+        const QByteArray payload = sampleReleasesPayload();
 
         // Stable channel on 0.2.0-beta.1 picks 0.2.0 (skips 0.2.1-beta.1 and draft)
         const auto stableWin = ProgramUpdater::parseReleasesJson(payload, u"0.2.0-beta.1"_s, false, u"windows-x64"_s);
@@ -121,8 +135,8 @@ private slots:
         QVERIFY(stableWin->asset.sha256Url.isValid());
 
         // Stable channel already on 0.2.0 sees no update
-        const auto upToDate = ProgramUpdater::parseReleasesJson(payload, u"0.2.0"_s, false, u"windows-x64"_s);
-        QVERIFY(!upToDate.has_value());
+        const auto alreadyLatest = ProgramUpdater::parseReleasesJson(payload, u"0.2.0"_s, false, u"windows-x64"_s);
+        QVERIFY(!alreadyLatest.has_value());
 
         // Beta channel on 0.2.0 picks 0.2.1-beta.1 and matches macOS DMG + sha256
         const auto betaMac = ProgramUpdater::parseReleasesJson(payload, u"0.2.0"_s, true, u"macos-arm64"_s);
@@ -138,7 +152,7 @@ private slots:
         QCOMPARE(stableLinux->asset.name, u"qVanta-0.2.0-linux-x86_64.AppImage"_s);
     }
 
-    void testExtractSha256Hex()
+    void testExtractSha256Hex() const
     {
         const QByteArray sample = QByteArrayLiteral("8C1568A71E2C8624CF518E804309B0EB299C760C9CB17DC4F61AEBB5DF83504E  qVanta-0.2.0-macos-arm64.dmg\n");
         QCOMPARE(ProgramUpdater::extractSha256Hex(sample),

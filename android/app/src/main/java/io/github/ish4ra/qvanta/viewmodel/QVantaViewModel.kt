@@ -507,7 +507,7 @@ class QVantaViewModel(application: Application) : AndroidViewModel(application) 
 
             result.onSuccess { info ->
                 if (info == null) {
-                    _uiState.update { it.copy(updateState = UpdateUiState.UpToDate) }
+                    _uiState.update { it.copy(updateState = UpdateUiState.LatestInstalled) }
                     if (userInitiated) {
                         showMessage("You're up to date (qVanta v${BuildConfig.VERSION_NAME})")
                     }

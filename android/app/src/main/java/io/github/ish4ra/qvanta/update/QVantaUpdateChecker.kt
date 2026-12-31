@@ -41,7 +41,7 @@ data class AppUpdateInfo(
 sealed interface UpdateUiState {
     data object Idle : UpdateUiState
     data object Checking : UpdateUiState
-    data object UpToDate : UpdateUiState
+    data object LatestInstalled : UpdateUiState
     data class Available(val info: AppUpdateInfo) : UpdateUiState
     data class Downloading(
         val info: AppUpdateInfo,
