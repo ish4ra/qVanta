@@ -12,17 +12,17 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-macos-arm64.dmg"><img src="design/branding/github/btn-download-macos.svg" alt="Download for macOS" width="216"></a>&nbsp;&nbsp;<a href="#homebrew"><img src="design/branding/github/btn-install-homebrew.svg" alt="Install with Homebrew" width="216"></a><br>
-  <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-windows-x64-setup.exe"><img src="design/branding/github/btn-download-windows.svg" alt="Download for Windows" width="216"></a>&nbsp;&nbsp;<a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-linux-x86_64.AppImage"><img src="design/branding/github/btn-download-linux.svg" alt="Download for Linux" width="216"></a><br>
-  <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-android-arm64-v8a.apk"><img src="design/branding/github/btn-android-apk.svg" alt="Download for Android APK" width="216"></a>&nbsp;&nbsp;<a href="dist/android/qvanta-obtainium.json"><img src="design/branding/github/btn-android-obtainium.svg" alt="Get Updates on Obtainium" width="216"></a>
+  <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-macos-arm64.dmg"><img src="design/branding/github/btn-download-macos.svg" alt="Download for macOS" width="216"></a>&nbsp;&nbsp;<a href="#homebrew"><img src="design/branding/github/btn-install-homebrew.svg" alt="Install with Homebrew" width="216"></a><br>
+  <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-windows-x64-setup.exe"><img src="design/branding/github/btn-download-windows.svg" alt="Download for Windows" width="216"></a>&nbsp;&nbsp;<a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-linux-x86_64.AppImage"><img src="design/branding/github/btn-download-linux.svg" alt="Download for Linux" width="216"></a><br>
+  <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-android-arm64-v8a.apk"><img src="design/branding/github/btn-android-apk.svg" alt="Download for Android APK" width="216"></a>&nbsp;&nbsp;<a href="dist/android/qvanta-obtainium.json"><img src="design/branding/github/btn-android-obtainium.svg" alt="Get Updates on Obtainium" width="216"></a>
 </p>
 
 <p align="center">
   <sub>
     macOS Apple Silicon (<code>arm64</code>) · Windows 10/11 (<code>x64</code>
-    <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-windows-x64-portable.zip">portable .zip</a>) ·
+    <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-windows-x64-portable.zip">portable .zip</a>) ·
     Linux (<code>x86_64</code> AppImage) ·
-    Android (<a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-android-universal.apk">universal .apk</a> · <a href="#android-downloads">all ABIs &amp; FOSS stores</a>) ·
+    Android (<a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-android-universal.apk">universal .apk</a> · <a href="#android-downloads">all ABIs &amp; FOSS stores</a>) ·
     <a href="https://github.com/ish4ra/qVanta/releases">all downloads &amp; SHA-256</a>
   </sub>
 </p>
@@ -38,7 +38,7 @@
 </p>
 
 > [!NOTE]
-> **Public Pre-Release (`v0.2.0-beta.1`):** Milestones 0 through 7 are complete on `main` — shipping **macOS Apple Silicon (`.dmg` & Homebrew Cask)**, **Windows `x64` (Installer & Portable `.zip`)**, **Linux `x86_64` (`.AppImage`)**, **15-Theme Live WebUI with `Ctrl+K` Command Palette**, and the first **qVanta Android & Android TV (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`) `.apk`** releases combining standalone `libtorrent` 2.x + Desktop WebUI Remote mode in one 100% FOSS app.
+> **Public Pre-Release (`v0.2.0-beta.2`):** Milestones 0 through 7 are complete on `main` — shipping **macOS Apple Silicon (`.dmg` & Homebrew Cask)**, **Windows `x64` (Installer & Portable `.zip`)**, **Linux `x86_64` (`.AppImage`)**, **15-Theme Live WebUI with `Ctrl+K` Command Palette**, and the first **qVanta Android & Android TV (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`) `.apk`** releases combining standalone `libtorrent` 2.x + Desktop WebUI Remote mode in one 100% FOSS app.
 
 ---
 
@@ -76,14 +76,16 @@ xattr -cr /Applications/qVanta.app
 To upgrade or uninstall later:
 
 ```sh
-brew upgrade --cask qvanta
+brew update
+brew upgrade --cask ish4ra/tap/qvanta
+xattr -cr /Applications/qVanta.app
 brew uninstall --cask qvanta         # keep settings
 brew uninstall --cask --zap qvanta   # remove app and local preferences
 ```
 
 ### macOS — Direct Download (Apple Silicon `arm64`)
 
-1. Download **[`qVanta-0.2.0-beta.1-macos-arm64.dmg`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-macos-arm64.dmg)** (macOS 13 Ventura / 14 Sonoma / 15 Sequoia / 26 Tahoe+).
+1. Download **[`qVanta-0.2.0-beta.2-macos-arm64.dmg`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-macos-arm64.dmg)** (macOS 13 Ventura / 14 Sonoma / 15 Sequoia / 26 Tahoe+).
 2. Open the `.dmg` and drag **qVanta.app** into `/Applications`.
 3. Because qVanta is distributed free with ad-hoc signing (without a paid Apple Developer ID notarization certificate), clear the Gatekeeper quarantine attribute once before first launch:
 
@@ -93,16 +95,16 @@ brew uninstall --cask --zap qvanta   # remove app and local preferences
 
 ### Windows (`x64`)
 
-- **Standard Installer:** Download and run **[`qVanta-0.2.0-beta.1-windows-x64-setup.exe`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-windows-x64-setup.exe)**.
-- **Portable Bundle:** Download and extract **[`qVanta-0.2.0-beta.1-windows-x64-portable.zip`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-windows-x64-portable.zip)** — run `qbittorrent.exe` directly with zero installation.
+- **Standard Installer:** Download and run **[`qVanta-0.2.0-beta.2-windows-x64-setup.exe`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-windows-x64-setup.exe)**.
+- **Portable Bundle:** Download and extract **[`qVanta-0.2.0-beta.2-windows-x64-portable.zip`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-windows-x64-portable.zip)** — run `qbittorrent.exe` directly with zero installation.
 
 ### Linux (`x86_64` AppImage)
 
-Download **[`qVanta-0.2.0-beta.1-linux-x86_64.AppImage`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-linux-x86_64.AppImage)**, mark it executable, and run:
+Download **[`qVanta-0.2.0-beta.2-linux-x86_64.AppImage`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-linux-x86_64.AppImage)**, mark it executable, and run:
 
 ```sh
-chmod +x qVanta-0.2.0-beta.1-linux-x86_64.AppImage
-./qVanta-0.2.0-beta.1-linux-x86_64.AppImage
+chmod +x qVanta-0.2.0-beta.2-linux-x86_64.AppImage
+./qVanta-0.2.0-beta.2-linux-x86_64.AppImage
 ```
 
 Every release includes per-artifact `.sha256` files and a combined [`SHA256SUMS.txt`](https://github.com/ish4ra/qVanta/releases) for integrity verification.
@@ -117,7 +119,7 @@ Flatpak/AppStream manifests live in [`dist/flatpak/io.github.ish4ra.qVanta.yml`]
 
 ---
 
-## Android & Android TV (`v0.2.0-beta.1` — 100% FOSS)
+## Android & Android TV (`v0.2.0-beta.2` — 100% FOSS)
 
 <a id="android-downloads"></a>
 
@@ -128,13 +130,13 @@ Flatpak/AppStream manifests live in [`dist/flatpak/io.github.ish4ra.qVanta.yml`]
 **qVanta Android** is built in **Kotlin + Jetpack Compose (Material 3)** with zero Google Play Services, zero ads, and zero trackers — uniting a full **Standalone `libtorrent` 2.x** engine (`libtorrent4j`, Android 15+ POSIX disk I/O crash protection, Enhanced Edition leecher auto-ban via `ip_filter`, VPN-Only Kill-Switch, local HTTP Range sequential media streaming, and Leanback Android TV / Google TV support) **and** a native **qVanta Desktop / qBittorrent WebUI API v2 Remote Mode** inside one unified app.
 
 <p align="center">
-  <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-android-arm64-v8a.apk"><img src="design/branding/github/btn-android-apk.svg" alt="Download Android APK (arm64-v8a)" width="212"></a>&nbsp;&nbsp;<a href="dist/android/qvanta-obtainium.json"><img src="design/branding/github/btn-android-obtainium.svg" alt="Get Updates via Obtainium" width="212"></a><br>
+  <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-android-arm64-v8a.apk"><img src="design/branding/github/btn-android-apk.svg" alt="Download Android APK (arm64-v8a)" width="212"></a>&nbsp;&nbsp;<a href="dist/android/qvanta-obtainium.json"><img src="design/branding/github/btn-android-obtainium.svg" alt="Get Updates via Obtainium" width="212"></a><br>
   <a href="docs/ANDROID_ARCHITECTURE.md#4-foss-distribution-channels--store-readiness"><img src="design/branding/github/btn-android-fdroid.svg" alt="F-Droid — Fastlane Metadata Ready" width="212"></a>&nbsp;&nbsp;<a href="docs/ANDROID_ARCHITECTURE.md#4-foss-distribution-channels--store-readiness"><img src="design/branding/github/btn-android-izzyondroid.svg" alt="IzzyOnDroid — Fastlane Metadata Ready" width="212"></a>
 </p>
 
-- **Direct APK Downloads (`v0.2.0-beta.1`):**
-  - **[`qVanta-0.2.0-beta.1-android-arm64-v8a.apk`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-android-arm64-v8a.apk)** *(recommended for modern Android phones & Google TV / Android TV)*
-  - **[`qVanta-0.2.0-beta.1-android-universal.apk`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-android-universal.apk)** *(all ABIs)* · **[`armeabi-v7a`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-android-armeabi-v7a.apk)** · **[`x86_64`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.1/qVanta-0.2.0-beta.1-android-x86_64.apk)**
+- **Direct APK Downloads (`v0.2.0-beta.2`):**
+  - **[`qVanta-0.2.0-beta.2-android-arm64-v8a.apk`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-android-arm64-v8a.apk)** *(recommended for modern Android phones & Google TV / Android TV)*
+  - **[`qVanta-0.2.0-beta.2-android-universal.apk`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-android-universal.apk)** *(all ABIs)* · **[`armeabi-v7a`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-android-armeabi-v7a.apk)** · **[`x86_64`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-android-x86_64.apk)**
 - **Obtainium Auto-Updates:** Import [`dist/android/qvanta-obtainium.json`](dist/android/qvanta-obtainium.json) in Obtainium to receive automatic architecture-matched updates straight from GitHub Releases.
 - **F-Droid & IzzyOnDroid:** Complete Fastlane store metadata (`title`, `short_description`, `full_description`, `changelogs`, `icon.png`, `featureGraphic.png`) is live in [`fastlane/metadata/android/en-US/`](fastlane/metadata/android/en-US/) and full competitive architecture notes are documented in [`docs/ANDROID_ARCHITECTURE.md`](docs/ANDROID_ARCHITECTURE.md).
 
