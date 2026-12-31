@@ -221,26 +221,25 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
     hSplitter->setFrameShape(QFrame::NoFrame);
 
     // Torrent filter
-    auto *columnFilterSpacer = new QWidget;
-    columnFilterSpacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-
     m_columnFilterEdit = new LineEdit;
     m_columnFilterEdit->setContextMenuPolicy(Qt::CustomContextMenu);
-    m_columnFilterEdit->setFixedWidth(200);
+    m_columnFilterEdit->setMinimumWidth(110);
+    m_columnFilterEdit->setMaximumWidth(200);
     m_columnFilterEdit->setPlaceholderText(tr("Filter torrents..."));
-    m_columnFilterEdit->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    m_columnFilterEdit->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     connect(m_columnFilterEdit, &QWidget::customContextMenuRequested, this, &MainWindow::showFilterContextMenu);
 
     m_columnFilterComboBox = new QComboBox;
 
     QHBoxLayout *columnFilterLayout = new QHBoxLayout;
     columnFilterLayout->setContentsMargins(0, 0, 0, 0);
-    columnFilterLayout->addWidget(columnFilterSpacer);
+    columnFilterLayout->setSpacing(6);
     columnFilterLayout->addWidget(m_columnFilterEdit);
     columnFilterLayout->addWidget(new QLabel(tr("Filter by:")), 0);
     columnFilterLayout->addWidget(m_columnFilterComboBox, 0);
 
     m_columnFilterWidget = new QWidget(this);
+    m_columnFilterWidget->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
     m_columnFilterWidget->setLayout(columnFilterLayout);
     m_columnFilterAction = m_ui->toolBar->insertWidget(m_ui->actionLock, m_columnFilterWidget);
 
@@ -597,7 +596,7 @@ void MainWindow::setTitleSuffix(const QString &suffix)
 {
     const auto emDash = QChar(0x2014);
     const QString separator = u' ' + emDash + u' ';
-    m_windowTitle = QStringLiteral("qVanta " QBT_VERSION)
+    m_windowTitle = QStringLiteral("qVanta " QVANTA_VERSION_TAG)
         + (!suffix.isEmpty() ? (separator + suffix) : QString());
 
     refreshWindowTitle();

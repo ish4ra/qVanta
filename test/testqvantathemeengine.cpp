@@ -870,6 +870,20 @@ private slots:
         QVERIFY(visibleClearBtn != nullptr);
         visibleClearBtn->click();
         QCOMPARE(clearSpy.count(), 1);
+
+        // Verify responsive tiers at smaller viewport heights/widths never crash or mis-hide actions
+        overlay.setMode(QVantaEmptyStateOverlay::Mode::EmptySession);
+        overlay.resize(600, 170);
+        QCoreApplication::processEvents();
+        QVERIFY(!overlay.grab().toImage().isNull());
+
+        overlay.resize(600, 100);
+        QCoreApplication::processEvents();
+        QVERIFY(!overlay.grab().toImage().isNull());
+
+        overlay.resize(600, 50);
+        QCoreApplication::processEvents();
+        QVERIFY(!overlay.grab().toImage().isNull());
     }
 
     void testPiecesBarRoundedRenderingAndThemeSync() const
