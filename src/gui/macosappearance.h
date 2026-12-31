@@ -48,15 +48,18 @@ namespace MacUtils
     // independent of any per-window or app-level NSAppearance override.
     bool isSystemDarkMode();
 
-    // Switches NSApp.applicationIconImage live between Horizon Light (qbittorrent_mac.icns)
-    // and Horizon Dark (qVanta-Dark.icns) and refreshes NSApp.dockTile.
+    // Updates the macOS Dock icon for the active appearance. On macOS 26+ with a compiled
+    // Assets.car icon catalog matching system appearance, clears any custom NSApp override
+    // so native Liquid Glass Light/Dark/Tinted/Clear icons render seamlessly; otherwise
+    // switches between Horizon Light (qbittorrent_mac.icns) and Horizon Dark (qVanta-Dark.icns).
     void updateDockIconForAppearance(bool isDark);
 
     // Synchronizes a top-level QWidget's NSWindow appearance and optional canvas background color.
     void applyWindowAppearance(QWidget *window, WindowAppearance appearance, const QColor &backgroundColor = {});
 
-    // Observes live macOS System Appearance changes (AppleInterfaceThemeChangedNotification)
-    // and synchronizes the Horizon Light/Dark Dock icon automatically.
+    // Observes live macOS System Appearance changes (AppleInterfaceThemeChangedNotification),
+    // synchronizes the Horizon Light/Dark Dock icon automatically, and applies active
+    // window appearance to newly created top-level dialogs.
     class SystemAppearanceObserver final
     {
     public:
@@ -67,6 +70,7 @@ namespace MacUtils
         SystemAppearanceObserver &operator=(const SystemAppearanceObserver &) = delete;
 
         void syncDockIcon(bool isDark);
+        void setWindowAppearance(WindowAppearance appearance, const QColor &backgroundColor = {});
 
     private:
         struct Impl;

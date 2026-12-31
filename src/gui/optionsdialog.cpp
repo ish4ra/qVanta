@@ -41,10 +41,22 @@
 #include <QDialogButtonBox>
 #include <QEvent>
 #include <QFileDialog>
+#include <QFont>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QLabel>
 #include <QMessageBox>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPixmap>
+#include <QPushButton>
+#include <QScrollArea>
 #include <QSignalBlocker>
 #include <QStyleFactory>
 #include <QSystemTrayIcon>
+#include <QTimer>
+#include <QUrl>
+#include <QVBoxLayout>
 
 #ifdef Q_OS_WIN
 #include <QProcess>
@@ -79,6 +91,7 @@
 #include "interfaces/iguiapplication.h"
 #include "ipsubnetwhitelistoptionsdialog.h"
 #include "rss/automatedrssdownloader.h"
+#include "theme/qvantasupportdialog.h"
 #include "theme/qvantathemeengine.h"
 #include "theme/qvantathemegallerydialog.h"
 #include "ui_optionsdialog.h"
@@ -156,6 +169,30 @@ namespace
         return key.first(4) + QString((key.length() - 10), QChar(u'•')) + key.last(6);
     }
 
+    QPixmap makeSupportChannelBadgePixmap(const QColor &color, const qreal dpr)
+    {
+        const qreal scale = std::max<qreal>(1.0, dpr);
+        constexpr int size = 36;
+        QPixmap pm(static_cast<int>(size * scale), static_cast<int>(size * scale));
+        pm.setDevicePixelRatio(scale);
+        pm.fill(Qt::transparent);
+
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing, true);
+
+        QColor bg = color;
+        bg.setAlpha(34);
+        p.setPen(QPen(color, 1.4));
+        p.setBrush(bg);
+        p.drawRoundedRect(QRectF(1.5, 1.5, size - 3.0, size - 3.0), 10.0, 10.0);
+
+        p.setPen(Qt::NoPen);
+        p.setBrush(color);
+        p.drawEllipse(QPointF(size / 2.0, size / 2.0), 6.0, 6.0);
+        p.end();
+        return pm;
+    }
+
     // Shortcuts for frequently used signals that have more than one overload. They would require
     // type casts and that is why we declare required member pointer here instead.
     void (QComboBox::*qComboBoxCurrentIndexChanged)(int) = &QComboBox::currentIndexChanged;
@@ -179,23 +216,19 @@ OptionsDialog::OptionsDialog(IGUIApplication *app, QWidget *parent)
     m_ui->hsplitter->setCollapsible(0, false);
     m_ui->hsplitter->setCollapsible(1, false);
 
-    // Main icons
+    // Add dedicated Support / Donations settings tab before styling navigation & icons
+    setupSupportTab();
+    polishOptionsLayout();
+
+    // Main icons & live theme sync
     applyUIThemeIcons();
+    refreshSupportTabTheme();
     connect(UIThemeManager::instance(), &UIThemeManager::themeChanged, this, [this]
     {
         applyUIThemeIcons();
         syncQVantaThemeControls();
+        refreshSupportTabTheme();
     });
-
-    // set uniform size for all icons
-    int maxHeight = -1;
-    for (int i = 0; i < m_ui->tabSelection->count(); ++i)
-        maxHeight = std::max(maxHeight, m_ui->tabSelection->visualItemRect(m_ui->tabSelection->item(i)).size().height());
-    for (int i = 0; i < m_ui->tabSelection->count(); ++i)
-    {
-        const QSize size(std::numeric_limits<int>::max(), static_cast<int>(maxHeight * 1.2));
-        m_ui->tabSelection->item(i)->setSizeHint(size);
-    }
 
     connect(m_ui->tabSelection, &QListWidget::currentItemChanged, this, &ThisType::changePage);
 
@@ -231,8 +264,11 @@ OptionsDialog::OptionsDialog(IGUIApplication *app, QWidget *parent)
     for (QSpinBox *widget : asConst(findChildren<QSpinBox *>()))
         widget->installEventFilter(wheelEventEater);
 
-    m_ui->tabSelection->setCurrentRow(m_storeLastViewedPage);
+    const int lastViewed = std::clamp(m_storeLastViewedPage.get(TAB_UI), 0, m_ui->tabSelection->count() - 1);
+    m_ui->tabSelection->setCurrentRow(lastViewed);
 
+    setMinimumSize(780, 560);
+    resize(880, 640);
     DialogGeometry::restore(this, SETTINGS_KEY(u"Geometry"_s), SETTINGS_KEY(u"Size"_s));
 }
 
@@ -1710,15 +1746,23 @@ void OptionsDialog::changePage(QListWidgetItem *current, QListWidgetItem *previo
 
 void OptionsDialog::loadSplitterState()
 {
-    // width has been modified, use height as width reference instead
-    const int width = m_ui->tabSelection->item(TAB_UI)->sizeHint().height() * 2;
-    const QStringList defaultSizes = {QString::number(width), QString::number(m_ui->hsplitter->width() - width)};
+    const int totalWidth = std::max(m_ui->hsplitter->width(), 720);
+    constexpr int defaultSidebarWidth = 188;
+    constexpr int minSidebarWidth = 168;
+    constexpr int maxSidebarWidth = 240;
 
-    QList<int> splitterSizes;
-    for (const QString &string : asConst(m_storeHSplitterSize.get(defaultSizes)))
-        splitterSizes.append(string.toInt());
+    int sidebarWidth = defaultSidebarWidth;
+    const QStringList stored = m_storeHSplitterSize.get();
+    if (!stored.isEmpty())
+    {
+        bool ok = false;
+        const int savedLeft = stored.first().toInt(&ok);
+        if (ok && (savedLeft >= minSidebarWidth) && (savedLeft <= maxSidebarWidth))
+            sidebarWidth = savedLeft;
+    }
 
-    m_ui->hsplitter->setSizes(splitterSizes);
+    const int contentWidth = std::max(400, totalWidth - sidebarWidth);
+    m_ui->hsplitter->setSizes({sidebarWidth, contentWidth});
 }
 
 void OptionsDialog::showEvent(QShowEvent *e)
@@ -2113,9 +2157,385 @@ void OptionsDialog::applyUIThemeIcons()
     m_ui->tabSelection->item(TAB_WEBUI)->setIcon(themeManager->getIcon(u"preferences-webui"_s, u"network-server"_s));
 #endif
     m_ui->tabSelection->item(TAB_ADVANCED)->setIcon(themeManager->getIcon(u"preferences-advanced"_s, u"preferences-other"_s));
+    if (QListWidgetItem *supportItem = m_ui->tabSelection->item(TAB_SUPPORT))
+        supportItem->setIcon(themeManager->getIcon(u"wallet-open"_s));
     m_ui->IpFilterRefreshBtn->setIcon(themeManager->getIcon(u"view-refresh"_s));
     m_ui->labelGlobalRate->setPixmap(themeManager->getScaledPixmap(u"slow_off"_s, Utils::Gui::mediumIconSize(this).height()));
     m_ui->labelAltRate->setPixmap(themeManager->getScaledPixmap(u"slow"_s, Utils::Gui::mediumIconSize(this).height()));
+}
+
+void OptionsDialog::polishOptionsLayout()
+{
+    // Modernize outer dialog margins and anchor footer button bar with a crisp hairline divider
+    m_ui->verticalLayout_3->setContentsMargins(16, 14, 16, 14);
+    m_ui->verticalLayout_3->setSpacing(12);
+
+    auto *footerDivider = new QFrame(this);
+    footerDivider->setObjectName(u"qvantaDialogFooterDivider"_s);
+    footerDivider->setFrameShape(QFrame::HLine);
+    footerDivider->setFixedHeight(1);
+    const int buttonBoxIdx = m_ui->verticalLayout_3->indexOf(m_ui->buttonBox);
+    if (buttonBoxIdx >= 0)
+        m_ui->verticalLayout_3->insertWidget(buttonBoxIdx, footerDivider);
+
+    // Sleek vertical ListMode sidebar navigation (icon + text pill rows, no cramped icon-grid scrolling)
+    m_ui->tabSelection->setViewMode(QListView::ListMode);
+    m_ui->tabSelection->setFlow(QListView::TopToBottom);
+    m_ui->tabSelection->setWrapping(false);
+    m_ui->tabSelection->setUniformItemSizes(true);
+    m_ui->tabSelection->setIconSize(QSize(16, 16));
+    m_ui->tabSelection->setSpacing(2);
+    m_ui->tabSelection->setFrameShape(QFrame::NoFrame);
+    m_ui->tabSelection->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_ui->tabSelection->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    m_ui->tabSelection->setMinimumWidth(168);
+    m_ui->tabSelection->setMaximumWidth(240);
+    m_ui->tabSelection->setCursor(Qt::PointingHandCursor);
+    m_ui->tabSelection->setAttribute(Qt::WA_MacShowFocusRect, false);
+    for (int i = 0; i < m_ui->tabSelection->count(); ++i)
+    {
+        if (QListWidgetItem *item = m_ui->tabSelection->item(i))
+            item->setSizeHint(QSize(156, 34));
+    }
+
+    // Remove legacy sunken scroll area borders across all pages for clean floating-card rhythm
+    for (QScrollArea *scrollArea : asConst(findChildren<QScrollArea *>()))
+    {
+        scrollArea->setFrameShape(QFrame::NoFrame);
+        if (QWidget *content = scrollArea->widget())
+        {
+            if (QLayout *contentLayout = content->layout())
+            {
+                contentLayout->setContentsMargins(8, 0, 12, 12);
+                if (auto *vbox = qobject_cast<QVBoxLayout *>(contentLayout))
+                    vbox->setSpacing(12);
+            }
+        }
+    }
+
+    // Align Interface section labels and dropdown controls onto a clean grid rhythm
+    const QList<QLabel *> interfaceLabels = {
+        m_ui->labelLanguage,
+        m_ui->labelStyle,
+        m_ui->labelColorScheme,
+        m_ui->labelQVantaThemeMode,
+        m_ui->labelQVantaPreset,
+        m_ui->labelProgressBarStyle
+    };
+    for (QLabel *label : interfaceLabels)
+    {
+        if (label)
+            label->setMinimumWidth(136);
+    }
+
+    const QList<QComboBox *> interfaceCombos = {
+        m_ui->comboLanguage,
+        m_ui->comboStyle,
+        m_ui->comboColorScheme,
+        m_ui->comboQVantaThemeMode,
+        m_ui->comboQVantaPreset,
+        m_ui->comboProgressBarStyle
+    };
+    for (QComboBox *combo : interfaceCombos)
+    {
+        if (combo)
+            combo->setMinimumWidth(220);
+    }
+
+    m_ui->UISettingsBoxLayout->setSpacing(10);
+    m_ui->layoutLanguage->setSpacing(10);
+    m_ui->layoutStyle->setHorizontalSpacing(10);
+    m_ui->layoutStyle->setVerticalSpacing(10);
+    m_ui->layoutQVantaTheme->setHorizontalSpacing(10);
+    m_ui->layoutQVantaTheme->setVerticalSpacing(10);
+    m_ui->verticalLayout_4->setSpacing(8);
+
+    // Subtle non-jarring caption for Interface restart note
+    QFont hintFont = m_ui->labelRestartRequired->font();
+    hintFont.setItalic(false);
+    m_ui->labelRestartRequired->setFont(hintFont);
+    m_ui->labelRestartRequired->setProperty("qvantaHintLabel", true);
+    m_ui->labelRestartRequired->setWordWrap(true);
+    m_ui->labelRestartRequired->setText(tr("Changing Language or Qt Style requires restarting qVanta; qVanta themes apply live."));
+
+    // Primary and secondary action prominence
+    m_ui->buttonThemeGallery->setProperty("qvantaSecondaryAccent", true);
+    m_ui->buttonThemeGallery->setCursor(Qt::PointingHandCursor);
+    m_ui->buttonCustomizeUITheme->setCursor(Qt::PointingHandCursor);
+
+    if (QPushButton *okButton = m_ui->buttonBox->button(QDialogButtonBox::Ok))
+    {
+        okButton->setProperty("qvantaAccent", true);
+        okButton->setMinimumWidth(86);
+        okButton->setCursor(Qt::PointingHandCursor);
+    }
+    if (QPushButton *cancelButton = m_ui->buttonBox->button(QDialogButtonBox::Cancel))
+    {
+        cancelButton->setMinimumWidth(86);
+        cancelButton->setCursor(Qt::PointingHandCursor);
+    }
+    if (m_applyButton)
+    {
+        m_applyButton->setMinimumWidth(86);
+        m_applyButton->setCursor(Qt::PointingHandCursor);
+    }
+}
+
+void OptionsDialog::setupSupportTab()
+{
+    auto *supportNavItem = new QListWidgetItem(tr("Support"), m_ui->tabSelection);
+    supportNavItem->setToolTip(tr("Support qVanta development"));
+
+    m_supportPage = new QWidget(m_ui->tabOption);
+    auto *pageOuterLayout = new QVBoxLayout(m_supportPage);
+    pageOuterLayout->setContentsMargins(0, 0, 0, 0);
+
+    auto *scrollArea = new QScrollArea(m_supportPage);
+    scrollArea->setWidgetResizable(true);
+    scrollArea->setFrameShape(QFrame::NoFrame);
+
+    auto *scrollContent = new QWidget(scrollArea);
+    auto *contentLayout = new QVBoxLayout(scrollContent);
+    contentLayout->setContentsMargins(8, 0, 12, 12);
+    contentLayout->setSpacing(14);
+
+    // Hero card
+    auto *heroCard = new QFrame(scrollContent);
+    heroCard->setObjectName(u"qvantaSupportHeroCard"_s);
+    auto *heroLayout = new QHBoxLayout(heroCard);
+    heroLayout->setContentsMargins(18, 18, 18, 18);
+    heroLayout->setSpacing(16);
+
+    m_supportEmblemLabel = new QLabel(heroCard);
+    m_supportEmblemLabel->setFixedSize(52, 52);
+    heroLayout->addWidget(m_supportEmblemLabel, 0, Qt::AlignTop);
+
+    auto *heroTextLayout = new QVBoxLayout;
+    heroTextLayout->setSpacing(5);
+
+    m_supportTitleLabel = new QLabel(tr("Support qVanta"), heroCard);
+    QFont heroTitleFont = font();
+    heroTitleFont.setPointSizeF(std::max(14.0, heroTitleFont.pointSizeF() + 3.5));
+    heroTitleFont.setWeight(QFont::DemiBold);
+    m_supportTitleLabel->setFont(heroTitleFont);
+    heroTextLayout->addWidget(m_supportTitleLabel);
+
+    m_supportDescLabel = new QLabel(
+        tr("qVanta is free, ad-free, and open source (GPL-2.0-or-later). Your support directly funds ongoing macOS, Windows, Linux, Android, and Android TV development."),
+        heroCard);
+    m_supportDescLabel->setWordWrap(true);
+    heroTextLayout->addWidget(m_supportDescLabel);
+
+    heroLayout->addLayout(heroTextLayout, 1);
+    contentLayout->addWidget(heroCard);
+
+    // Donation channels section
+    m_supportSectionLabel = new QLabel(tr("Ways to Support"), scrollContent);
+    QFont sectionFont = font();
+    sectionFont.setPointSizeF(std::max(11.0, sectionFont.pointSizeF() + 0.5));
+    sectionFont.setWeight(QFont::DemiBold);
+    m_supportSectionLabel->setFont(sectionFont);
+    contentLayout->addWidget(m_supportSectionLabel);
+
+    const qreal dpr = devicePixelRatioF();
+    for (const QVantaSupportDialog::SupportChannel &channel : QVantaSupportDialog::supportChannels())
+    {
+        auto *card = new QFrame(scrollContent);
+        card->setProperty("qvantaSupportChannelCard", true);
+        auto *cardLayout = new QHBoxLayout(card);
+        cardLayout->setContentsMargins(16, 14, 16, 14);
+        cardLayout->setSpacing(14);
+
+        auto *badgeLabel = new QLabel(card);
+        badgeLabel->setFixedSize(36, 36);
+        badgeLabel->setPixmap(makeSupportChannelBadgePixmap(channel.badgeColor, dpr));
+        cardLayout->addWidget(badgeLabel);
+
+        auto *textLayout = new QVBoxLayout;
+        textLayout->setSpacing(2);
+
+        auto *nameLabel = new QLabel(channel.name, card);
+        QFont nameFont = font();
+        nameFont.setWeight(QFont::DemiBold);
+        nameLabel->setFont(nameFont);
+        textLayout->addWidget(nameLabel);
+        m_supportCardTitles.append(nameLabel);
+
+        auto *subLabel = new QLabel(channel.subtitle, card);
+        subLabel->setWordWrap(true);
+        QFont subFont = font();
+        subFont.setPointSizeF(std::max(9.0, subFont.pointSizeF() - 0.5));
+        subLabel->setFont(subFont);
+        textLayout->addWidget(subLabel);
+        m_supportCardSubtitles.append(subLabel);
+
+        cardLayout->addLayout(textLayout, 1);
+
+        const QString channelUrl = channel.url;
+        auto *copyBtn = new QPushButton(tr("Copy Link"), card);
+        copyBtn->setCursor(Qt::PointingHandCursor);
+        copyBtn->setToolTip(channelUrl);
+        connect(copyBtn, &QPushButton::clicked, copyBtn, [copyBtn, channelUrl]
+        {
+            if (QClipboard *clipboard = QApplication::clipboard())
+                clipboard->setText(channelUrl);
+
+            const QString originalText = tr("Copy Link");
+            copyBtn->setText(tr("Copied"));
+            QTimer::singleShot(1800, copyBtn, [copyBtn, originalText]
+            {
+                copyBtn->setText(originalText);
+            });
+        });
+        cardLayout->addWidget(copyBtn);
+
+        auto *openBtn = new QPushButton(tr("Open"), card);
+        openBtn->setProperty("qvantaSecondaryAccent", true);
+        openBtn->setCursor(Qt::PointingHandCursor);
+        openBtn->setMinimumWidth(72);
+        openBtn->setToolTip(channelUrl);
+        connect(openBtn, &QPushButton::clicked, this, [channelUrl]
+        {
+            QDesktopServices::openUrl(QUrl(channelUrl));
+        });
+        cardLayout->addWidget(openBtn);
+
+        contentLayout->addWidget(card);
+    }
+
+    // Community links card
+    auto *communityCard = new QFrame(scrollContent);
+    communityCard->setObjectName(u"qvantaSupportCommunityCard"_s);
+    auto *communityLayout = new QVBoxLayout(communityCard);
+    communityLayout->setContentsMargins(16, 14, 16, 14);
+    communityLayout->setSpacing(10);
+
+    m_supportCommunityTitleLabel = new QLabel(tr("Other Ways to Help"), communityCard);
+    QFont commTitleFont = font();
+    commTitleFont.setWeight(QFont::DemiBold);
+    m_supportCommunityTitleLabel->setFont(commTitleFont);
+    communityLayout->addWidget(m_supportCommunityTitleLabel);
+
+    m_supportCommunityDescLabel = new QLabel(
+        tr("Starring qVanta on GitHub, reporting bugs, and sharing feedback also help independent open-source software thrive."),
+        communityCard);
+    m_supportCommunityDescLabel->setWordWrap(true);
+    communityLayout->addWidget(m_supportCommunityDescLabel);
+
+    auto *linksRow = new QHBoxLayout;
+    linksRow->setSpacing(10);
+
+    const auto addExternalLinkBtn = [this, communityCard, linksRow](const QString &label, const QString &url)
+    {
+        auto *btn = new QPushButton(label, communityCard);
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->setToolTip(url);
+        connect(btn, &QPushButton::clicked, this, [url]
+        {
+            QDesktopServices::openUrl(QUrl(url));
+        });
+        linksRow->addWidget(btn);
+    };
+
+    addExternalLinkBtn(tr("Star on GitHub"), u"https://github.com/ish4ra/qVanta"_s);
+    addExternalLinkBtn(tr("Report Issue / Feedback"), u"https://github.com/ish4ra/qVanta/issues"_s);
+    addExternalLinkBtn(tr("Releases"), u"https://github.com/ish4ra/qVanta/releases"_s);
+    linksRow->addStretch(1);
+
+    communityLayout->addLayout(linksRow);
+    contentLayout->addWidget(communityCard);
+
+    m_supportFooterLabel = new QLabel(tr("Thank you for supporting independent open-source software."), scrollContent);
+    QFont footerFont = font();
+    footerFont.setPointSizeF(std::max(8.5, footerFont.pointSizeF() - 1.0));
+    m_supportFooterLabel->setFont(footerFont);
+    contentLayout->addWidget(m_supportFooterLabel);
+
+    contentLayout->addStretch(1);
+    scrollArea->setWidget(scrollContent);
+    pageOuterLayout->addWidget(scrollArea);
+
+    m_ui->tabOption->addWidget(m_supportPage);
+}
+
+void OptionsDialog::refreshSupportTabTheme()
+{
+    if (!m_supportPage)
+        return;
+
+    const auto *engine = QVantaThemeEngine::instance();
+    const bool builtIn = engine && engine->isBuiltInThemeActive();
+    const QColor textPrimary = builtIn ? engine->activePreset().textPrimary : palette().color(QPalette::Text);
+    const QColor textSecondary = builtIn ? engine->activePreset().textSecondary : palette().color(QPalette::PlaceholderText);
+    const QColor textMuted = builtIn ? engine->activePreset().textMuted : palette().color(QPalette::PlaceholderText);
+    const QColor cardBg = builtIn ? engine->activePreset().cardElevated : palette().color(QPalette::Base);
+    const QColor borderCol = builtIn ? engine->activePreset().border : palette().color(QPalette::Mid);
+    const QColor accentCol = builtIn ? engine->activePreset().accent : palette().color(QPalette::Highlight);
+
+    if (m_supportEmblemLabel)
+    {
+        QPixmap emblem;
+        if (const auto *themeManager = UIThemeManager::instance())
+            emblem = themeManager->getScaledPixmap(u"qbittorrent"_s, 34);
+
+        const qreal dpr = std::max<qreal>(1.0, devicePixelRatioF());
+        constexpr int size = 52;
+        QPixmap badge(static_cast<int>(size * dpr), static_cast<int>(size * dpr));
+        badge.setDevicePixelRatio(dpr);
+        badge.fill(Qt::transparent);
+
+        QPainter bp(&badge);
+        bp.setRenderHint(QPainter::Antialiasing, true);
+        bp.setPen(QPen(borderCol, 1.0));
+        bp.setBrush(cardBg);
+        bp.drawRoundedRect(QRectF(1.0, 1.0, size - 2.0, size - 2.0), 14.0, 14.0);
+
+        if (!emblem.isNull())
+        {
+            const QSizeF logicalSize = QSizeF(emblem.size()) / emblem.devicePixelRatio();
+            bp.drawPixmap(QPointF((size - logicalSize.width()) / 2.0, (size - logicalSize.height()) / 2.0), emblem);
+        }
+        else
+        {
+            bp.setPen(QPen(accentCol, 2.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            QPainterPath chevron;
+            chevron.moveTo(16.0, 17.5);
+            chevron.lineTo(26.0, 29.5);
+            chevron.lineTo(36.0, 17.5);
+            bp.drawPath(chevron);
+            bp.drawLine(QPointF(15.5, 35.5), QPointF(36.5, 35.5));
+        }
+        bp.end();
+        m_supportEmblemLabel->setPixmap(badge);
+    }
+
+    const QString primaryCss = u"QLabel { color: %1; background: transparent; }"_s.arg(textPrimary.name(QColor::HexRgb));
+    const QString secondaryCss = u"QLabel { color: %1; background: transparent; }"_s.arg(textSecondary.name(QColor::HexRgb));
+    const QString mutedCss = u"QLabel { color: %1; background: transparent; }"_s.arg(textMuted.name(QColor::HexRgb));
+
+    if (m_supportTitleLabel)
+        m_supportTitleLabel->setStyleSheet(primaryCss);
+    if (m_supportSectionLabel)
+        m_supportSectionLabel->setStyleSheet(primaryCss);
+    if (m_supportCommunityTitleLabel)
+        m_supportCommunityTitleLabel->setStyleSheet(primaryCss);
+    if (m_supportDescLabel)
+        m_supportDescLabel->setStyleSheet(secondaryCss);
+    if (m_supportCommunityDescLabel)
+        m_supportCommunityDescLabel->setStyleSheet(secondaryCss);
+    if (m_supportFooterLabel)
+        m_supportFooterLabel->setStyleSheet(mutedCss);
+
+    for (QLabel *title : asConst(m_supportCardTitles))
+    {
+        if (title)
+            title->setStyleSheet(primaryCss);
+    }
+    for (QLabel *subtitle : asConst(m_supportCardSubtitles))
+    {
+        if (subtitle)
+            subtitle->setStyleSheet(secondaryCss);
+    }
 }
 
 #ifdef Q_OS_WIN
@@ -2383,6 +2803,11 @@ void OptionsDialog::showSpeedWidgetSetting()
 void OptionsDialog::showRSSTab()
 {
     m_ui->tabSelection->setCurrentRow(TAB_RSS);
+}
+
+void OptionsDialog::showSupportTab()
+{
+    m_ui->tabSelection->setCurrentRow(TAB_SUPPORT);
 }
 
 #ifndef DISABLE_WEBUI

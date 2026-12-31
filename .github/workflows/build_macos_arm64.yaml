@@ -155,3 +155,37 @@ jobs:
             artifacts/*.dmg
             artifacts/*.dmg.sha256
           retention-days: 30
+
+  verify-tahoe-icon:
+    name: Verify macOS Tahoe AppIcon.icon (actool)
+    runs-on: macos-26
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Compile AppIcon.icon and verify Assets.car
+        run: |
+          xcodebuild -version
+          out_dir="${RUNNER_TEMP}/tahoe-icon-out"
+          mkdir -p "${out_dir}"
+          xcrun actool dist/mac/AppIcon.icon \
+            --compile "${out_dir}" \
+            --output-format human-readable-text \
+            --notices --warnings --errors \
+            --output-partial-info-plist "${out_dir}/assetcatalog_generated_info.plist" \
+            --app-icon AppIcon \
+            --include-all-app-icons \
+            --enable-on-demand-resources NO \
+            --development-region en \
+            --target-device mac \
+            --minimum-deployment-target 13.0 \
+            --platform macosx < /dev/null
+          test -s "${out_dir}/Assets.car"
+          ls -lh "${out_dir}/Assets.car"
+          xcrun assetutil --info "${out_dir}/Assets.car" | head -n 60
+          grep -q '"Name" : "AppIcon"' <(xcrun assetutil --info "${out_dir}/Assets.car")

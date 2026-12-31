@@ -330,6 +330,16 @@
         <file>qbittorrent.ico</file>
         <file>qbittorrent_file.ico</file>
         <file>queued.svg</file>
+        <file>qvanta-check-dark.svg</file>
+        <file>qvanta-check-light.svg</file>
+        <file>qvanta-chevron-down-dark.svg</file>
+        <file>qvanta-chevron-down-light.svg</file>
+        <file>qvanta-chevron-up-dark.svg</file>
+        <file>qvanta-chevron-up-light.svg</file>
+        <file>qvanta-minus-dark.svg</file>
+        <file>qvanta-minus-light.svg</file>
+        <file>qvanta-radio-dark.svg</file>
+        <file>qvanta-radio-light.svg</file>
         <file>ratio.svg</file>
         <file>reannounce.svg</file>
         <file>rss_read_article.svg</file>

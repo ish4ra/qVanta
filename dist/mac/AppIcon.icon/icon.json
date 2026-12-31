@@ -1,64 +1,65 @@
 {
-  "fill": "automatic",
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "srgb:0.97647,0.96863,0.94902,1.00000",
+          "srgb:0.90588,0.88627,0.84706,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.10588,0.13333,0.12549,1.00000",
+          "srgb:0.04706,0.06275,0.05882,1.00000"
+        ]
+      }
+    }
+  ],
   "groups": [
     {
-      "blur-material": null,
       "layers": [
         {
           "hidden": false,
-          "image-name": "horizon-light.svg",
-          "name": "horizon-light",
-          "position": {
-            "scale": 0.66,
-            "translation-in-points": [
-              0,
-              0
-            ]
-          },
-          "appearances": [
+          "hidden-specializations": [
             {
-              "appearance": "luminosity",
-              "value": "dark",
-              "image-name": "horizon-dark.svg"
+              "appearance": "dark",
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": true
             }
-          ]
+          ],
+          "image-name": "horizon-light.svg",
+          "name": "horizon-light"
+        },
+        {
+          "hidden": true,
+          "hidden-specializations": [
+            {
+              "appearance": "dark",
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": false
+            }
+          ],
+          "image-name": "horizon-dark.svg",
+          "name": "horizon-dark"
         }
       ],
       "shadow": {
-        "kind": "layer-color",
+        "kind": "neutral",
         "opacity": 0.35
       },
       "specular": true,
       "translucency": {
         "enabled": true,
         "value": 0.25
-      }
-    },
-    {
-      "hidden": false,
-      "layers": [
-        {
-          "glass": false,
-          "image-name": "background-light.svg",
-          "name": "background",
-          "appearances": [
-            {
-              "appearance": "luminosity",
-              "value": "dark",
-              "image-name": "background-dark.svg"
-            }
-          ]
-        }
-      ],
-      "lighting": "individual",
-      "shadow": {
-        "kind": "none",
-        "opacity": 0.5
-      },
-      "specular": false,
-      "translucency": {
-        "enabled": false,
-        "value": 0.5
       }
     }
   ],
