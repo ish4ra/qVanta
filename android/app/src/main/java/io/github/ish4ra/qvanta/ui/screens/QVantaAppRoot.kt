@@ -548,7 +548,7 @@ fun QVantaAppRoot(
         val updateSummary = when (val st = uiState.updateState) {
             is UpdateUiState.Available -> "Update v${st.info.version} available"
             is UpdateUiState.ReadyToInstall -> "v${st.info.version} downloaded & verified"
-            is UpdateUiState.UpToDate -> "Up to date (v${BuildConfig.VERSION_NAME})"
+            is UpdateUiState.LatestInstalled -> "Up to date (v${BuildConfig.VERSION_NAME})"
             is UpdateUiState.Error -> st.message
             else -> null
         }
