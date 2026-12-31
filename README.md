@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-macos-arm64.dmg"><img src="design/branding/github/btn-download-macos.svg" alt="Download for macOS" width="216"></a>&nbsp;&nbsp;<a href="#homebrew"><img src="design/branding/github/btn-install-homebrew.svg" alt="Install with Homebrew" width="216"></a><br>
+  <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.3/qVanta-0.2.0-beta.3-macos-arm64.dmg"><img src="design/branding/github/btn-download-macos.svg" alt="Download for macOS" width="216"></a>&nbsp;&nbsp;<a href="#homebrew"><img src="design/branding/github/btn-install-homebrew.svg" alt="Install with Homebrew" width="216"></a><br>
   <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.3/qVanta-0.2.0-beta.3-windows-x64-setup.exe"><img src="design/branding/github/btn-download-windows.svg" alt="Download for Windows" width="216"></a>&nbsp;&nbsp;<a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.3/qVanta-0.2.0-beta.3-linux-x86_64.AppImage"><img src="design/branding/github/btn-download-linux.svg" alt="Download for Linux" width="216"></a><br>
   <a href="https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.3/qVanta-0.2.0-beta.3-android-arm64-v8a.apk"><img src="design/branding/github/btn-android-apk.svg" alt="Download for Android APK" width="216"></a>&nbsp;&nbsp;<a href="dist/android/qvanta-obtainium.json"><img src="design/branding/github/btn-android-obtainium.svg" alt="Get Updates on Obtainium" width="216"></a>
 </p>
@@ -85,7 +85,7 @@ brew uninstall --cask --zap qvanta   # remove app and local preferences
 
 ### macOS — Direct Download (Apple Silicon `arm64`)
 
-1. Download **[`qVanta-0.2.0-beta.2-macos-arm64.dmg`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.2/qVanta-0.2.0-beta.2-macos-arm64.dmg)** (macOS 13 Ventura / 14 Sonoma / 15 Sequoia / 26 Tahoe+).
+1. Download **[`qVanta-0.2.0-beta.3-macos-arm64.dmg`](https://github.com/ish4ra/qVanta/releases/download/v0.2.0-beta.3/qVanta-0.2.0-beta.3-macos-arm64.dmg)** (macOS 13 Ventura / 14 Sonoma / 15 Sequoia / 26 Tahoe+).
 2. Open the `.dmg` and drag **qVanta.app** into `/Applications`.
 3. Because qVanta is distributed free with ad-hoc signing (without a paid Apple Developer ID notarization certificate), clear the Gatekeeper quarantine attribute once before first launch:
 
