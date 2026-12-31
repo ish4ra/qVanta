@@ -6,16 +6,16 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
-from typing import Dict, List, Optional, Tuple, cast
+from typing import Optional, cast
 
 
-PRE_RANK: Dict[str, int] = {"alpha": 1, "beta": 2, "pre": 2, "rc": 3}
+PRE_RANK: dict[str, int] = {"alpha": 1, "beta": 2, "pre": 2, "rc": 3}
 VERSION_RE = re.compile(
     r"^v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|pre|rc)\.(\d+))?$",
     re.IGNORECASE,
 )
 
-ASSET_SUFFIXES: Dict[str, str] = {
+ASSET_SUFFIXES: dict[str, str] = {
     "macos_dmg": "-macos-arm64.dmg",
     "win_setup": "-windows-x64-setup.exe",
     "win_portable": "-windows-x64-portable.zip",
@@ -39,10 +39,10 @@ class ReleaseRecord:
     version: str
     prerelease: bool
     published_at: str
-    assets: Tuple[AssetRecord, ...]
+    assets: tuple[AssetRecord, ...]
 
 
-def semver_key(tag: str) -> Tuple[int, int, int, int, int, int]:
+def semver_key(tag: str) -> tuple[int, int, int, int, int, int]:
     match = VERSION_RE.match(tag.strip())
     if not match:
         return (0, 0, 0, 0, 0, 0)
@@ -55,33 +55,33 @@ def semver_key(tag: str) -> Tuple[int, int, int, int, int, int]:
     return (major, minor, patch, is_stable, PRE_RANK.get(pre_kind, 0), pre_num)
 
 
-def parse_releases(raw_json: object) -> List[ReleaseRecord]:
+def parse_releases(raw_json: object) -> list[ReleaseRecord]:
     if not isinstance(raw_json, list):
         return []
 
-    records: List[ReleaseRecord] = []
-    for raw_item in cast(List[object], raw_json):
+    records: list[ReleaseRecord] = []
+    for raw_item in cast(list[object], raw_json):
         if not isinstance(raw_item, dict):
             continue
-        item = cast(Dict[str, object], raw_item)
+        item = cast(dict[str, object], raw_item)
         if bool(item.get("draft", False)):
             continue
         tag_obj = item.get("tag_name")
         if not isinstance(tag_obj, str) or not VERSION_RE.match(tag_obj.strip()):
             continue
         tag = tag_obj.strip()
-        version = tag[1:] if tag.startswith("v") else tag
+        version = tag.removeprefix("v")
         prerelease = bool(item.get("prerelease", False))
         published_obj = item.get("published_at")
         published_at = published_obj if isinstance(published_obj, str) else ""
 
-        assets_list: List[AssetRecord] = []
+        assets_list: list[AssetRecord] = []
         raw_assets = item.get("assets")
         if isinstance(raw_assets, list):
-            for raw_asset_obj in cast(List[object], raw_assets):
+            for raw_asset_obj in cast(list[object], raw_assets):
                 if not isinstance(raw_asset_obj, dict):
                     continue
-                raw_asset = cast(Dict[str, object], raw_asset_obj)
+                raw_asset = cast(dict[str, object], raw_asset_obj)
                 name_obj = raw_asset.get("name")
                 url_obj = raw_asset.get("browser_download_url")
                 if isinstance(name_obj, str) and isinstance(url_obj, str):
@@ -101,7 +101,7 @@ def parse_releases(raw_json: object) -> List[ReleaseRecord]:
     return records
 
 
-def find_latest_asset(releases: List[ReleaseRecord], suffix: str) -> Optional[Tuple[ReleaseRecord, AssetRecord]]:
+def find_latest_asset(releases: list[ReleaseRecord], suffix: str) -> Optional[tuple[ReleaseRecord, AssetRecord]]:
     for release in releases:
         expected_name = f"qVanta-{release.version}{suffix}"
         for asset in release.assets:
@@ -122,7 +122,7 @@ def replace_asset_references(text: str, suffix: str, asset: AssetRecord) -> str:
     return text
 
 
-def sync_readme_text(readme_text: str, releases: List[ReleaseRecord]) -> str:
+def sync_readme_text(readme_text: str, releases: list[ReleaseRecord]) -> str:
     if not releases:
         return readme_text
 
@@ -174,7 +174,7 @@ def sync_readme_text(readme_text: str, releases: List[ReleaseRecord]) -> str:
     return updated
 
 
-def sync_obtainium_text(obtainium_text: str, releases: List[ReleaseRecord]) -> str:
+def sync_obtainium_text(obtainium_text: str, releases: list[ReleaseRecord]) -> str:
     if not releases:
         return obtainium_text
 
@@ -188,14 +188,14 @@ def sync_obtainium_text(obtainium_text: str, releases: List[ReleaseRecord]) -> s
     raw_parsed: object = json.loads(obtainium_text)
     if not isinstance(raw_parsed, dict):
         return obtainium_text
-    parsed = cast(Dict[str, object], raw_parsed)
+    parsed = cast(dict[str, object], raw_parsed)
     raw_settings = parsed.get("additionalSettings")
     if not isinstance(raw_settings, str):
         return obtainium_text
     raw_settings_obj: object = json.loads(raw_settings)
     if not isinstance(raw_settings_obj, dict):
         return obtainium_text
-    settings_obj = cast(Dict[str, object], raw_settings_obj)
+    settings_obj = cast(dict[str, object], raw_settings_obj)
 
     if settings_obj.get("includePrereleases") == include_prereleases:
         return obtainium_text
