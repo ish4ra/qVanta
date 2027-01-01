@@ -170,14 +170,30 @@ fi
 if [[ -d "${TAHOE_ICON_DIR}" ]] && command -v xcrun >/dev/null 2>&1; then
     ACTOOL_OUT="${WORK_DIR}/actool-out"
     mkdir -p "${ACTOOL_OUT}"
+    ACTOOL_DEV_DIR="${DEVELOPER_DIR:-}"
+    if [[ -z "${ACTOOL_DEV_DIR}" ]]; then
+        ACTOOL_DEV_DIR="$(xcode-select -p 2>/dev/null || true)"
+    fi
     XCODE_MAJOR=0
     if command -v xcodebuild >/dev/null 2>&1; then
-        XCODE_MAJOR="$(xcodebuild -version 2>/dev/null | awk '/^Xcode / {split($2, v, "."); print v[1]; exit}' || echo 0)"
+        XCODE_MAJOR="$(DEVELOPER_DIR="${ACTOOL_DEV_DIR}" xcodebuild -version 2>/dev/null | awk '/^Xcode / {split($2, v, "."); print v[1]; exit}' || echo 0)"
         XCODE_MAJOR="${XCODE_MAJOR:-0}"
+    fi
+    if [[ "${XCODE_MAJOR}" -lt 26 ]]; then
+        while IFS= read -r candidate; do
+            [[ -d "${candidate}" ]] || continue
+            cand_major="$(DEVELOPER_DIR="${candidate}" xcodebuild -version 2>/dev/null | awk '/^Xcode / {split($2, v, "."); print v[1]; exit}' || echo 0)"
+            if [[ "${cand_major:-0}" -ge 26 ]]; then
+                ACTOOL_DEV_DIR="${candidate}"
+                XCODE_MAJOR="${cand_major}"
+                echo "==> Selected Xcode ${XCODE_MAJOR} for .icon compilation: ${ACTOOL_DEV_DIR}"
+                break
+            fi
+        done < <(find /Applications -maxdepth 1 \( -type d -o -type l \) -name 'Xcode_2[6-9]*.app' -print 2>/dev/null | sort -V -r | sed 's|$|/Contents/Developer|')
     fi
     echo "==> Compiling macOS Tahoe Icon Composer bundle (${TAHOE_ICON_DIR}, Xcode major: ${XCODE_MAJOR})"
     ACTOOL_LOG="${ACTOOL_OUT}/actool.log"
-    if xcrun actool "${TAHOE_ICON_DIR}" \
+    if DEVELOPER_DIR="${ACTOOL_DEV_DIR}" xcrun actool "${TAHOE_ICON_DIR}" \
         --compile "${ACTOOL_OUT}" \
         --output-format human-readable-text \
         --notices --warnings --errors \
@@ -195,9 +211,9 @@ if [[ -d "${TAHOE_ICON_DIR}" ]] && command -v xcrun >/dev/null 2>&1; then
             cp "${ACTOOL_OUT}/Assets.car" "${RESOURCES_DIR}/Assets.car"
             /usr/libexec/PlistBuddy -c 'Delete :CFBundleIconName' "${STAGED_APP}/Contents/Info.plist" 2>/dev/null || true
             /usr/libexec/PlistBuddy -c 'Add :CFBundleIconName string AppIcon' "${STAGED_APP}/Contents/Info.plist"
-            if xcrun --find assetutil >/dev/null 2>&1; then
+            if DEVELOPER_DIR="${ACTOOL_DEV_DIR}" xcrun --find assetutil >/dev/null 2>&1; then
                 echo "==> Verifying Assets.car entries"
-                xcrun assetutil --info "${RESOURCES_DIR}/Assets.car" | head -n 40 || true
+                DEVELOPER_DIR="${ACTOOL_DEV_DIR}" xcrun assetutil --info "${RESOURCES_DIR}/Assets.car" | head -n 50 || true
             fi
         elif [[ "${XCODE_MAJOR}" -ge 26 ]]; then
             echo "Error: Xcode ${XCODE_MAJOR} actool exited 0 but did not produce Assets.car from ${TAHOE_ICON_DIR}." >&2
