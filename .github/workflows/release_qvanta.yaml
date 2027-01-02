@@ -47,13 +47,15 @@ on:
         default: ""
         type: string
       macos_runner:
-        description: "GitHub-hosted Apple Silicon (arm64) runner pool for macOS builds"
+        description: "GitHub-hosted macOS runner pool for macOS arm64 builds (Intel runners cross-compile native arm64)"
         required: false
         default: "macos-26"
         type: choice
         options:
           - macos-26
+          - macos-26-intel
           - macos-15
+          - macos-15-intel
           - xcode-27
 
 permissions: {}
@@ -119,7 +121,7 @@ jobs:
           fi
 
           case "${INPUT_MACOS_RUNNER:-macos-26}" in
-            macos-15|macos-26|xcode-27)
+            macos-15|macos-15-intel|macos-26|macos-26-intel|xcode-27)
               macos_runner="${INPUT_MACOS_RUNNER:-macos-26}"
               ;;
             *)
@@ -144,6 +146,8 @@ jobs:
     env:
       QT_VERSION: "6.10.3"
       LIBTORRENT_VERSION: "2.0.15"
+      OPENSSL_VERSION: "3.5.10"
+      NINJA_VERSION: "1.13.2"
       BOOST_MAJOR: "1"
       BOOST_MINOR: "91"
       BOOST_PATCH: "0"
@@ -156,7 +160,22 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Homebrew dependencies
+      - name: Detect macOS host architecture
+        run: |
+          set -euo pipefail
+          host_arch="$(uname -m)"
+          echo "Host macOS architecture: ${host_arch}"
+          if [ "${host_arch}" = "arm64" ]; then
+            echo "MACOS_CROSS_COMPILE=false" >> "$GITHUB_ENV"
+          else
+            echo "MACOS_CROSS_COMPILE=true" >> "$GITHUB_ENV"
+            echo "OPENSSL_ARM64_DIR=${{ runner.temp }}/openssl-arm64" >> "$GITHUB_ENV"
+            echo "LIBTORRENT_ARM64_DIR=${{ runner.temp }}/libtorrent-arm64" >> "$GITHUB_ENV"
+            echo "CMAKE_PREFIX_PATH=${{ runner.temp }}/openssl-arm64:${{ runner.temp }}/libtorrent-arm64" >> "$GITHUB_ENV"
+          fi
+
+      - name: Install Homebrew dependencies (native arm64)
+        if: env.MACOS_CROSS_COMPILE != 'true'
         uses: nick-fields/retry@v3
         env:
           HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
@@ -166,11 +185,58 @@ jobs:
           retry_wait_seconds: 20
           max_attempts: 4
           command: |
+            set -euo pipefail
             brew update > /dev/null
             brew install openssl@3 zlib ccache
             echo "CMAKE_PREFIX_PATH=/opt/homebrew/opt/openssl@3" >> "$GITHUB_ENV"
 
+      - name: Ensure Ninja and build static arm64 OpenSSL (cross-compile)
+        if: env.MACOS_CROSS_COMPILE == 'true'
+        run: |
+          set -euo pipefail
+          unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH OBJC_INCLUDE_PATH LIBRARY_PATH CPPFLAGS LDFLAGS
+          sdk_path="$(xcrun --show-sdk-path)"
+          echo "MACOS_SDK_PATH=${sdk_path}" >> "$GITHUB_ENV"
+          echo "Using macOS SDK: ${sdk_path}"
+          if ! command -v ninja >/dev/null 2>&1; then
+            tools_dir="${{ runner.temp }}/tools"
+            mkdir -p "${tools_dir}"
+            curl -fL -o "${{ runner.temp }}/ninja-mac.zip" \
+              "https://github.com/ninja-build/ninja/releases/download/v${NINJA_VERSION}/ninja-mac.zip"
+            unzip -o "${{ runner.temp }}/ninja-mac.zip" -d "${tools_dir}"
+            chmod +x "${tools_dir}/ninja"
+            echo "${tools_dir}" >> "$GITHUB_PATH"
+          fi
+          openssl_url="https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VERSION}/openssl-${OPENSSL_VERSION}.tar.gz"
+          echo "Downloading OpenSSL ${OPENSSL_VERSION}: ${openssl_url}"
+          openssl_src="${{ runner.temp }}/openssl-src"
+          mkdir -p "${openssl_src}" "${OPENSSL_ARM64_DIR}"
+          curl -fL -o "${{ runner.temp }}/openssl.tar.gz" "${openssl_url}"
+          tar -xf "${{ runner.temp }}/openssl.tar.gz" -C "${openssl_src}" --strip-components=1
+          cd "${openssl_src}"
+          ./Configure darwin64-arm64-cc \
+            no-shared \
+            no-tests \
+            --prefix="${OPENSSL_ARM64_DIR}" \
+            --openssldir="${OPENSSL_ARM64_DIR}/etc/openssl" \
+            -isysroot "${sdk_path}" \
+            -mmacosx-version-min=13.0
+          make -j"$(sysctl -n hw.ncpu)"
+          make install_sw
+          lipo -archs "${OPENSSL_ARM64_DIR}/lib/libcrypto.a" | grep -qw arm64
+          lipo -archs "${OPENSSL_ARM64_DIR}/lib/libssl.a" | grep -qw arm64
+          echo "Verifying clang++ OpenSSL header resolution:"
+          hdr_log="${{ runner.temp }}/openssl-hdr-trace.log"
+          echo '#include <openssl/crypto.h>' | /usr/bin/c++ -arch arm64 -isysroot "${sdk_path}" -isystem "${OPENSSL_ARM64_DIR}/include" -E -H -x c++ - >/dev/null 2>"${hdr_log}"
+          head -n 10 "${hdr_log}"
+          if grep -q '/usr/local/include/openssl' "${hdr_log}"; then
+            echo "Error: clang++ resolved OpenSSL header from /usr/local/include instead of ${OPENSSL_ARM64_DIR}/include" >&2
+            exit 1
+          fi
+          echo "Built static arm64 OpenSSL ${OPENSSL_VERSION} in ${OPENSSL_ARM64_DIR}"
+
       - name: Setup ccache
+        if: env.MACOS_CROSS_COMPILE != 'true'
         uses: Chocobo1/setup-ccache-action@v1
         with:
           store_cache: true
@@ -213,6 +279,7 @@ jobs:
 
       - name: Build and install libtorrent (arm64)
         run: |
+          set -euo pipefail
           git clone \
             --branch "v${LIBTORRENT_VERSION}" \
             --depth 1 \
@@ -220,6 +287,17 @@ jobs:
             https://github.com/arvidn/libtorrent.git \
             "${{ env.libtorrent_path }}"
           cd "${{ env.libtorrent_path }}"
+          extra_cmake_args=()
+          if [ "${MACOS_CROSS_COMPILE:-false}" = "true" ]; then
+            unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH OBJC_INCLUDE_PATH LIBRARY_PATH CPPFLAGS LDFLAGS
+            extra_cmake_args+=(
+              "-DCMAKE_OSX_SYSROOT=${MACOS_SDK_PATH}"
+              "-DCMAKE_INSTALL_PREFIX=${LIBTORRENT_ARM64_DIR}"
+              "-DOPENSSL_ROOT_DIR=${OPENSSL_ARM64_DIR}"
+              "-DOPENSSL_USE_STATIC_LIBS=ON"
+              "-DCMAKE_IGNORE_PREFIX_PATH=/usr/local;/usr/local/opt/openssl@3;/usr/local/opt/zlib"
+            )
+          fi
           cmake \
             -B build \
             -G "Ninja" \
@@ -229,12 +307,33 @@ jobs:
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
             -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" \
-            -Ddeprecated-functions=OFF
+            -Ddeprecated-functions=OFF \
+            "${extra_cmake_args[@]}"
           cmake --build build
-          sudo cmake --install build
+          if [ "${MACOS_CROSS_COMPILE:-false}" = "true" ]; then
+            cmake --install build
+            lipo -archs "${LIBTORRENT_ARM64_DIR}/lib/libtorrent-rasterbar.a" | grep -qw arm64
+          else
+            sudo cmake --install build
+          fi
 
       - name: Configure, build, and test qVanta (arm64)
         run: |
+          set -euo pipefail
+          extra_cmake_args=()
+          testing_opt="ON"
+          if [ "${MACOS_CROSS_COMPILE:-false}" = "true" ]; then
+            unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH OBJC_INCLUDE_PATH LIBRARY_PATH CPPFLAGS LDFLAGS
+            testing_opt="OFF"
+            extra_cmake_args+=(
+              "-DCMAKE_OSX_SYSROOT=${MACOS_SDK_PATH}"
+              "-DLibtorrentRasterbar_DIR=${LIBTORRENT_ARM64_DIR}/lib/cmake/LibtorrentRasterbar"
+              "-DOpenSSL_DIR=${OPENSSL_ARM64_DIR}/lib/cmake/OpenSSL"
+              "-DOPENSSL_ROOT_DIR=${OPENSSL_ARM64_DIR}"
+              "-DOPENSSL_USE_STATIC_LIBS=ON"
+              "-DCMAKE_IGNORE_PREFIX_PATH=/usr/local;/usr/local/opt/openssl@3;/usr/local/opt/zlib"
+            )
+          fi
           CXXFLAGS="${CXXFLAGS:-} -DQT_FORCE_ASSERTS -Werror -Wno-error=deprecated-declarations -Wno-error=deprecated-literal-operator" \
           cmake \
             -B build \
@@ -245,11 +344,29 @@ jobs:
             -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" \
             -DQVANTA_VERSION="${VERSION_LABEL}" \
             -DGUI=ON \
-            -DTESTING=ON
+            -DTESTING="${testing_opt}" \
+            "${extra_cmake_args[@]}"
           cmake --build build --target qbt_update_translations
           cmake --build build
-          cmake --build build --target check
-          build/qbittorrent.app/Contents/MacOS/qbittorrent -v
+          if [ "${MACOS_CROSS_COMPILE:-false}" = "true" ]; then
+            bin_path="build/qbittorrent.app/Contents/MacOS/qbittorrent"
+            archs="$(lipo -archs "${bin_path}")"
+            echo "Built binary architectures: ${archs}"
+            grep -qw arm64 <<<"${archs}"
+            if grep -qw x86_64 <<<"${archs}"; then
+              echo "Error: Unexpected x86_64 slice found in arm64 build: ${archs}" >&2
+              exit 1
+            fi
+            echo "Linked dynamic libraries:"
+            otool -L "${bin_path}"
+            if otool -L "${bin_path}" | grep -E '/usr/local/|/opt/homebrew/'; then
+              echo "Error: Found unexpected Homebrew dylib dependency in cross-compiled arm64 binary." >&2
+              exit 1
+            fi
+          else
+            cmake --build build --target check
+            build/qbittorrent.app/Contents/MacOS/qbittorrent -v
+          fi
 
       - name: Package Apple Silicon DMG
         run: |
@@ -747,7 +864,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p reused-assets release-assets
-          gh run download "$REUSE_RUN_ID" --repo "$GITHUB_REPOSITORY" -D reused-assets
+          IFS=',' read -ra run_ids <<< "$REUSE_RUN_ID"
+          for rid in "${run_ids[@]}"; do
+            rid="$(echo "$rid" | tr -d '[:space:]')"
+            if [ -n "$rid" ]; then
+              mkdir -p "reused-assets/${rid}"
+              gh run download "$rid" --repo "$GITHUB_REPOSITORY" -D "reused-assets/${rid}"
+            fi
+          done
           find reused-assets -type f -exec cp -f {} release-assets/ \;
 
       - name: Generate combined checksums and release notes
